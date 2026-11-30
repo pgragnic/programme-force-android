@@ -155,6 +155,7 @@ object CoachApi {
     fun context(): JsonObject {
         val st = Store.st.value; val g = GearStore.g.value; val log = Store.log.value; val days = Store.days.value
         val MU = Recovery.muscles(log, days)
+        Prog.computeLoads(log, st) // charges à jour (dernière séance et décisions du coach comprises)
         // séance d'origine (sans ajustement de récupération) : le coach part d'elle, et reçoit à part ce que l'appli ajuste (Philippe,
         // 21 novembre 20 h 35 : « Est-ce qu'on n'aurait pas intérêt à déléguer ça à l'IA ? » ; « On part là-dessus » : règles de l'appli
         // en base, le coach affine)
@@ -194,6 +195,9 @@ object CoachApi {
             putJsonArray("dernieres_seances") { log.sortedByDescending { it.d }.take(5).forEach { e -> addJsonObject {
                 put("date", java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); put("seance", e.s); put("cycle", e.c); put("semaine", Prog.weekNo(e.w)); put("ressenti", e.f)
                 putJsonArray("exercices") { e.ex.forEach { x -> addJsonObject { put("id", x.id); put("nom", tr(x.n)); put("kg", x.kg); put("objectif", x.target); put("fait", x.done)
+                    // charge que l'appli a prévue pour la prochaine fois (progression automatique) : c'est elle qui compte (Philippe, 30 novembre 2026
+                    // 13 h 11, le coach disait « l'oiseau reste à 3,8 kg » alors que l'appli l'avait baissé à 2,8 kg : « L'application gagne »)
+                    Prog.loads[x.id]?.get(0)?.takeIf { x.kg > 0 }?.let { put("prochaine_charge_kg", it) }
                     x.sets.mapNotNull { it.res }.takeIf { it.isNotEmpty() }?.let { r -> put("reserve_moyenne", r.average()) } } } }
             } } }
             putJsonObject("adaptations_en_cours") {
