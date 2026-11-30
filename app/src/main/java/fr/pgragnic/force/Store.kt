@@ -139,7 +139,19 @@ object Store {
         val a = app ?: return; val g = GearStore.g.value; val m = Prog.mondayOf(System.currentTimeMillis())
         val start = g.wkStart
         if (start == null) { GearStore.save(a, g.copy(wkStart = m)); return }
-        if (start >= m) return
+        // Séance faite après le lundi mais rangée dans l'ancienne semaine (Philippe, 30 novembre 2026 12 h 38, captures de Séance :
+        // « Je viens de faire la séance A et c'est comme si elle n'était pas prise en compte alors que je l'ai enregistrée ») :
+        // l'appli était restée ouverte depuis la semaine précédente, le passage de semaine ne s'est fait qu'après l'enregistrement.
+        // Réparation : une séance d'un ancien cycle (semaine 0 à 7) datée de la semaine en cours, alors que le programme sans fin
+        // est déjà en place, est rangée dans la semaine en cours.
+        if (start >= m) {
+            val cur = st.value
+            if (cur.w >= Prog.LEGACY) log.value.filter { it.c == cur.c && it.w < Prog.LEGACY && it.d >= start }.takeIf { it.isNotEmpty() }?.let { stray ->
+                stray.forEach { update(it.copy(w = cur.w)) }
+                setSettings { it.s = Prog.nextSess(st.value, log.value, days.value) }
+            }
+            return
+        }
         val s = st.value
         // programme sans fin (Philippe, 26 novembre 2026, « Option A ») : plus de cycle de 8 semaines ; les semaines avancent en boucle de 4,
         // un bilan de période toutes les 4 semaines. Un ancien cycle (semaine 0 à 7) passe au programme sans fin à la première semaine suivante.
@@ -148,6 +160,8 @@ object Store {
         if (rolled) {
             val migrating = s.w < Prog.LEGACY; val nw = if (migrating) Prog.LEGACY + (s.w + 1) % 4 else s.w + 1
             setSettings { it.w = nw }
+            // séances déjà faites depuis lundi avec l'ancienne semaine : rangées dans la nouvelle
+            log.value.filter { it.c == s.c && it.w == s.w && it.d >= m }.forEach { update(it.copy(w = nw)) }
             review = migrating || Prog.idx(nw) == 0
         }
         if (review) Reeval.run(a)

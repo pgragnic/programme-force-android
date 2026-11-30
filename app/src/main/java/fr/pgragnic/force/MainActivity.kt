@@ -84,7 +84,8 @@ class MainActivity : ComponentActivity() {
         return Intent(i).replaceExtras(garde)
     }
 
-    override fun onResume() { super.onResume(); Store.autoSync() }
+    // passage de semaine aussi au retour dans l'appli (restée ouverte depuis la semaine précédente), avant toute nouvelle séance
+    override fun onResume() { super.onResume(); Store.autoSync(); runCatching { Store.rollWeek() } }
 
 
     private fun keepOn(on: Boolean) {
