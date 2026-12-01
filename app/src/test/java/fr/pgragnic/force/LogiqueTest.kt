@@ -80,6 +80,14 @@ class LogiqueTest {
         }
     }
 
+    @Test fun pauseSelonLExercice() {
+        assertEquals(60, Prog.pauseOf("squat", 45)); assertEquals(45, Prog.pauseOf("curl", 45)); assertEquals(30, Prog.pauseOf("plank", 45))
+        assertEquals(45, Prog.pauseOf("squat", 30)); assertEquals(15, Prog.pauseOf("plank", 30))
+        assertEquals(60, Prog.pauseOf("squat", 60)); assertEquals(60, Prog.pauseOf("curl", 90)); assertEquals(60, Prog.pauseOf("plank", 60))
+        for (c in cycles()) for (s in seances(c)) for (r in listOf(30, 45, 60, 90))
+            Prog.phases(c, 0, s, r, st, emptyList()).filter { it.k == "rest" }.forEach { assertTrue("$c$s : pause ${it.dur} s", it.dur in 15.0..60.0) }
+    }
+
     @Test fun plafondDeDureeRespecte() {
         for (cap in listOf(30, 35, 40)) {
             GearStore.g.value = base.copy(maxMin = cap)

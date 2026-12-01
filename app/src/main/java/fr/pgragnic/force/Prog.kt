@@ -586,10 +586,10 @@ object Prog {
                     tp = if (invOn) listOf(wk.tp[2], wk.tp[1], wk.tp[0], wk.tp[3]) else wk.tp, rt = wk.rt, reps = wk.reps, m = e.m)
                 val last = ei == exo.size - 1 && i == ns
                 if (last) continue
-                val extra = if (id in HEAVY) 30 else 0
+                val pz = pauseOf(id, restS)
                 if (i < ns) P += Phase("rest", ei = ei, set = i, blk = t("Exercice ${ei + 1}/${exo.size}", "Exercise ${ei + 1}/${exo.size}"), n = "Pause",
-                    det = t("Série $i/${ns} terminée · encore ${ns - i} série", "Set $i/${ns} done · ${ns - i} more set") + (if (ns - i > 1) "s" else "") + t(" de ", " of ") + tr(e.n), dur = (restS + extra).toDouble())
-                else P += Phase("switch", ei = ei + 1, set = 0, blk = t("Exercice ${ei + 1}/${exo.size} terminé", "Exercise ${ei + 1}/${exo.size} done"), dur = max(45, restS + extra).toDouble())
+                    det = t("Série $i/${ns} terminée · encore ${ns - i} série", "Set $i/${ns} done · ${ns - i} more set") + (if (ns - i > 1) "s" else "") + t(" de ", " of ") + tr(e.n), dur = pz.toDouble())
+                else P += Phase("switch", ei = ei + 1, set = 0, blk = t("Exercice ${ei + 1}/${exo.size} terminé", "Exercise ${ei + 1}/${exo.size} done"), dur = max(45, pz).toDouble())
             }
         }
         S.cool.map { upg(COOL_UP, it, s) }.forEachIndexed { i, cId -> P += Phase("cool", blk = "Retour au calme", n = COOLN[cId] ?: cId, det = "${i + 1}/3 · " + if (sides(cId)) t("20 s par côté", "20 s per side") else "40 s", tip = "Respire, relâche sans forcer", dur = 40.0, pose = cId) }
@@ -646,6 +646,19 @@ object Prog {
         if (c < tp[0] + tp[1]) return 1.0
         if (c < tp[0] + tp[1] + tp[2]) return 1 - ease((c - tp[0] - tp[1]) / tp[2])
         return 0.0
+    }
+
+    /** Pause entre deux séries choisie selon l'exercice (Philippe, 1er décembre 2026 18 h 31 : « Choisis les temps de pause en fonction des exercices » ;
+     *  18 h 33 : « 1. B » (réglage Courte / Normale / Longue qui décale toutes les pauses), « 2. Max 60 secondes ») :
+     *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s, Longue +30 s ; 15 s au moins, 60 s au plus. */
+    val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "abwheel", "kneeraise", "kbhalo")
+    val PAUSE_45 = setOf("curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
+        "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
+    /** Réglage « Pause entre séries » (gardé en secondes dans le compte : 30, 45, 60, et 90 pour les anciennes versions) → −1 Courte, 0 Normale, 1 Longue. */
+    fun restLevel(restS: Int) = if (restS <= 30) -1 else if (restS >= 60) 1 else 0
+    fun pauseOf(id: String, restS: Int): Int {
+        val base = if (id in PAUSE_30) 30 else if (id in PAUSE_45) 45 else 60
+        return (base + when (restLevel(restS)) { -1 -> -15; 1 -> 30; else -> 0 }).coerceIn(15, 60)
     }
 
     /** Pause pour changer de côté au milieu d'un exercice unilatéral (retour de Philippe : « Sur le rowing il n'y a pas de pause (5 secondes par exemple) pour changer de mains »). */
