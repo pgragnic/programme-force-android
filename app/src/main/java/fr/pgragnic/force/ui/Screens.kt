@@ -315,7 +315,7 @@ fun SeanceScreen(onStart: () -> Unit) {
         }
         // tuiles à un seul chiffre
         val steps = remember(days) { val d = java.time.LocalDate.now().toString(); days.firstOrNull { it.date == d }?.steps }
-        val ready = remember(MU) { Recovery.MUS.count { (MU.R[it] ?: 100) >= 90 } }
+        val ready = remember(MU) { Recovery.MUS.count { (MU.R[it] ?: 100) > Recup.READY } }   // seuil « prêt » unique à 80 % (1.2.7), comme l'écran Corps
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Stat(t("Cette semaine", "This week"), "$nWk", Modifier.weight(1f), unit = "/${gear.perWeek}", lead = { Ring(nWk / gear.perWeek.toFloat(), C.brand, 40.dp, 6.dp) })
             Stat(t("Pas", "Steps"), steps?.let { "%,d".format(fr.pgragnic.force.L.loc, it).replace('\u202F', ' ').replace(',', ' ') } ?: "—", Modifier.weight(1f), sub = t("aujourd'hui", "today"))
