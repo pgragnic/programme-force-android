@@ -174,6 +174,12 @@ object CoachApi {
                 put("series", Prog.W(st.w).s); put("repetitions", Prog.W(st.w).r) }
             putJsonArray("seances") { Prog.sess(st.c).forEach { (k, s) -> addJsonObject { put("lettre", k); put("titre", tr(s.t)) } } }
             put("seance_proposee", st.s)
+            // séance qui vient d'être faite, à part de la séance proposée ensuite (Philippe, 1er décembre 2026 13 h 35 : après la séance B,
+            // le coach disait « Bravo, tu as terminé ta séance C ! » en citant les exercices de la C, séance proposée ensuite)
+            log.maxByOrNull { it.d }?.let { e -> putJsonObject("derniere_seance_faite") {
+                put("seance", e.s); put("date", java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); put("ressenti", e.f)
+                putJsonArray("exercices") { e.ex.forEach { x -> add(tr(x.n)) } }
+            } }
             // séances de la semaine du programme en cours (Philippe, 19 novembre 18 h 57 : « Ce qui est indiqué sur la première image n'est
             // pas cohérent avec les autres images ? » — le coach proposait la séance A déjà faite et comptait une séance D pas encore faite)
             val wk = log.filter { it.c == st.c && it.w == st.w }.sortedBy { it.d }
@@ -198,6 +204,8 @@ object CoachApi {
                     // charge que l'appli a prévue pour la prochaine fois (progression automatique) : c'est elle qui compte (Philippe, 30 novembre 2026
                     // 13 h 11, le coach disait « l'oiseau reste à 3,8 kg » alors que l'appli l'avait baissé à 2,8 kg : « L'application gagne »)
                     Prog.loads[x.id]?.get(0)?.takeIf { x.kg > 0 }?.let { put("prochaine_charge_kg", it) }
+                    // charge fixée par le coach et validée par l'utilisateur : elle l'emporte (Philippe, 1er décembre 13 h 41 : « C'est le coach qui gagne »)
+                    CoachState.bias[x.id]?.takeIf { b -> x.kg > 0 && log.none { o -> o.d > b.t && o.ex.any { it.id == x.id } } }?.let { put("prochaine_charge_fixee_par_le_coach", true) }
                     x.sets.mapNotNull { it.res }.takeIf { it.isNotEmpty() }?.let { r -> put("reserve_moyenne", r.average()) } } } }
             } } }
             putJsonObject("adaptations_en_cours") {

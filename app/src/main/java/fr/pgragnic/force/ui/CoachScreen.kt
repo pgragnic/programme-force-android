@@ -102,6 +102,9 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
             if (r.erreur != null) { msgs += Msg(true, CoachApi.errText(r.erreur)); hist.removeAt(hist.size - 1); return@launch }
             hist += "assistant" to (r.texte + (r.plan?.explications?.takeIf { it.isNotEmpty() }?.let { "\n" + t("Plan proposé : ", "Proposed plan: ") + it.joinToString(" ; ") } ?: ""))
             val m = Msg(true, r.texte, r.choix, r.plan); msgs += m; log(m, r.plan)
+            // debrief fait dès que le coach a répondu, plan ou pas : sinon « Bravo pour ta séance ! C'était comment ? » revenait
+            // à chaque ouverture (Philippe, 1er décembre 2026 13 h 35, capture)
+            if (mode == "apres") Store.log.value.maxByOrNull { it.d }?.let { prefs.edit().putLong("coachdebrief", it.d).apply() }
         }
     }
     // « Affiner avec le coach » (carte Prochaine séance) : la demande part toute seule, une fois l'accord donné

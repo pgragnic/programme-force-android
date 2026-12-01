@@ -407,11 +407,20 @@ object Prog {
         CoachState.bias.forEach { (id, b) ->
             val q = L[id] ?: return@forEach
             if (log.any { e -> e.d > b.t && e.ex.any { it.id == id } }) return@forEach
-            // charge demandée par l'utilisateur : appliquée telle quelle (arrondie à la charge disponible la plus proche), sans plafond hebdomadaire
-            if (b.kg != null) { q[0] = snap(id, b.kg); return@forEach }
-            val nk = nextStep(id, q[0], b.dir)
-            if (b.dir > 0 && !capOk(id, nk, System.currentTimeMillis(), hist[id] ?: emptyList(), last[id] ?: 0L)) return@forEach
+            // charge demandée par l'utilisateur : appliquée telle quelle (arrondie à la charge disponible la plus proche), sans plafond hebdomadaire.
+            // Cran du coach validé : appliqué lui aussi sans plafond (Philippe, 1er décembre 2026 13 h 41 : « C'est le coach qui gagne » ;
+            // 13 h 42 : « 1. Dans les 2 cas mais avec validation de ma part » ; 13 h 44, plafond de la semaine atteint : « oui »)
+            val nk = if (b.kg != null) snap(id, b.kg) else nextStep(id, q[0], b.dir)
             q[0] = nk
+            // Historique : la ligne « Prochaine fois » de la dernière séance avec cet exercice montre la charge du coach
+            // (Philippe, 1er décembre 13 h 42, « … afficher la charge du coach, avec la mention (coach) ? » : « 2. Ok »)
+            val e = log.filter { en -> en.d <= b.t && en.ex.any { it.id == id && it.kg > 0 } }.maxByOrNull { it.d } ?: return@forEach
+            val x = e.ex.first { it.id == id && it.kg > 0 }
+            val nm = t(x.n, tr(x.n))
+            ups[e.d]?.removeAll { it.drop(1).startsWith("$nm ") }
+            val line = if (nk == x.kg) t("$nm reste à ${loadTxt(id, nk)} (coach)", "$nm stays at ${loadTxt(id, nk)} (coach)")
+                else t("$nm ${loadTxt(id, x.kg)} → ${loadTxt(id, nk)} (coach)", "$nm ${loadTxt(id, x.kg)} → ${loadTxt(id, nk)} (coach)")
+            ups.getOrPut(e.d) { mutableListOf() }.add((if (nk < x.kg) "↓" else "↑") + line)
         }
         loads = L
     }
