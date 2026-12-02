@@ -130,7 +130,9 @@ private fun MuscleDetail(m: String, log: List<Entry>, st: Settings, gear: Gear, 
     val last = log.filter { e -> e.ex.any { role(it.id) >= .3 } }.maxByOrNull { it.d }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(C.bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (v > 0) Text(t("${Prog.fk(v)} séries ces 7 derniers jours · ${(100 * v / tot).roundToInt()} % du volume", "${Prog.fk(v)} sets in the last 7 days · ${(100 * v / tot).roundToInt()}% of volume"), color = C.muted, fontSize = 12.sp)
-        Text(last?.let { e -> val d = ((now - e.d) / 864e5).toInt(); t("Dernier travail : ", "Last worked: ") + (if (d == 0) t("aujourd'hui", "today") else if (d == 1) t("hier", "yesterday") else t("il y a $d jours", "$d days ago")) + t(" (séance ${e.s})", " (workout ${e.s})") }
+        // jours du calendrier, pas tranches de 24 h (Philippe, 2 décembre 2026 : séance C de la veille au soir affichée « aujourd'hui »)
+        Text(last?.let { e -> val z = java.time.ZoneId.systemDefault()
+            val d = java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.ofEpochMilli(e.d).atZone(z).toLocalDate(), java.time.LocalDate.now(z)).toInt(); t("Dernier travail : ", "Last worked: ") + (if (d == 0) t("aujourd'hui", "today") else if (d == 1) t("hier", "yesterday") else t("il y a $d jours", "$d days ago")) + t(" (séance ${e.s})", " (workout ${e.s})") }
             ?: t("Pas encore travaillé.", "Not worked yet."), color = C.ink, fontSize = 13.sp)
         if (recent.isNotEmpty()) {
             Text(t("7 derniers jours", "Last 7 days"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
