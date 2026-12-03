@@ -66,9 +66,11 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("force", android.content.Context.MODE_PRIVATE) }
     var consent by remember { mutableStateOf(prefs.getBoolean("coach_ok", false)) }
-    val msgs = remember { mutableStateListOf<Msg>().apply { addAll(past) }.also { l -> l += (if (Q.isNotEmpty()) Msg(true, Q[0].first, Q[0].second) else Msg(true,
+    // discussion libre : le message d'accueil n'apparaît que si la conversation est vide (Philippe, 4 décembre 2026 0 h 04, « B ») ;
+    // avant, il revenait sous l'historique à chaque ouverture, même juste après une réponse du coach
+    val msgs = remember { mutableStateListOf<Msg>().apply { addAll(past) }.also { l -> if (Q.isNotEmpty()) l += Msg(true, Q[0].first, Q[0].second) else if (past.isEmpty()) l += Msg(true,
         t("Je t'écoute : une gêne qui dure, des vacances sans matériel, peu de temps, une rando à préparer ?", "I'm listening: lasting discomfort, holidays without equipment, little time, a hike to prepare?"),
-        listOf(t("Une gêne qui dure", "Lasting discomfort"), t("Je pars sans matériel", "I'm away without equipment"), t("Séance express", "Quick workout"), t("Préparer une rando", "Prepare a hike")))) } }
+        listOf(t("Une gêne qui dure", "Lasting discomfort"), t("Je pars sans matériel", "I'm away without equipment"), t("Séance express", "Quick workout"), t("Préparer une rando", "Prepare a hike"))) } }
     fun log(m: Msg, plan: CoachPlan? = null) = CoachData.addMsg(CMsg(m.t, m.coach, m.text, plan, mode))
     // la question d'ouverture n'est gardée dans l'historique que si l'utilisateur répond (ouvrir puis fermer ne laisse pas de trace)
     var opened by remember { mutableStateOf(msgs.lastOrNull()?.takeIf { !it.old }) }
