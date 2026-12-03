@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "liste : afficher les pistes ; nettoie : ne garder que le paquet le plus récent en test interne"
+        description: "liste : afficher les pistes ; nettoie : ne garder que le paquet le plus récent en test interne ; brouillon-alpha : retirer le brouillon du test fermé"
         type: choice
-        options: [liste, nettoie]
+        options: [liste, nettoie, brouillon-alpha]
         default: liste
 permissions:
   contents: read

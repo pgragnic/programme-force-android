@@ -2,7 +2,8 @@
 Philippe, 3 décembre 2026 14 h 43 : « Mais ne garde que le bundle le plus récent, supprime les autres » (après « Non restons sur internal testing »).
 Lancé par le workflow « Pistes Play » (.github/workflows/pistes.yml). Clé du compte de service dans PLAY_JSON, jamais affichée.
 
-Usage : python3 tools/play/pistes.py liste | nettoie
+Usage : python3 tools/play/pistes.py liste | nettoie | brouillon-alpha
+  brouillon-alpha : retire le brouillon de la piste de test fermé (alpha).
   nettoie : sur la piste internal, une seule version reste, celle du paquet au code le plus haut (notes de version gardées)."""
 import json, os, sys
 from google.oauth2 import service_account
@@ -36,8 +37,15 @@ def main():
     try:
         tracks = ok(s.get(f'{API}/edits/{edit}/tracks'), 'Liste des pistes').get('tracks', [])
         montre(tracks)
-        if mode != 'nettoie':
+        if mode not in ('nettoie', 'brouillon-alpha'):
             s.delete(f'{API}/edits/{edit}'); return
+        if mode == 'brouillon-alpha':
+            # test fermé : retrait du brouillon (anciens paquets 1002, 1004, 1005), seules les versions non brouillon restent
+            t = next(t for t in tracks if t['track'] == 'alpha')
+            reste = [r for r in t.get('releases', []) if r.get('status') != 'draft']
+            ok(s.put(f'{API}/edits/{edit}/tracks/alpha', json={'track': 'alpha', 'releases': reste}), 'Piste alpha')
+            ok(s.post(f'{API}/edits/{edit}:commit'), 'Enregistrement')
+            print('Test fermé : brouillon retiré'); return
         t = next(t for t in tracks if t['track'] == 'internal')
         rels = [r for r in t.get('releases', []) if r.get('versionCodes')]
         haut = max(int(c) for r in rels for c in r['versionCodes'])
