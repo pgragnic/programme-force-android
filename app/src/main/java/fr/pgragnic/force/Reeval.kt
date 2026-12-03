@@ -65,8 +65,9 @@ object Reeval {
 
     private fun prim(id: String) = (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys
 
-    private fun alt(id: String, plan: List<String>, recent: Set<String>, avoid: String? = null): String? {
-        val a = Prog.alternatives(id, plan).filter { Prog.EX[it] != null && (avoid == null || (Prog.MAP[it]?.get(avoid) ?: 0.0) < .7) }
+    /** Remplaçant d'un exercice ; skip : exercices déjà pris par ce bilan (deux exercices ne prennent pas le même remplaçant). */
+    private fun alt(id: String, plan: List<String>, recent: Set<String>, avoid: String? = null, skip: Set<String> = emptySet()): String? {
+        val a = Prog.alternatives(id, plan).filter { Prog.EX[it] != null && it !in skip && (avoid == null || (Prog.MAP[it]?.get(avoid) ?: 0.0) < .7) }
         return a.firstOrNull { it !in recent } ?: a.firstOrNull()
     }
 
@@ -78,24 +79,24 @@ object Reeval {
         val recent = log.filter { it.d >= now - DAYS * DAY }.flatMap { e -> e.ex.map { it.id } }.toSet()
         val out = ArrayList<Change>(); val touched = HashSet<String>()
         fun add(id: String, to: String?, sig: String, why: String) {
-            if (out.size >= MAX || id in touched || to == null) return
+            if (out.size >= MAX || id in touched || to == null || to in touched) return
             touched += id; touched += to
             val kgOld = Prog.loads[id]?.get(0) ?: 0.0
             out += Change(id, to, sig, why, Prog.startFrom(id, to, kgOld))
         }
         plan.forEach { id ->
-            if (failed(log, id)) add(id, alt(id, plan, recent), "rate", t("raté 3 séances de suite", "missed 3 workouts in a row"))
+            if (failed(log, id)) add(id, alt(id, plan, recent, skip = touched), "rate", t("raté 3 séances de suite", "missed 3 workouts in a row"))
         }
         plan.forEach { id ->
             val n = skipped(log, id, now)
-            if (n >= SKIP_N) add(id, alt(id, plan, recent), "saute", t("sauté ou remplacé $n fois en 4 semaines", "skipped or replaced $n times in 4 weeks"))
+            if (n >= SKIP_N) add(id, alt(id, plan, recent, skip = touched), "saute", t("sauté ou remplacé $n fois en 4 semaines", "skipped or replaced $n times in 4 weeks"))
         }
         plan.forEach { id ->
-            if (plateau(log, id, now)) add(id, alt(id, plan, recent), "plateau", t("même charge depuis 4 semaines, séries réussies", "same load for 4 weeks, sets completed"))
+            if (plateau(log, id, now)) add(id, alt(id, plan, recent, skip = touched), "plateau", t("même charge depuis 4 semaines, séries réussies", "same load for 4 weeks, sets completed"))
         }
         tiredMuscles(log, days, now).forEach { m ->
             val victim = plan.filter { m in prim(it) && it !in touched }.maxByOrNull { Prog.MAP[it]?.get(m) ?: 0.0 } ?: return@forEach
-            add(victim, alt(victim, plan, recent, avoid = m), "fatigue", t("${m.lowercase()} pas prêt au début de 3 séances ou plus", "${m.lowercase()} not ready at the start of 3 or more workouts"))
+            add(victim, alt(victim, plan, recent, avoid = m, skip = touched), "fatigue", t("${m.lowercase()} pas prêt au début de 3 séances ou plus", "${m.lowercase()} not ready at the start of 3 or more workouts"))
         }
         val lag = lagging(log, now)
         if (lag.isNotEmpty() && out.size < MAX) {

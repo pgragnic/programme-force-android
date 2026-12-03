@@ -153,6 +153,31 @@ object CoachApi {
     /** pour « Ce que le coach reçoit » : créé une fois (plus à chaque message) */
     private val jsonLisible = Json { prettyPrint = true }
 
+    /** Semaine du programme en cours envoyée au coach : séances faites (dans l'ordre, avec la date) et séances restantes. */
+    fun semaineEnCours(log: List<Entry>, st: Settings, z: java.time.ZoneId = java.time.ZoneId.systemDefault()): JsonObject {
+        val wk = log.filter { it.c == st.c && it.w == st.w }.sortedBy { it.d }
+        return buildJsonObject {
+            putJsonArray("seances_faites") { wk.forEach { e -> addJsonObject { put("seance", e.s); put("date", java.time.Instant.ofEpochMilli(e.d).atZone(z).toLocalDate().toString()) } } }
+            putJsonArray("seances_restantes") { Prog.sess(st.c).keys.filter { k -> wk.none { it.s == k } }.forEach { add(it) } }
+        }
+    }
+
+    /** Lundi de la dernière semaine complète (lundi au dimanche) avant le jour donné : celle du bilan automatique. */
+    fun lundiDuBilan(jour: java.time.LocalDate): java.time.LocalDate = jour.with(java.time.DayOfWeek.MONDAY).minusWeeks(1)
+
+    /** Séances faites du lundi au dimanche de la semaine donnée, dans l'ordre. */
+    fun seancesDeLaSemaine(log: List<Entry>, monday: java.time.LocalDate, z: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Entry> =
+        log.filter { val j = java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate(); !j.isBefore(monday) && j.isBefore(monday.plusDays(7)) }.sortedBy { it.d }
+
+    /** Demande envoyée au coach pour le bilan de la semaine. */
+    fun demandeBilan(monday: java.time.LocalDate, faites: List<Entry>, z: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", if (L.en) java.util.Locale.ENGLISH else java.util.Locale.FRENCH)
+        val liste = faites.joinToString(", ") { java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate().format(fmt) + " : " + t("séance", "workout") + " " + it.s + " (" + tr(it.f) + ")" }
+        val dim = monday.plusDays(6)
+        return t("Fais-moi le bilan de la semaine dernière, du lundi ${monday.format(fmt)} au dimanche ${dim.format(fmt)}. Séances faites cette semaine-là : $liste. Les conseils valent pour la semaine qui commence.",
+            "Give me the review of last week, from Monday ${monday.format(fmt)} to Sunday ${dim.format(fmt)}. Workouts done that week: $liste. The tips are for the week starting now.")
+    }
+
     /** Contexte envoyé au coach : profil, matériel, programme, séance proposée et ses variantes, récupération, dernières séances, pas. */
     fun context(): JsonObject {
         val st = Store.st.value; val g = GearStore.g.value; val log = Store.log.value; val days = Store.days.value
@@ -184,11 +209,7 @@ object CoachApi {
             } }
             // séances de la semaine du programme en cours (Philippe, 19 novembre 18 h 57 : « Ce qui est indiqué sur la première image n'est
             // pas cohérent avec les autres images ? » — le coach proposait la séance A déjà faite et comptait une séance D pas encore faite)
-            val wk = log.filter { it.c == st.c && it.w == st.w }.sortedBy { it.d }
-            putJsonObject("semaine_du_programme_en_cours") {
-                putJsonArray("seances_faites") { wk.forEach { e -> addJsonObject { put("seance", e.s); put("date", java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()) } } }
-                putJsonArray("seances_restantes") { Prog.sess(st.c).keys.filter { k -> wk.none { it.s == k } }.forEach { add(it) } }
-            }
+            put("semaine_du_programme_en_cours", semaineEnCours(log, st))
             putJsonArray("exercices") { order.forEach { id -> addJsonObject {
                 put("id", id); put("nom", tr(Prog.EX[id]?.n ?: id)); put("charge", tr(Prog.load(id, st.w, st)))
                 putJsonArray("muscles") { (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys.forEach { add(tr(it)) } }
@@ -279,15 +300,9 @@ object CoachApi {
     suspend fun bilanSemaine(monday: java.time.LocalDate): String? {
         val key = monday.toString()
         if (key in CoachData.d.bilans) return null
-        val z = java.time.ZoneId.systemDefault()
-        val faites = Store.log.value.filter { val j = java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate(); !j.isBefore(monday) && j.isBefore(monday.plusDays(7)) }
-            .sortedBy { it.d }
+        val faites = seancesDeLaSemaine(Store.log.value, monday)
         if (faites.isEmpty()) return null
-        val fmt = java.time.format.DateTimeFormatter.ofPattern(if (L.en) "EEE d MMM" else "EEE d MMM", if (L.en) java.util.Locale.ENGLISH else java.util.Locale.FRENCH)
-        val liste = faites.joinToString(", ") { java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate().format(fmt) + " : " + t("séance", "workout") + " " + it.s + " (" + tr(it.f) + ")" }
-        val dim = monday.plusDays(6)
-        val q = t("Fais-moi le bilan de la semaine dernière, du lundi ${monday.format(fmt)} au dimanche ${dim.format(fmt)}. Séances faites cette semaine-là : $liste. Les conseils valent pour la semaine qui commence.",
-            "Give me the review of last week, from Monday ${monday.format(fmt)} to Sunday ${dim.format(fmt)}. Workouts done that week: $liste. The tips are for the week starting now.")
+        val q = demandeBilan(monday, faites)
         val r = ask(listOf("user" to q), "bilan")
         if (r.erreur != null || r.texte.isBlank()) return null
         withContext(Dispatchers.Main) { CoachData.update { it.copy(bilans = it.bilans + (key to r.texte.trim())) } }

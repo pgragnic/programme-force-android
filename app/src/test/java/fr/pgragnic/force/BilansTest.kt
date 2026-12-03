@@ -1,0 +1,167 @@
+package fr.pgragnic.force
+
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Tests du bilan de période, de la décharge, du bilan automatique du lundi et de la semaine envoyée au coach
+ *  (Philippe, 3 décembre 2026 21 h 27 : « Ajouter des tests sur le bilan de période, la décharge, le bilan du lundi et la semaine envoyée au coach. » Ok). */
+class BilansTest {
+    private val prog: JsonObject = Json.parseToJsonElement(File("src/main/assets/programme.json").readText()).jsonObject
+    private val st = Settings()
+    private val base = Gear(level = 0, bw = 80.0, done = true)
+    private val z: ZoneId = ZoneId.of("Europe/Paris")
+    private val now = System.currentTimeMillis()
+
+    @Before fun charge() { L.en = false; GearStore.g.value = base; Prog.apply(prog) }
+
+    private fun ex(id: String, kg: Double, done: Int, target: Int, f: String = "Juste bien") = ExRec(id, id, kg, target, done = done, f = f)
+    private fun at(date: String, h: Int, m: Int = 0) = LocalDate.parse(date).atTime(h, m).atZone(z).toInstant().toEpochMilli()
+
+    // ---------- Bilan de période (Reeval) ----------
+
+    @Test fun plateauQuatreSeancesMemeCharge() {
+        val id = Prog.EX.keys.first { Prog.hasDb(it) }
+        val same = (1..4).map { Entry(d = now - it * 5 * Prog.DAY, w = 8, s = "A", ex = listOf(ex(id, 10.0, 10, 10))) }
+        assertTrue(Reeval.plateau(same, id, now))
+        // charge qui change : pas de plateau
+        val moved = same.mapIndexed { i, e -> e.copy(ex = listOf(ex(id, 10.0 + i, 10, 10))) }
+        assertFalse(Reeval.plateau(moved, id, now))
+        // séries ratées : pas de plateau
+        assertFalse(Reeval.plateau(same.map { it.copy(ex = listOf(ex(id, 10.0, 6, 10))) }, id, now))
+        // 3 séances seulement : pas encore de plateau
+        assertFalse(Reeval.plateau(same.take(3), id, now))
+        // séances de plus de 4 semaines : ignorées
+        assertFalse(Reeval.plateau(same.map { it.copy(d = it.d - 30 * Prog.DAY) }, id, now))
+    }
+
+    @Test fun exerciceSauteTroisFoisChange() {
+        val plan = Prog.sessEx(st.c, "A"); val id = plan.first()
+        val sans = plan.filter { it != id }.map { ex(it, 0.0, 10, 10) }
+        val log = (1..3).map { Entry(d = now - it * 6 * Prog.DAY, w = 8, s = "A", ex = sans) } +
+            (1..3).map { Entry(d = now - it * 6 * Prog.DAY - 3_600_000L, w = 8, s = "B", ex = Prog.sessEx(st.c, "B").map { x -> ex(x, 0.0, 10, 10) }) }
+        assertEquals(3, Reeval.skipped(log, id, now))
+        val c = Reeval.evaluate(log, emptyList(), st, now).firstOrNull { it.from == id }
+        assertNotNull(c); assertEquals("saute", c!!.sig); assertNotEquals(id, c.to)
+    }
+
+    @Test fun troisChangementsAuPlusParBilan() {
+        val plan = Prog.sessEx(st.c, "A")
+        assertTrue("séance A trop courte pour le test", plan.size > Reeval.MAX)
+        val log = (1..6).map { Entry(d = now - it * Prog.DAY, w = 8, s = "A", ex = plan.map { x -> ex(x, 5.0, 3, 10) }) }
+        val ch = Reeval.evaluate(log, emptyList(), st, now)
+        assertEquals(Reeval.MAX, ch.size)
+        // chaque exercice change une fois au plus, et jamais vers un exercice déjà touché
+        val touched = ch.flatMap { listOfNotNull(it.from, it.to) }
+        assertEquals(touched.size, touched.toSet().size)
+    }
+
+    @Test fun moinsDeSixSeancesPasDeBilan() {
+        val id = Prog.sessEx(st.c, "A").first()
+        val log = (1..5).map { Entry(d = now - it * Prog.DAY, w = 8, s = "A", ex = listOf(ex(id, 5.0, 3, 10))) }
+        assertTrue(Reeval.evaluate(log, emptyList(), st, now).isEmpty())
+    }
+
+    @Test fun bilansGardesHuitAuPlus() {
+        var g = base
+        (1..10).forEach { g = Reeval.apply(g, emptyList(), it.toLong()) }
+        assertEquals(8, g.bilans.size); assertEquals(3L, g.bilans.first().d)
+    }
+
+    // ---------- Décharge ----------
+
+    /** Exercices qui sollicitent fortement au moins 3 muscles. */
+    private fun lourds() = Prog.MAP.filter { (id, r) -> id in Prog.EX && r.count { it.value >= .5 } >= 3 }.keys.take(3)
+
+    @Test fun dechargeApresDeuxSemainesSurchargees() {
+        val ids = lourds(); assertTrue("pas d'exercice polyarticulaire", ids.isNotEmpty())
+        // une grosse séance « Difficile » chaque jour pendant 3 semaines
+        val log = (0 until 21).map { d -> Entry(d = now - d * Prog.DAY - 6 * 3_600_000L, w = 9, s = "A", f = "Difficile",
+            ex = (ids + ids + ids).map { ex(it, 10.0, 10, 10, "Difficile") }) }
+        assertTrue(Reeval.deloadDue(log, emptyList(), now, 9))
+        // jamais deux semaines de décharge de suite
+        GearStore.g.value = base.copy(dlWeeks = setOf(9))
+        assertFalse(Reeval.deloadDue(log, emptyList(), now, 9))
+    }
+
+    @Test fun pasDeDechargeAvecUneSemaineSurchargeeSeulement() {
+        val ids = lourds()
+        // surcharge la dernière semaine seulement (il en faut 2 de suite)
+        val log = (8 until 14).map { d -> Entry(d = now - d * Prog.DAY, w = 9, s = "A", f = "Difficile",
+            ex = (ids + ids + ids).map { ex(it, 10.0, 10, 10, "Difficile") }) }
+        assertFalse(Reeval.deloadDue(log, emptyList(), now, 9))
+    }
+
+    @Test fun pasDeDechargeAvecUnRythmeNormal() {
+        val ids = lourds()
+        val log = (0 until 21 step 3).map { d -> Entry(d = now - d * Prog.DAY, w = 9, s = "A", ex = listOf(ex(ids.first(), 10.0, 10, 10))) }
+        assertFalse(Reeval.deloadDue(log, emptyList(), now, 9))
+    }
+
+    @Test fun semaineDeDechargeMoinsDeSeries() {
+        GearStore.g.value = base.copy(dlWeeks = setOf(10))
+        assertTrue(Prog.isDl(10)); assertFalse(Prog.isDl(11))
+        assertTrue(Prog.W(10).s < Prog.W(11).s)
+    }
+
+    // ---------- Bilan automatique du lundi ----------
+
+    @Test fun lundiDuBilan() {
+        // lundi 7 décembre 2026 : bilan de la semaine du 30 novembre
+        assertEquals(LocalDate.parse("2026-11-30"), CoachApi.lundiDuBilan(LocalDate.parse("2026-12-07")))
+        // en cours de semaine (jeudi 3 décembre) ou le dimanche : toujours la dernière semaine complète
+        assertEquals(LocalDate.parse("2026-11-23"), CoachApi.lundiDuBilan(LocalDate.parse("2026-12-03")))
+        assertEquals(LocalDate.parse("2026-11-23"), CoachApi.lundiDuBilan(LocalDate.parse("2026-12-06")))
+    }
+
+    @Test fun seancesDuLundiAuDimanche() {
+        val lundi = LocalDate.parse("2026-11-30")
+        val log = listOf(
+            Entry(d = at("2026-11-29", 23, 30), w = 8, s = "F"),   // dimanche d'avant : hors semaine
+            Entry(d = at("2026-12-02", 12, 0), w = 8, s = "B"),
+            Entry(d = at("2026-11-30", 0, 15), w = 8, s = "A"),    // lundi juste après minuit : dedans
+            Entry(d = at("2026-12-06", 23, 50), w = 8, s = "C"),   // dimanche soir : dedans
+            Entry(d = at("2026-12-07", 0, 10), w = 9, s = "D"))    // lundi suivant : hors semaine
+        assertEquals(listOf("A", "B", "C"), CoachApi.seancesDeLaSemaine(log, lundi, z).map { it.s })
+        assertTrue(CoachApi.seancesDeLaSemaine(log, LocalDate.parse("2026-11-16"), z).isEmpty())
+    }
+
+    @Test fun demandeDuBilanListeLesSeances() {
+        val lundi = LocalDate.parse("2026-11-30")
+        val faites = listOf(Entry(d = at("2026-11-30", 12, 0), w = 8, s = "A"), Entry(d = at("2026-12-02", 18, 0), w = 8, s = "B", f = "Difficile"))
+        val q = CoachApi.demandeBilan(lundi, faites, z)
+        assertTrue(q, q.contains("30 nov") && q.contains("6 déc"))
+        assertTrue(q, q.contains("séance A") && q.contains("séance B (Difficile)"))
+        L.en = true
+        val e = CoachApi.demandeBilan(lundi, faites, z)
+        assertTrue(e, e.startsWith("Give me the review") && e.contains("workout A"))
+        L.en = false
+    }
+
+    // ---------- Semaine envoyée au coach ----------
+
+    @Test fun semaineEnCoursEnvoyeeAuCoach() {
+        val s = Settings(c = 1, w = 9)
+        val log = listOf(
+            Entry(d = at("2026-12-02", 18, 0), c = 1, w = 9, s = "C"),
+            Entry(d = at("2026-11-30", 12, 0), c = 1, w = 9, s = "A"),
+            Entry(d = at("2026-11-27", 12, 0), c = 1, w = 8, s = "B"))   // semaine précédente : pas comptée
+        val j = CoachApi.semaineEnCours(log, s, z)
+        val faites = j["seances_faites"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf("A", "C"), faites.map { it["seance"]!!.jsonPrimitive.content })
+        assertEquals("2026-11-30", faites[0]["date"]!!.jsonPrimitive.content)
+        val restantes = j["seances_restantes"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(Prog.sess(1).keys.filter { it != "A" && it != "C" }, restantes)
+        assertTrue("B" in restantes)
+    }
+
+    @Test fun semaineVideToutesLesSeancesRestent() {
+        val j = CoachApi.semaineEnCours(emptyList(), Settings(c = 1, w = 10), z)
+        assertTrue(j["seances_faites"]!!.jsonArray.isEmpty())
+        assertEquals(Prog.sess(1).keys.toList(), j["seances_restantes"]!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+}

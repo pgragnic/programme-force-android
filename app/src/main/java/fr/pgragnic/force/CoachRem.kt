@@ -43,7 +43,7 @@ object CoachRem {
     suspend fun weekly(ctx: Context) {
         val p = ctx.getSharedPreferences("force", Context.MODE_PRIVATE)
         if (!p.getBoolean("coach_ok", false) || Store.sb == null) return
-        val lundi = java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).minusWeeks(1)
+        val lundi = CoachApi.lundiDuBilan(java.time.LocalDate.now())
         // une seule tentative par semaine et par jour (évite de redemander à chaque ouverture si le coach ne répond pas)
         val essai = lundi.toString() + "/" + java.time.LocalDate.now()
         if (p.getString("bilan_auto_essai", null) == essai) return
