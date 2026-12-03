@@ -24,7 +24,7 @@ object Reminder {
         schedule(ctx)
     }
 
-    private fun pi(ctx: Context) = PendingIntent.getBroadcast(ctx, 7, Intent(ctx, ReminderReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun pi(ctx: Context) = PendingIntent.getBroadcast(ctx, 7, Intent(ctx, RappelReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** Jour de la semaine façon lundi = 0. */
     fun dow(c: Calendar) = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7
@@ -59,8 +59,15 @@ object Reminder {
     }
 }
 
+/** Redémarrage du téléphone ou mise à jour de l'appli : reprogramme le rappel. Exporté (obligatoire pour ces deux événements), il ne
+ *  déclenche plus le rappel lui-même (audit de sécurité du 3 décembre 2026, point 15 : une autre appli pouvait afficher de faux rappels UpRep). */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
-        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == "android.intent.action.MY_PACKAGE_REPLACED") Reminder.schedule(ctx) else Reminder.fire(ctx)
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == "android.intent.action.MY_PACKAGE_REPLACED") Reminder.schedule(ctx)
     }
+}
+
+/** Alarme du rappel de séance : récepteur non exporté, seule l'appli peut le déclencher. */
+class RappelReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, i: Intent) = Reminder.fire(ctx)
 }

@@ -1,0 +1,13 @@
+# Dépendances des workflows qui reçoivent PLAY_JSON (fiche.yml, pistes.yml) : versions figées, arbre complet (audit de sécurité du 3 décembre 2026, point 14).
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.0
+google-auth==2.63.2
+idna==3.20
+pillow==13.0.0
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+requests==2.34.2
+urllib3==2.8.0
