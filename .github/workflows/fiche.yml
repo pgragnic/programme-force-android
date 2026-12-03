@@ -14,6 +14,9 @@ on:
         type: choice
         options: [non, oui]
         default: non
+      langues:
+        description: "Langues à envoyer (fr-FR,en-US)"
+        default: "fr-FR,en-US"
       essai:
         description: "Essai : tout préparer puis abandonner sans rien enregistrer"
         type: choice
@@ -33,6 +36,7 @@ jobs:
           TEXTES: ${{ inputs.textes }}
           CAPTURES: ${{ inputs.captures }}
           ESSAI: ${{ inputs.essai }}
+          LANGUES: ${{ inputs.langues }}
         run: |
           if [ "$ESSAI" = "oui" ]; then MODE=essai; else MODE=reel; fi
           python3 tools/play/envoi_fiche.py "$TEXTES" "$CAPTURES" "$MODE"

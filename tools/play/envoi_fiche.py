@@ -14,6 +14,7 @@ API = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications
 UP = f'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PKG}'
 ROOT = os.path.join(os.path.dirname(__file__), '../..')
 LANGS = {'fr-FR': 'fr', 'en-US': 'en'}  # langue Play → suffixe des fichiers de distribution/play
+if os.environ.get('LANGUES'): LANGS = {k: v for k, v in LANGS.items() if k in os.environ['LANGUES'].split(',')}
 
 
 def lire_fiche(suffixe):
