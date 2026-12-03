@@ -101,7 +101,9 @@ case " $POSES " in *" store "*)
     [ $L = fr ] && OK="J'accepte" || OK="I agree"; [ $L = fr ] && TALK="Parler au coach" || TALK="Talk to the coach"
     # onglet Coach et Semaine avant la discussion : après elle, les captures suivantes sortaient en anglais et en sombre (3 décembre 2026)
     shot store-$L-ctab $b --ei tab 9
-    shot store-$L-semaine $b --ei tab 2 --es sub 2
+    # capture 8 recadrée sur l'équilibre des muscles : bilan de la semaine replié (Philippe, 3 décembre 11 h 57 : « Capture 8 : recadre sur l'équilibre »)
+    [ $L = fr ] && BILAN="Bilan de la semaine" || BILAN="Week summary"
+    shot store-$L-semaine0 $b --ei tab 2 --es sub 2; tapt "$BILAN"; sleep 2; cap store-$L-semaine
     shot store-$L-chat0 $b --ei tab 0; tapd "$TALK"; sleep 2; tapt "$OK"; sleep 3; cap store-$L-chat
   done;;
 esac
