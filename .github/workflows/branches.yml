@@ -1,0 +1,20 @@
+name: Ménage des branches
+# Supprime les branches captures-* (une par lancement de « Captures d'écran (émulateur) ») sauf la plus récente.
+# Philippe, 3 décembre 2026 20 h 44 : « 1. Ok » (« 112 branches captures-… » à supprimer en gardant la dernière).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  menage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Suppression des anciennes branches captures-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$REPO/branches?per_page=100" --paginate --jq '.[].name' | grep '^captures-[0-9]*$' | sort -t- -k2 -n > br.txt
+          echo "$(wc -l < br.txt) branches captures-*, garde : $(tail -1 br.txt)"
+          n=0; for b in $(head -n -1 br.txt); do gh api -X DELETE "repos/$REPO/git/refs/heads/$b" && n=$((n+1)); done
+          echo "Supprimées : $n"
