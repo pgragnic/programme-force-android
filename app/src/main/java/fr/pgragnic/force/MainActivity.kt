@@ -41,6 +41,8 @@ class MainActivity : ComponentActivity() {
         C.load(this); Adapt.load(this); Recup.load(this); CoachState.load(this); CoachData.load(this); CoachRem.schedule(this); SessionService.channels(this); Reminder.schedule(this)
         Store.handleLink(intent)
         Crash.sendPending(this)
+        // bilan de la semaine écoulée, s'il n'a pas pu se faire lundi matin (téléphone éteint, pas de réseau) : Philippe, 3 décembre 2026 20 h 35, « 1. Automatique »
+        if (!intent.hasExtra("seed") && !intent.hasExtra("noauth")) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { kotlinx.coroutines.delay(8000); runCatching { CoachRem.weekly(this@MainActivity) } }
         // Options de contrôle utilisées par les captures automatiques (sans effet en usage normal)
         intent.getStringExtra("theme")?.let { C.mode = it }
         if (intent.hasExtra("dyn")) C.dyn = intent.getBooleanExtra("dyn", false)

@@ -56,30 +56,6 @@ fun BalancePanel() {
     }
 }
 
-/** « Le mot du coach » sur la semaine (bilan commenté par Claude, à la demande). */
-@Composable
-fun CoachWeekPanel() {
-    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
-    val key = remember { java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString() }
-    var txt by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { txt = CoachApi.bilan(ctx, key, false) }
-    val fold = rememberFold("coach")
-    val acct by Store.user.collectAsState()
-    if (!Store.coachOk(acct)) return
-    Panel {
-        FoldHead(t("Le mot du coach", "Coach's word"), null, fold) { CoachAvatar(30) }
-        if (!fold.value) return@Panel
-        txt?.let { Text(it, color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp)) }
-        if (busy) Text(t("Le coach regarde ta semaine…", "The coach is looking at your week…"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-        else Box(Modifier.padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(if (txt == null) C.brand else C.chip).clickable {
-            if (!ctx.getSharedPreferences("force", android.content.Context.MODE_PRIVATE).getBoolean("coach_ok", false)) { txt = t("Ouvre d'abord le coach depuis l'écran Séance pour l'activer.", "First open the coach from the Workout screen to turn it on."); return@clickable }
-            busy = true; scope.launch { txt = CoachApi.bilan(ctx, key, true); busy = false }
-        }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(if (txt == null) t("Demander au coach", "Ask the coach") else t("Actualiser", "Refresh"), color = if (txt == null) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        }
-    }
-}
-
 /** Section repliable (Philippe, 14 novembre 19 h 10 : « Dans l'onglet semaine peux-tu faire des sections qui se replient ? »). État gardé sur le téléphone. */
 @Composable
 fun rememberFold(id: String): MutableState<Boolean> {

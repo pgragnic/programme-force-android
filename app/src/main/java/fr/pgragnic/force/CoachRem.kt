@@ -8,8 +8,15 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import java.util.Calendar
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import io.github.jan.supabase.auth.auth
 
-/** Rappels du coach (onglet Coach → Rappels) : debrief 30 min après une séance, suggestion du matin à 8 h. Facultatifs. */
+/** Rappels du coach (onglet Coach → Rappels) : debrief 30 min après une séance, suggestion du matin à 8 h. Facultatifs.
+ *  Bilan de la semaine écoulée chaque lundi à 8 h 30, avec une notification (Philippe, 3 décembre 2026 20 h 35 : « 1. Automatique »,
+ *  « 2. Oui pour notification ») ; s'il n'a pas pu se faire (téléphone éteint, pas de réseau), il est fait à l'ouverture suivante de l'appli. */
 object CoachRem {
     private fun pi(ctx: Context, kind: String, code: Int) = PendingIntent.getBroadcast(ctx, code,
         Intent(ctx, CoachRemReceiver::class.java).putExtra("kind", kind), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -18,6 +25,10 @@ object CoachRem {
     fun schedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java); val p = pi(ctx, "matin", 71)
         am.cancel(p)
+        // lundi 8 h 30 : bilan de la semaine écoulée
+        val lundi = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, Calendar.MONDAY); set(Calendar.HOUR_OF_DAY, 8); set(Calendar.MINUTE, 30); set(Calendar.SECOND, 0)
+            if (timeInMillis < System.currentTimeMillis() + 30_000) add(Calendar.WEEK_OF_YEAR, 1) }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, lundi.timeInMillis, pi(ctx, "bilan", 73))
         if (!CoachData.d.remMorning) return
         val k = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 8); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); if (timeInMillis < System.currentTimeMillis() + 30_000) add(Calendar.DAY_OF_YEAR, 1) }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.timeInMillis, p)
@@ -26,6 +37,26 @@ object CoachRem {
     fun afterSession(ctx: Context) {
         if (!CoachData.d.remDebrief) return
         ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 30 * 60_000L, pi(ctx, "debrief", 72))
+    }
+
+    /** Bilan de la semaine écoulée, s'il manque : fait par l'alarme du lundi ou à l'ouverture de l'appli ; notification quand il est prêt. */
+    suspend fun weekly(ctx: Context) {
+        val p = ctx.getSharedPreferences("force", Context.MODE_PRIVATE)
+        if (!p.getBoolean("coach_ok", false) || Store.sb == null) return
+        val lundi = java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).minusWeeks(1)
+        // une seule tentative par semaine et par jour (évite de redemander à chaque ouverture si le coach ne répond pas)
+        val essai = lundi.toString() + "/" + java.time.LocalDate.now()
+        if (p.getString("bilan_auto_essai", null) == essai) return
+        withTimeoutOrNull(15_000) { runCatching { Store.sb!!.auth.awaitInitialization() } }
+        if (Store.sb!!.auth.currentSessionOrNull() == null) return
+        p.edit().putString("bilan_auto_essai", essai).apply()
+        val txt = CoachApi.bilanSemaine(lundi) ?: return
+        SessionService.channels(ctx)
+        val open = PendingIntent.getActivity(ctx, 4, Intent(ctx, MainActivity::class.java).putExtra("tab", 9), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        ctx.getSystemService(NotificationManager::class.java).notify(46,
+            NotificationCompat.Builder(ctx, Reminder.CH).setSmallIcon(R.drawable.ic_stat).setAutoCancel(true).setContentIntent(open)
+                .setContentTitle(t("Ton bilan de la semaine est prêt", "Your weekly review is ready"))
+                .setContentText(txt).setStyle(NotificationCompat.BigTextStyle().bigText(txt)).build())
     }
 
     fun fire(ctx: Context, kind: String) {
@@ -49,5 +80,13 @@ object CoachRem {
 }
 
 class CoachRemReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) { CoachRem.fire(ctx, i.getStringExtra("kind") ?: "matin") }
+    override fun onReceive(ctx: Context, i: Intent) {
+        val kind = i.getStringExtra("kind") ?: "matin"
+        if (kind != "bilan") { CoachRem.fire(ctx, kind); return }
+        // bilan : appel au coach (jusqu'à 45 s) hors du fil principal, le récepteur reste actif jusqu'à la fin
+        val fin = goAsync()
+        runCatching { CoachData.load(ctx) }; CoachRem.schedule(ctx)
+        runCatching { L.load(ctx); Prog.load(ctx); GearStore.load(ctx); Store.init(ctx); CoachState.load(ctx) }
+        CoroutineScope(Dispatchers.IO).launch { runCatching { withTimeoutOrNull(55_000) { CoachRem.weekly(ctx) } }; fin.finish() }
+    }
 }

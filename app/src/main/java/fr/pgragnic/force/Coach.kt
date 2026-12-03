@@ -270,14 +270,24 @@ object CoachApi {
         if (r.erreur != null) return null
         p.edit().putString("coachsug", "$d|${r.texte.trim()}").apply(); return r.texte.trim().ifBlank { null }
     }
-    /** mot du coach sur la semaine (gardé pour la semaine) */
-    suspend fun bilan(ctx: Context, key: String, force: Boolean): String? {
-        val p = ctx.getSharedPreferences("force", Context.MODE_PRIVATE)
-        p.getString("coachbilan", null)?.let { if (it.startsWith("$key|") && !force) return it.substringAfter("|") }
-        if (!force) return null
-        val r = ask(listOf("user" to t("Fais-moi le bilan de ma semaine.", "Give me my week's review.")), "bilan")
-        if (r.erreur != null) return errText(r.erreur)
-        p.edit().putString("coachbilan", "$key|${r.texte.trim()}").apply()
+    /** Bilan automatique de la semaine écoulée (lundi au dimanche), rangé dans « Bilans » sous la date du lundi.
+     *  Philippe, 3 décembre 2026 20 h 34, « Je ne vois plus de bilans ? » (le bilan n'était fait qu'à la demande) ; 20 h 35, à « automatique
+     *  chaque lundi, ou à la demande ? » et « une notification quand il est prêt ? » : « 1. Automatique », « 2. Oui pour notification ».
+     *  Rien si la semaine est sans séance ou si le bilan existe déjà. Renvoie le texte écrit, ou null. */
+    suspend fun bilanSemaine(monday: java.time.LocalDate): String? {
+        val key = monday.toString()
+        if (key in CoachData.d.bilans) return null
+        val z = java.time.ZoneId.systemDefault()
+        val faites = Store.log.value.filter { val j = java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate(); !j.isBefore(monday) && j.isBefore(monday.plusDays(7)) }
+            .sortedBy { it.d }
+        if (faites.isEmpty()) return null
+        val fmt = java.time.format.DateTimeFormatter.ofPattern(if (L.en) "EEE d MMM" else "EEE d MMM", if (L.en) java.util.Locale.ENGLISH else java.util.Locale.FRENCH)
+        val liste = faites.joinToString(", ") { java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate().format(fmt) + " : " + t("séance", "workout") + " " + it.s + " (" + tr(it.f) + ")" }
+        val dim = monday.plusDays(6)
+        val q = t("Fais-moi le bilan de la semaine dernière, du lundi ${monday.format(fmt)} au dimanche ${dim.format(fmt)}. Séances faites cette semaine-là : $liste. Les conseils valent pour la semaine qui commence.",
+            "Give me the review of last week, from Monday ${monday.format(fmt)} to Sunday ${dim.format(fmt)}. Workouts done that week: $liste. The tips are for the week starting now.")
+        val r = ask(listOf("user" to q), "bilan")
+        if (r.erreur != null || r.texte.isBlank()) return null
         withContext(Dispatchers.Main) { CoachData.update { it.copy(bilans = it.bilans + (key to r.texte.trim())) } }
         return r.texte.trim()
     }

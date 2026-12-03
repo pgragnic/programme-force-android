@@ -474,7 +474,7 @@ fun SuiviScreen(inProgres: Boolean = false) {
             Text(t("${log.size} séances au total · $wk ces 7 derniers jours", "${log.size} sessions in total · $wk in the last 7 days"), color = C.muted, modifier = Modifier.padding(bottom = 6.dp))
         }
         item { BilanPanel() }
-        item { CoachWeekPanel() }
+        // « Le mot du coach » retiré : bilan automatique chaque lundi, dans l'onglet Coach (Philippe, 3 décembre 2026 20 h 36 : « Et on supprime le mot du coach de progrès - semaine »)
         item { BalancePanel() }
         if (!inProgres) item { ProgressPanel() }
         item { Box(Modifier.padding(top = 8.dp)) { Panel { FoldHead(t("Historique", "History"), t("${log.size} séances", "${log.size} workouts"), histOpen) } } }
