@@ -1,0 +1,24 @@
+name: Pistes Play
+# Liste des versions par piste Google Play ; nettoyage du test interne (un seul paquet, le plus récent).
+# Lancé à la main, seulement avec l'accord de Philippe (3 décembre 2026 : « ne garde que le bundle le plus récent »).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "liste : afficher les pistes ; nettoie : ne garder que le paquet le plus récent en test interne"
+        type: choice
+        options: [liste, nettoie]
+        default: liste
+permissions:
+  contents: read
+jobs:
+  pistes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: pip install --quiet google-auth requests
+      - name: Pistes
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_JSON }}
+          MODE: ${{ inputs.mode }}
+        run: python3 tools/play/pistes.py "$MODE"
