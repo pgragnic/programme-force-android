@@ -336,9 +336,15 @@ object Prog {
         val f = e.f0 ?: if (e.tool == "bb") (if (e.id == "bbcurl") .2 else if (e.id == "bbpress") .25 else .35) else if (e.tool == "kb") (if (e.l.contains("2 mains")) .14 else .09) else if (one) .08 else .06
         // femmes : charges de départ plus prudentes (surtout le haut du corps) ; plus de 60 ans : un peu plus prudentes aussi
         val sx = if (g.sex == "f") .75 else 1.0; val ag = if ((g.age() ?: 0) >= 60) .85 else 1.0
-        val target = g.bw * f * sx * ag * listOf(1.0, 1.5, 2.0)[(g.level ?: 0).coerceIn(0, 2)]
+        // petits exercices d'isolation : 3,5 % du poids du corps au lieu de 6 % ; et la charge de départ prévue dans le programme (kg0)
+        // sert de plafond (Philippe, 3 décembre 2026 21 h 38, « Oui » aux deux : l'oiseau démarrait à 4,8 kg au lieu des 2,8 kg prévus)
+        val iso = if (id in ISO_DEPART) .035 / .06 else 1.0
+        val est = g.bw * f * iso * sx * ag * listOf(1.0, 1.5, 2.0)[(g.level ?: 0).coerceIn(0, 2)]
+        val target = e.kg0?.let { min(est, it) } ?: est
         return st.lastOrNull { it <= target + 1e-6 } ?: st.first()
     }
+    /** Exercices d'isolation dont la charge de départ estimée est réduite (oiseau, élévations latérales, extensions triceps). */
+    val ISO_DEPART = setOf("revfly", "lateral", "skull", "ohtri")
 
     /** Charge de départ d'un exercice qui en remplace un autre : charge de l'ancien ajustée de la difficulté relative des deux
      *  (Philippe, 26 novembre 13 h 48 : « 2. A » ; 13 h 56 : « 2. Ok »), jamais au-dessus de 1,5 fois la charge de départ habituelle. */

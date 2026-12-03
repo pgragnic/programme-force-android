@@ -164,4 +164,18 @@ class BilansTest {
         assertTrue(j["seances_faites"]!!.jsonArray.isEmpty())
         assertEquals(Prog.sess(1).keys.toList(), j["seances_restantes"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
+
+    // ---------- Charges de départ ----------
+
+    @Test fun chargeDeDepartPlafonneeEtIsolationPlusLegere() {
+        // 80 kg, débutant : l'oiseau démarrait à 4,8 kg (6 % du poids), il démarre au plus à la charge prévue (2,8 kg)
+        GearStore.g.value = Gear(level = 0, bw = 80.0, done = true)
+        assertTrue(Prog.startLoad("revfly") <= 2.8 + 1e-6)
+        assertTrue(Prog.startLoad("skull") <= 3.8 + 1e-6)
+        // confirmé : toujours plafonné
+        GearStore.g.value = Gear(level = 2, bw = 80.0, done = true)
+        assertTrue(Prog.startLoad("revfly") <= 2.8 + 1e-6)
+        // élévations latérales (pas de charge prévue) : plus légères que le curl, qui garde 6 %
+        assertTrue(Prog.startLoad("lateral") < Prog.startLoad("curl"))
+    }
 }
