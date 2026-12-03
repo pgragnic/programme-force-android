@@ -6,7 +6,7 @@ Play Console → Règles et programmes → Contenu de l'appli → Sécurité des
 ## 1. Collecte et sécurité
 - L'appli collecte-t-elle ou partage-t-elle des données utilisateur ? **Oui**
 - Toutes les données sont-elles chiffrées en transit ? **Oui** (HTTPS vers Supabase, Anthropic, Google)
-- Les utilisateurs peuvent-ils demander la suppression de leurs données ? **Oui** — dans l'appli (Réglages → À propos → Supprimer mon compte) et sur https://pgragnic.github.io/programme-force-android/suppression.html
+- Les utilisateurs peuvent-ils demander la suppression de leurs données ? **Oui** — dans l'appli (Réglages → Compte et sauvegarde → Supprimer mon compte ; chemin corrigé le 3 décembre 2026, Philippe : « OUI ») et sur https://pgragnic.github.io/programme-force-android/suppression.html
 
 ## 2. Types de données (cocher « Collectées » ; « Partagées » = **Non** partout)
 Anthropic (coach) et Supabase (hébergement) traitent les données pour le compte d'UpRep : pour Google, ce sont des prestataires, pas un partage.

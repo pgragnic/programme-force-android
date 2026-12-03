@@ -33,7 +33,9 @@ def lire_fiche(suffixe):
 
 def ok(r, quoi):
     if r.status_code >= 300:
-        sys.exit(f'{quoi} : HTTP {r.status_code} {r.text[:600]}')
+        try: msg = r.json().get('error', {}).get('message', '')
+        except ValueError: msg = r.text[:300]
+        sys.exit(f'{quoi} : HTTP {r.status_code} - ' + msg.replace('{', '(').replace('}', ')'))
     return r.json() if r.content else {}
 
 
@@ -49,10 +51,12 @@ def main():
     s = AuthorizedSession(cred)
     edit = ok(s.post(f'{API}/edits'), 'Ouverture de la modification')['id']
     print('Modification ouverte')
+    existantes = [l.get('language') for l in ok(s.get(f'{API}/edits/{edit}/listings'), 'Liste des fiches').get('listings', [])]
+    print('Fiches déjà dans la Play Console :', ', '.join(existantes) or 'aucune')
     try:
         if textes:
             for lang, f in fiches.items():
-                ok(s.patch(f'{API}/edits/{edit}/listings/{lang}', json={'language': lang, **f}), f'Fiche {lang}')
+                ok(s.put(f'{API}/edits/{edit}/listings/{lang}', json={'language': lang, **f}), f'Fiche {lang}')
                 print(f'Textes {lang} envoyés')
         if captures:
             for lang, suf in LANGS.items():
