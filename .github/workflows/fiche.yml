@@ -14,6 +14,11 @@ on:
         type: choice
         options: [non, oui]
         default: non
+      visuels:
+        description: "Envoyer l'icône 512 px et la bannière 1024 x 500 de chaque langue"
+        type: choice
+        options: [non, oui]
+        default: non
       langues:
         description: "Langues à envoyer (fr-FR,en-US)"
         default: "fr-FR,en-US"
@@ -29,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: pip install --quiet google-auth requests
+      - run: pip install --quiet google-auth requests pillow
       - name: Envoi de la fiche
         env:
           PLAY_JSON: ${{ secrets.PLAY_JSON }}
@@ -37,6 +42,7 @@ jobs:
           CAPTURES: ${{ inputs.captures }}
           ESSAI: ${{ inputs.essai }}
           LANGUES: ${{ inputs.langues }}
+          VISUELS: ${{ inputs.visuels }}
         run: |
           if [ "$ESSAI" = "oui" ]; then MODE=essai; else MODE=reel; fi
           python3 tools/play/envoi_fiche.py "$TEXTES" "$CAPTURES" "$MODE"

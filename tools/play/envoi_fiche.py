@@ -70,6 +70,18 @@ def main():
                     ok(s.post(f'{UP}/edits/{edit}/listings/{lang}/phoneScreenshots?uploadType=media',
                               data=data, headers={'Content-Type': 'image/png'}), f'Capture {p}')
                 print(f'{len(imgs)} captures {lang} envoyées')
+        if os.environ.get('VISUELS') == 'oui':
+            import io
+            from PIL import Image
+            for lang, suf in LANGS.items():
+                # icône 512 px en PNG 32 bits (avec transparence), bannière 1024 x 500 de la langue
+                for kind, fichier, rgba in (('icon', 'uprep-icone-512.png', True), ('featureGraphic', f'uprep-banniere-{suf}.png', False)):
+                    im = Image.open(os.path.join(ROOT, 'distribution/play', fichier))
+                    buf = io.BytesIO(); (im.convert('RGBA') if rgba else im.convert('RGB')).save(buf, 'PNG')
+                    ok(s.delete(f'{API}/edits/{edit}/listings/{lang}/{kind}'), f'Ancien {kind} {lang}')
+                    ok(s.post(f'{UP}/edits/{edit}/listings/{lang}/{kind}?uploadType=media', data=buf.getvalue(),
+                              headers={'Content-Type': 'image/png'}), f'{kind} {lang}')
+                print(f'Icône et bannière {lang} envoyées')
         if essai:
             s.delete(f'{API}/edits/{edit}'); print('Essai : modification abandonnée, rien enregistré'); return
         ok(s.post(f'{API}/edits/{edit}:commit'), 'Enregistrement')
