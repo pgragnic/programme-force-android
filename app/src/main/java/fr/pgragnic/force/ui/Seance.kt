@@ -159,6 +159,19 @@ fun SeanceScreen(onStart: () -> Unit) {
                 val w = HashMap<String, Double>(); order.forEach { id -> Prog.MAP[id]?.forEach { (m, v) -> if (v >= .7) w[m] = (w[m] ?: 0.0) + v } }
                 w.entries.sortedByDescending { it.value }.map { mus(it.key) }
             }
+            // séance adaptée à la récupération : le titre reste celui du programme, avec la raison du changement
+            // (Philippe, 4 décembre 2026 0 h 05, capture « Bas · fessiers & ischios » sans fessiers ni ischios dans la liste :
+            // « B : on garde le lien avec le programme et on comprend tout de suite pourquoi la séance change. »)
+            if (recupCh.isNotEmpty() && !Recup.off) {
+                val rested = remember(rawOrder, order) {
+                    fun prim(ids: List<String>) = ids.flatMap { id -> Prog.MAP[id]?.filter { it.value >= .7 }?.keys.orEmpty() }.toSet()
+                    val now = prim(order); prim(rawOrder).filter { it !in now }.map { mus(it).lowercase() }
+                }
+                val et = t(" et ", " and ")
+                val liste = if (rested.size <= 1) rested.joinToString("") else rested.dropLast(1).joinToString(", ") + et + rested.last()
+                Text(if (rested.isEmpty()) t("Adaptée à ta récupération", "Adjusted to your recovery")
+                    else t("Adaptée : $liste au repos", "Adjusted: $liste resting"), color = C.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+            }
             if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
             // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici)
             Text(t("Séance ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
