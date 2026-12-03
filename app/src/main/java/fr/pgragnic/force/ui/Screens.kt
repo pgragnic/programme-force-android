@@ -227,7 +227,15 @@ fun SeanceScreen(onStart: () -> Unit) {
                 Text(if (pick) t("Fermer", "Close") else t("Changer", "Change"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { pick = !pick }.padding(4.dp))
             }
             Text(tr(S[st.s]!!.t), color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
-            Text(t("Séance ${st.s} · ${order.size} exercices · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${order.size} exercises · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
+            // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
+            // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
+            val worked = remember(order) {
+                val w = HashMap<String, Double>(); order.forEach { id -> Prog.MAP[id]?.forEach { (m, v) -> if (v >= .7) w[m] = (w[m] ?: 0.0) + v } }
+                w.entries.sortedByDescending { it.value }.map { mus(it.key) }
+            }
+            if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+            // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici)
+            Text(t("Séance ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
                 color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
             if (Prog.isDl(st.w)) Text(t("Semaine de décharge : tes muscles étaient très fatigués ces deux dernières semaines, 2 séries et une charge un cran plus bas.", "Deload week: your muscles were very tired over the last two weeks, 2 sets and one step lighter."),
                 color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
@@ -251,10 +259,8 @@ fun SeanceScreen(onStart: () -> Unit) {
             }
             if (recupCh.isNotEmpty() || Recup.off) Column(Modifier.padding(top = 8.dp)) {
                 if (Recup.off) Text(t("Séance d'origine, sans ajustement à ta récupération.", "Original workout, not adjusted to your recovery."), color = C.muted, fontSize = 12.sp)
-                else {
-                    Text(t("Adaptée à ta récupération :", "Adjusted to your recovery:"), color = C.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    recupCh.forEach { Text("· " + Recup.text(it), color = C.muted, fontSize = 12.sp, lineHeight = 16.sp) }
-                }
+                // liste des remplacements retirée (Philippe, 3 décembre 7 h 53 : « adaptée à ta récupération : … » doit disparaître) :
+                // les remplaçants ont leur badge « Récup » dans « Ce que tu vas faire » ; reste le lien pour revenir à la séance d'origine
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(if (Recup.off) t("Adapter à ma récupération", "Adjust to my recovery") else t("Séance d'origine", "Original workout"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { Recup.setOff(!Recup.off) }.padding(vertical = 2.dp))
