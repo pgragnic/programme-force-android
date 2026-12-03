@@ -16,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.pgragnic.force.*
-import kotlinx.coroutines.launch
 
 /** Équilibre des muscles sur 4 semaines + rattrapage prévu cette semaine. */
 @Composable

@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -96,7 +96,7 @@ fun SetupScreen(onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().background(C.bg)) {
         if (tabs) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDone) { Icon(Icons.Default.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = C.ink) }
+                IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = C.ink) }
                 Text(t("Matériel et profil", "Equipment and profile"), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -110,7 +110,7 @@ fun SetupScreen(onDone: () -> Unit) {
                 }
             }
         } else Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (step == 0) { if (cur.done) onDone() } else go(-1) }, enabled = step > 0 || cur.done) { Icon(Icons.Default.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = if (step > 0 || cur.done) C.ink else C.bg) }
+            IconButton(onClick = { if (step == 0) { if (cur.done) onDone() } else go(-1) }, enabled = step > 0 || cur.done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = if (step > 0 || cur.done) C.ink else C.bg) }
             Text(tr(steps[step]), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
             Text("${step + 1}/4", color = C.muted)
             // premier lancement plus court : on peut commencer tout de suite et compléter plus tard dans Infos → Matériel et profil

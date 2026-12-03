@@ -236,7 +236,7 @@ fun TourOverlay() {
     val visible = r != null && size.height > 0 && r.top >= 0 && r.bottom <= size.height && r.height > 4
     LaunchedEffect(i, visible, size) { if (size.height > 0) { kotlinx.coroutines.delay(600); if (!visible && Tour.step.value == i) Tour.step.value = i + 1 } }
     Box(Modifier.fillMaxSize().onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }.pointerInput(Unit) { detectTapGestures { } }) {
-        if (!visible || r == null) return@Box
+        if (!visible) return@Box
         val pad = with(den) { 6.dp.toPx() }; val rad = with(den) { 16.dp.toPx() }
         val green = C.brand
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {

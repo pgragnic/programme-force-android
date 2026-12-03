@@ -60,7 +60,6 @@ object Kcal {
         fun f(x: Double) = String.format(fr.pgragnic.force.L.loc, "%,d", ((x / 10).roundToInt() * 10))
         return if (k < 40) "≈ ${f(k)} kcal" else "${f(k * .75)}–${f(k * 1.25)} kcal"
     }
-    fun range(k: Double) = "${(k * .75 / 10).roundToInt() * 10}–${(k * 1.25 / 10).roundToInt() * 10} kcal"
 }
 
 private val ACTS = listOf("Aucune", "Marche lestée", "Randonnée", "Trail")

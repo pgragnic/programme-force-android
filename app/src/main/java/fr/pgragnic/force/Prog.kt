@@ -305,7 +305,6 @@ object Prog {
 
     fun r1(x: Double) = (x * 10).roundToInt() / 10.0
     fun fk(x: Double): String { val v = r1(x); return (if (v == floor(v)) v.toLong().toString() else v.toString()).let { if (L.en) it else it.replace('.', ',') } }
-    fun maxKg(st: Settings) = gear.dbWeights().lastOrNull() ?: st.bar
     /** Groupe de progression : "back" si l'exercice charge le bas du dos (soulevés de terre, rowings penchés, swing, développé debout…),
      *  "leg" pour les gros exercices de jambes, "top" pour le reste (haut du corps, mollets légers, gainage). */
     fun upGroup(id: String) = if ("dos" in (EX[id]?.stress ?: emptyList())) "back" else if (id in HEAVY) "leg" else "top"
@@ -351,7 +350,6 @@ object Prog {
         return st.lastOrNull { it <= target + 1e-6 } ?: st.first()
     }
 
-    fun unitOf(id: String) = if (EX[id]?.lt == "band") "" else " kg"
     fun loadTxt(id: String, v: Double) = if (EX[id]?.lt == "band") t("niveau ${v.toInt()}/${gear.bands}", "level ${v.toInt()}/${gear.bands}") else "${fk(v)} kg"
 
     // ---------- plafond de progression hebdomadaire ----------

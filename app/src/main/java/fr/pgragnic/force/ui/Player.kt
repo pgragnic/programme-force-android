@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -204,7 +206,7 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
             p.ex?.let { xid -> IconButton(onClick = { info = xid }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Info, t("Fiche de l'exercice", "Exercise sheet"), tint = C.muted) } }
             info?.let { xid -> ExSheet(xid, null, emptyList(), swap = false) { info = null } }
             IconButton(onClick = { ses.voice.on = !ses.voice.on }, modifier = Modifier.size(44.dp)) {
-                Icon(if (ses.voice.on) Icons.Default.VolumeUp else Icons.Default.VolumeOff, fr.pgragnic.force.tr("Son"), tint = C.muted)
+                Icon(if (ses.voice.on) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, fr.pgragnic.force.tr("Son"), tint = C.muted)
             }
         }
         Text((if (p.k == "switch") (if (p.ei == 0) "PREMIER EXERCICE" else "NOUVEL EXERCICE") else PLAB[p.k] ?: "").let { fr.pgragnic.force.tr(it) },

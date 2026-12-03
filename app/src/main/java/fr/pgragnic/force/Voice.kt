@@ -22,13 +22,13 @@ class Voice(ctx: Context) : TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts.language = L.loc; tts.setSpeechRate(1.05f); ready = true
+            tts.setLanguage(L.loc); tts.setSpeechRate(1.05f); ready = true
         }
     }
 
     fun say(t: String) {
         if (!on || !ready || t.isBlank()) return
-        if (tts.language?.language != L.loc.language) runCatching { tts.language = L.loc }
+        if (tts.voice?.locale?.language != L.loc.language) runCatching { tts.setLanguage(L.loc) }
         tts.speak(tr(t), TextToSpeech.QUEUE_FLUSH, null, "pf")
     }
 

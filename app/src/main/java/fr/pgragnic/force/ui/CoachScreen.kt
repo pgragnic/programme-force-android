@@ -134,7 +134,9 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
     var lift by remember { mutableStateOf(0.dp) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         val dv = androidx.compose.ui.platform.LocalView.current
-        LaunchedEffect(Unit) { (dv.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
+        // ADJUST_RESIZE est déprécié depuis Android 11, mais c'est lui qui fait remonter la zone de saisie au-dessus du clavier dans cette fenêtre (Xiaomi) : gardé
+        @Suppress("DEPRECATION") val ajuste = android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        LaunchedEffect(Unit) { (dv.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setSoftInputMode(ajuste) }
         // clavier : sur le Xiaomi, la fenêtre ne rétrécit pas quand il s'ouvre (Philippe, 19 h 45 : « Je vois la zone de saisie clavier fermé,
         // par contre je ne la vois plus clavier ouvert »). La partie visible de la fenêtre (getWindowVisibleDisplayFrame, en coordonnées
         // d'écran) s'arrête au-dessus du clavier : la zone de saisie remonte jusque-là.

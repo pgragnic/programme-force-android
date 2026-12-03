@@ -150,6 +150,8 @@ object CoachApi {
     /** nom de la fonction Supabase déployée par Philippe (code : supabase/functions/coach/index.ts), 14 novembre 16 h 21 */
     const val FN = "clever-service"
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    /** pour « Ce que le coach reçoit » : créé une fois (plus à chaque message) */
+    private val jsonLisible = Json { prettyPrint = true }
 
     /** Contexte envoyé au coach : profil, matériel, programme, séance proposée et ses variantes, récupération, dernières séances, pas. */
     fun context(): JsonObject {
@@ -242,7 +244,7 @@ object CoachApi {
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
             c.setRequestProperty("Authorization", "Bearer $tok")
             val body = buildJsonObject {
-                val cx = context(); CoachData.setSent(Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), cx))
+                val cx = context(); CoachData.setSent(jsonLisible.encodeToString(JsonObject.serializer(), cx))
                 put("lang", if (L.en) "en" else "fr"); put("mode", mode); put("ton", CoachData.d.ton); put("context", cx)
                 putJsonArray("messages") { messages.forEach { (r, t) -> addJsonObject { put("role", r); put("content", t) } } }
             }

@@ -24,9 +24,6 @@ class V3(var x: Float = 0f, var y: Float = 0f, var z: Float = 0f) {
 }
 
 class Q4(var x: Float = 0f, var y: Float = 0f, var z: Float = 0f, var w: Float = 1f) {
-    fun mul(b: Q4): Q4 = Q4(
-        w * b.x + x * b.w + y * b.z - z * b.y, w * b.y - x * b.z + y * b.w + z * b.x,
-        w * b.z + x * b.y - y * b.x + z * b.w, w * b.w - x * b.x - y * b.y - z * b.z)
     fun rot(v: V3): V3 { // v' = q v q*
         val ix = w * v.x + y * v.z - z * v.y; val iy = w * v.y + z * v.x - x * v.z
         val iz = w * v.z + x * v.y - y * v.x; val iw = -x * v.x - y * v.y - z * v.z
@@ -46,14 +43,6 @@ class Q4(var x: Float = 0f, var y: Float = 0f, var z: Float = 0f, var w: Float =
             if (r < 1e-6f) { r = 0f; q = if (abs(a.x) > abs(a.z)) Q4(-a.y, a.x, 0f, r) else Q4(0f, -a.z, a.y, r) }
             else { val c = a.cross(b); q = Q4(c.x, c.y, c.z, r) }
             val l = sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); q.x /= l; q.y /= l; q.z /= l; q.w /= l; return q
-        }
-        fun fromMat(m: FloatArray): Q4 { // m colonne-majeure 3×3
-            val m11 = m[0]; val m12 = m[3]; val m13 = m[6]; val m21 = m[1]; val m22 = m[4]; val m23 = m[7]; val m31 = m[2]; val m32 = m[5]; val m33 = m[8]
-            val tr = m11 + m22 + m33
-            return if (tr > 0) { val s = 0.5f / sqrt(tr + 1f); Q4((m32 - m23) * s, (m13 - m31) * s, (m21 - m12) * s, 0.25f / s) }
-            else if (m11 > m22 && m11 > m33) { val s = 2f * sqrt(1f + m11 - m22 - m33); Q4(0.25f * s, (m12 + m21) / s, (m13 + m31) / s, (m32 - m23) / s) }
-            else if (m22 > m33) { val s = 2f * sqrt(1f + m22 - m11 - m33); Q4((m12 + m21) / s, 0.25f * s, (m23 + m32) / s, (m13 - m31) / s) }
-            else { val s = 2f * sqrt(1f + m33 - m11 - m22); Q4((m13 + m31) / s, (m23 + m32) / s, 0.25f * s, (m21 - m12) / s) }
         }
     }
 }
@@ -165,13 +154,10 @@ class Body(ctx: Context) {
     /** place fixe de l'accessoire au sol (profondeur z, cm), quand la pose la donne : balle de massage */
     fun propZ(id: String): Float? = P3(id)?.get("prop")?.jsonObject?.get("z")?.jsonPrimitive?.floatOrNull
     fun poseTool(id: String) = P3(id)?.get("tool")?.jsonPrimitive?.contentOrNull
-    fun gripOf(id: String): String? = null
-    fun isStat(id: String) = flag(id, "stat")
     fun dbs(id: String): List<String> = P3(id)?.get("db")?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
     fun twoHand(id: String) = flag(id, "two")
 
     private val keyCache = HashMap<String, List<Pair<Float, Map<String, FloatArray>>>>()
-    fun clearCache() = keyCache.clear()
     private fun keys(id: String) = keyCache.getOrPut(id) {
         (P3(id) ?: P3("calf"))!!["k"]!!.jsonArray.map { e ->
             val o = e.jsonObject
@@ -304,8 +290,6 @@ class Body(ctx: Context) {
     fun grip(sd: String): V3 { val b = bones[I["hand$sd"]!!]; return b.t + m3v(b.A, grip0[sd]!!) }
     /** Axe des jointures de la main : direction de la poignée d'un haltère tenu. */
     fun handAxis(sd: String): V3 = nz(m3v(bones[I["hand$sd"]!!].A, hlat0[sd]!!))
-    /** Direction de la main (poignet vers doigts). */
-    fun handDir(sd: String): V3 { val b = bones[I["hand$sd"]!!]; return nz(m3v(b.A, b.u0)) }
     fun palm(sd: String): V3 = nz(m3v(bones[I["hand$sd"]!!].A, palm0[sd]!!))
 
     /** Couleurs par sommet : muscles travaillés (hl) ou couleurs de récupération (colors). */
