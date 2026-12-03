@@ -90,7 +90,7 @@ fun BilanPanel() {
 }
 
 @Composable
-fun ProgressPanel() {
+fun ProgressPanel(chargeParExercice: Boolean = true) {
     val log by Store.log.collectAsState(); val st by Store.st.collectAsState()
     val L = remember(log) { log.filter { it.ex.isNotEmpty() }.sortedBy { it.d } }
     Panel {
@@ -98,6 +98,8 @@ fun ProgressPanel() {
         Text("Poids du jour (kg)", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         LineChart(L.filter { it.bw != null }.map { Pt(it.d, it.bw!!) }, "Note ton poids à la fin d'au moins deux séances pour voir la courbe.")
 
+        // Progrès → Charges : la charge par exercice est dans le tableau de bord, seuls le poids et le volume restent ici
+        if (chargeParExercice) {
         val ids = remember(L) { val a = ArrayList<String>(); L.forEach { e -> e.ex.forEach { x -> if (x.kg > 0 && x.id !in a) a += x.id } }; a }
         var cur by remember(ids) { mutableStateOf(if ("squat" in ids) "squat" else ids.firstOrNull()) }
         Text("Charge par haltère (kg)", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
@@ -113,6 +115,7 @@ fun ProgressPanel() {
             if (now != null && p.isNotEmpty()) p + Pt(System.currentTimeMillis(), now) else p
         }
         LineChart(lp, "La courbe apparaîtra après deux séances avec cet exercice.", step = true)
+        }
 
         Text("Volume par semaine (kg soulevés · nombre de séances)", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
         val m0 = monday(System.currentTimeMillis()); val wk = 7 * 864e5.toLong()

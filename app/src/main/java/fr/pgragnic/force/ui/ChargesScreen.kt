@@ -1,0 +1,108 @@
+package fr.pgragnic.force.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.pgragnic.force.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.*
+import kotlin.math.roundToInt
+
+/** Progrès → Charges : tableau de bord des montées en charge (voir Charges.kt). Le poids du jour et le volume par semaine
+ *  de l'ancien onglet « Courbes » restent en bas. */
+@Composable
+fun ChargesScreen() {
+    val log by Store.log.collectAsState(); val st by Store.st.collectAsState()
+    val now = remember(log) { System.currentTimeMillis() }
+    val L = remember(log) { Charges.lignes(log, now) }
+    val next = remember(log, st) { Prog.computeLoads(log, st); L.associate { it.id to Prog.loads[it.id]?.get(0) } }
+    var open by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (L.isEmpty()) Panel { Text(t("Le tableau de bord apparaîtra après ta première séance avec des charges.", "The dashboard will appear after your first workout with weights."), color = C.muted, fontSize = 14.sp) }
+        else {
+            Panel {
+                Cap(t("4 dernières semaines", "Last 4 weeks"))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Tuile(L.count { it.etat == Charges.Etat.HAUSSE }, t("en progression", "progressing"), C.effort)
+                    Tuile(L.count { it.etat == Charges.Etat.PLATEAU }, t("en plateau", "plateau"), C.warm)
+                    Tuile(L.count { it.etat == Charges.Etat.BAISSE }, t("en baisse", "lower"), C.danger)
+                }
+                val g = Charges.gain4(L)
+                Text((if (g >= 0) "+" else "−") + Prog.fk(kotlin.math.abs(g)) + t(" kg cumulés sur tes exercices", " kg in total across your exercises"),
+                    color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+            }
+            Panel {
+                Cap(t("Du plus au moins progressé", "Most to least progress"))
+                L.forEachIndexed { i, l ->
+                    if (i > 0) HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 8.dp))
+                    LigneCharge(l, next[l.id], open == l.id) { open = if (open == l.id) null else l.id }
+                }
+            }
+            ProgressPanel(chargeParExercice = false)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Tuile(n: Int, label: String, col: Color) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+    Text("$n", color = col, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    Text(label, color = C.muted, fontSize = 12.sp)
+}
+
+private fun couleur(e: Charges.Etat) = when (e) { Charges.Etat.HAUSSE -> C.effort; Charges.Etat.PLATEAU -> C.warm; Charges.Etat.BAISSE -> C.danger }
+
+@Composable
+private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClick: () -> Unit) {
+    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", if (fr.pgragnic.force.L.en) Locale.ENGLISH else Locale.FRENCH) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr(Prog.EX[l.id]?.n ?: l.id), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
+                    color = C.ink, fontSize = 13.sp)
+                val h = l.derniereHausse?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt) }
+                Text((if (h != null) t("Dernière hausse : $h", "Last increase: $h") else t("Pas encore de hausse", "No increase yet")) +
+                    (next?.let { t(" · prochaine fois ${Prog.fk(it)} kg", " · next time ${Prog.fk(it)} kg") } ?: ""), color = C.muted, fontSize = 12.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Mini(l.pts.takeLast(8).map { it.second }, couleur(l.etat))
+                Text(when (l.etat) { Charges.Etat.HAUSSE -> t("Progression", "Progressing"); Charges.Etat.PLATEAU -> t("Plateau", "Plateau"); Charges.Etat.BAISSE -> t("Baisse", "Lower") },
+                    color = couleur(l.etat), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (ouvert) LineChart(l.pts.map { Pt(it.first, it.second) }.let { p -> if (next != null) p + Pt(System.currentTimeMillis(), next) else p },
+            t("La courbe apparaîtra après deux séances avec cet exercice.", "The chart will appear after two workouts with this exercise."), step = true)
+    }
+}
+
+/** Mini-courbe des dernières charges. */
+@Composable
+private fun Mini(v: List<Double>, col: Color) = Canvas(Modifier.size(width = 72.dp, height = 28.dp)) {
+    if (v.size < 2) { drawCircle(col, 3.dp.toPx(), Offset(size.width - 4.dp.toPx(), size.height / 2)); return@Canvas }
+    val lo = v.min(); val hi = v.max(); val span = (hi - lo).takeIf { it > 1e-6 } ?: 1.0
+    val pad = 3.dp.toPx()
+    fun pt(i: Int): Offset { val x = pad + i * (size.width - 2 * pad) / (v.size - 1)
+        val y = if (hi - lo < 1e-6) size.height / 2 else size.height - pad - ((v[i] - lo) / span).toFloat() * (size.height - 2 * pad); return Offset(x, y) }
+    val p = Path().apply { moveTo(pt(0).x, pt(0).y); for (i in 1 until v.size) lineTo(pt(i).x, pt(i).y) }
+    drawPath(p, col, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+    drawCircle(col, 3.dp.toPx(), pt(v.size - 1))
+}

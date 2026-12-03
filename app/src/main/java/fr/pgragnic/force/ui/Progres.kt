@@ -112,12 +112,13 @@ fun ProgresScreen() {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { H1(t("Progrès", "Progress"), Modifier.weight(1f)); HelpButton("progres") }
             // ordre demandé par Philippe : « Je veux les onglets dans l'ordre activité, courbe, semaine »
-            Seg(listOf(t("Activité", "Activity"), t("Courbes", "Charts"), t("Semaine", "Week")).mapIndexed { i, l -> l to (sub == i) }, Modifier.fillMaxWidth()) { sub = it }
+            // « Courbes » remplacé par le tableau de bord des charges (Philippe, 4 décembre 2026 0 h 42 : « Le tableau de bord le remplace »)
+            Seg(listOf(t("Activité", "Activity"), t("Charges", "Loads"), t("Semaine", "Week")).mapIndexed { i, l -> l to (sub == i) }, Modifier.fillMaxWidth()) { sub = it }
         }
         Box(Modifier.weight(1f)) {
             when (sub) {
                 0 -> ActiviteScreen(inProgres = true)
-                1 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ProgressPanel() }
+                1 -> ChargesScreen()
                 else -> SuiviScreen(inProgres = true)
             }
         }
