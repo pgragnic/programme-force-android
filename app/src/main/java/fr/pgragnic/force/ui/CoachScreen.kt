@@ -237,7 +237,7 @@ private fun PlanCard(p: CoachPlan, old: Boolean = false, onApply: (Boolean) -> U
     Column(Modifier.padding(top = 6.dp).fillMaxWidth().glam().padding(16.dp)) {
         Cap(if (p.repos == true || !p.today) t("Proposition du coach", "Coach's suggestion") else t("Séance adaptée", "Adapted workout"))
         val s = p.seance ?: st.s
-        if (p.repos != true && p.today) Text(t("Séance $s · ", "Workout $s · ") + Recup.titre(Prog.orderEx(st.c, s, st.w, st)), color = C.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+        if (p.repos != true && p.today) Text(Recup.titre(Prog.orderEx(st.c, s, st.w, st)), color = C.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
         if (p.today && p.repos != true && !old) PlanDiff(p)
         p.explications.forEach { e ->
             Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {

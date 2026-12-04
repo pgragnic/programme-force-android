@@ -324,6 +324,20 @@ object Prog {
         // (Philippe, 4 décembre 2026 1 h 54 : « Ok pour les points 1, 2, 3 et 5 »)
         return if (GearStore.g.value.obj == "muscle" && upGroup(id) != "back") 1 else n
     }
+    /** Lettres de séance cachées à l'écran (Philippe, 4 décembre 2026 12 h 44 : « Est-ce que dans ce cas le principe de lettre veut encore dire
+     *  quelque chose ? » ; 13 h 25 : « Ok » et « dans le titre de la séance je souhaite voir objectif et niveau » ; 13 h 29 : « A ») :
+     *  numéro de la séance dans sa semaine (séance faite : son rang ; sinon la suivante), et « Prise de muscle · Intermédiaire ». */
+    fun numSeance(c: Int, w: Int, s: String, log: List<Entry>): Int {
+        val wk = log.filter { it.c == c && it.w == w }.sortedBy { it.d }
+        val i = wk.indexOfFirst { it.s == s }
+        return if (i >= 0) i + 1 else (wk.size + 1).coerceAtMost(maxOf(GearStore.g.value.perWeek, wk.size + 1))
+    }
+    fun rang(e: Entry, log: List<Entry>): Int = log.filter { it.c == e.c && it.w == e.w && it.d <= e.d }.size
+    fun profil(): String { val g = GearStore.g.value
+        return listOfNotNull(Gear.OBJS.firstOrNull { it.first == g.obj }?.second?.let { tr(it) }, g.level?.let { Gear.LEVELS.getOrNull(it) }?.let { tr(it) }).joinToString(" · ") }
+    fun titreSeance(n: Int): String { val p = profil(); val per = GearStore.g.value.perWeek
+        return t("Séance $n/$per", "Workout $n/$per") + if (p.isNotEmpty()) " · $p" else "" }
+
     /** Gros exercice (pause de base 60 s) : ni isolation, ni gainage. */
     fun gros(id: String) = id !in PAUSE_30 && id !in PAUSE_45
     /** Séries en plus pour un exercice (une au plus) : en prise de muscle, +1 sur les gros exercices hors décharge ; sinon zone à travailler ou muscle en retard

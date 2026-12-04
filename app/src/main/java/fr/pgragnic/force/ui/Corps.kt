@@ -148,7 +148,7 @@ private fun MuscleDetail(m: String, log: List<Entry>, st: Settings, gear: Gear, 
         if (todo.isNotEmpty()) {
             Text(t("Au programme", "In your program"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             todo.forEach { (s, ids) ->
-                Text(t("Séance $s : ", "Workout $s: ") + ids.joinToString(", ") { id -> fr.pgragnic.force.tr(Prog.EX[id]?.n ?: id) + if (role(id) >= .7) "" else t(" (secondaire)", " (secondary)") }, color = C.ink, fontSize = 13.sp)
+                Text(Recup.titre(Prog.orderEx(st.c, s, st.w, st)) + " : " + ids.joinToString(", ") { id -> fr.pgragnic.force.tr(Prog.EX[id]?.n ?: id) + if (role(id) >= .7) "" else t(" (secondaire)", " (secondary)") }, color = C.ink, fontSize = 13.sp)
             }
         }
     }

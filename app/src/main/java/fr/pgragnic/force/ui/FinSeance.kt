@@ -93,7 +93,7 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     var bw by remember { mutableStateOf("") }
     val ctx0: android.content.Context? = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Eyebrow(if (ses.partial) t("Séance ${ses.s} interrompue", "Workout ${ses.s} stopped early") else t("Séance ${ses.s} terminée", "Workout ${ses.s} complete"))
+        Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
         Text("Chaque série telle que notée pendant les pauses : répétitions et réserve (R, touche pour changer). Corrige si besoin.", color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
         SetsEditor(rows)

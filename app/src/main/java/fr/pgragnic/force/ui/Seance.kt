@@ -151,7 +151,8 @@ fun SeanceScreen(onStart: () -> Unit) {
             }
             // titre toujours calculé d'après les exercices proposés (Philippe, 4 décembre 2026 1 h 06 : « Est-ce qu'avoir des titres prédéfinis
             // pour les séances a encore un sens ? » ; 1 h 07 : « Oui » au titre toujours calculé) ; la lettre et la semaine restent dessous
-            val titre = remember(order) { Recup.titre(order) }
+            // puis (4 décembre 2026 13 h 29, « A ») : « Séance 6/6 · Prise de muscle · Intermédiaire », les muscles travaillés dessous
+            val titre = remember(log, st.s, gear) { Prog.titreSeance(Prog.numSeance(st.c, st.w, st.s, log)) }
             Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
@@ -164,7 +165,7 @@ fun SeanceScreen(onStart: () -> Unit) {
             // le titre calculé dit déjà ce que contient la séance ; reste le lien « Séance d'origine »
             if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
             // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici)
-            Text(t("Séance ${st.s} · ${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
+            Text(t("${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
                 color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
             if (Prog.isDl(st.w)) Text(t("Semaine de décharge : tes muscles étaient très fatigués ces deux dernières semaines, 2 séries et une charge un cran plus bas.", "Deload week: your muscles were very tired over the last two weeks, 2 sets and one step lighter."),
                 color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
@@ -205,10 +206,10 @@ fun SeanceScreen(onStart: () -> Unit) {
             val suite = remember(log) { Suite.get(cctx0, log) }
             if (suite != null) Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
                 val h = java.time.Instant.ofEpochMilli(suite.d).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-                Text(t("Séance ${suite.s} interrompue à ${h.hour} h ${"%02d".format(h.minute)} : ${suite.reste.size} exercice${if (suite.reste.size > 1) "s" else ""} restant${if (suite.reste.size > 1) "s" else ""}",
-                    "Workout ${suite.s} stopped at ${"%d:%02d".format(h.hour, h.minute)}: ${suite.reste.size} exercise${if (suite.reste.size > 1) "s" else ""} left"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Séance interrompue à ${h.hour} h ${"%02d".format(h.minute)} : ${suite.reste.size} exercice${if (suite.reste.size > 1) "s" else ""} restant${if (suite.reste.size > 1) "s" else ""}",
+                    "Workout stopped at ${"%d:%02d".format(h.hour, h.minute)}: ${suite.reste.size} exercise${if (suite.reste.size > 1) "s" else ""} left"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(suite.reste.joinToString(", ") { tr(Prog.EX[it]?.n ?: it) }, color = C.muted, fontSize = 12.sp, lineHeight = 16.sp)
-                Text(t("Terminer la séance ${suite.s}", "Finish workout ${suite.s}"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                Text(t("Terminer la séance", "Finish the workout"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { Suite.armed = true; onStart() }.padding(vertical = 4.dp))
             }
             Row(Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp).tourTarget("start").clip(RoundedCornerShape(26.dp)).background(C.brand)

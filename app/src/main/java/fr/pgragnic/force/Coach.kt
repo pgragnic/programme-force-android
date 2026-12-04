@@ -193,6 +193,8 @@ object CoachApi {
             put("aujourdhui", java.time.LocalDate.now().toString())
             putJsonObject("profil") {
                 put("objectif", g.obj)
+                // lettres de séance cachées à l'écran (4 décembre 2026, « A ») : le coach ne les cite pas
+                put("consigne_affichage", "L'utilisateur ne voit plus les lettres des séances (A à F) : ne les cite jamais ; parle d'une séance par ses muscles travaillés ou par son rang dans la semaine (séance 3/6).")
                 // prise de muscle (Philippe, 4 décembre 2026, point 5) : consigne envoyée avec le contexte, sans changer la fonction Supabase
                 if (g.obj == "muscle") put("consigne_objectif", "Prise de muscle : insiste sur la progression des charges (double progression : un cran de plus dès que toutes les séries sont réussies) et sur la régularité (environ 10 séries par semaine pour chaque grand muscle). Ne parle d'alimentation ou de protéines que si l'utilisateur le demande.")
                 put("niveau", when (g.level) { 0 -> "débutant"; 1 -> "intermédiaire"; 2 -> "confirmé"; else -> null })
@@ -387,7 +389,7 @@ object PlanText {
         p.repos == true -> t("Jour de repos", "Rest day")
         p.charges.size == 1 && p.charges[0].kg != null && !p.today -> p.charges[0].let { c -> t("${tr(Prog.EX[c.id]?.n ?: c.id)} à ${Prog.loadTxt(c.id, Prog.snap(c.id, c.kg!!))} la prochaine fois", "${tr(Prog.EX[c.id]?.n ?: c.id)} at ${Prog.loadTxt(c.id, Prog.snap(c.id, c.kg))} next time") }
         p.charges.isNotEmpty() && !p.today -> t("Charges ajustées pour la prochaine fois", "Loads adjusted for next time")
-        p.seance != null && p.seance != Store.st.value.s -> t("Séance ${p.seance} à la place", "Workout ${p.seance} instead")
+        p.seance != null && p.seance != Store.st.value.s -> t("Autre séance à la place", "Another workout instead")
         p.duree_max != null -> t("Séance raccourcie à ${p.duree_max} min", "Workout shortened to ${p.duree_max} min")
         else -> t("Séance du jour adaptée", "Today's workout adapted")
     }

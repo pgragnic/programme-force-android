@@ -212,4 +212,13 @@ class BilansTest {
         assertTrue(Prog.gros("squat")); assertFalse(Prog.gros("curl")); assertFalse(Prog.gros("plank"))
         assertEquals(1, Prog.extraSets("squat", 8))
     }
+
+    @Test fun numeroEtTitreDeSeance() {
+        GearStore.g.value = base.copy(obj = "muscle", level = 1, perWeek = 6)
+        val log = listOf(Entry(d = 1L, c = 1, w = 8, s = "A"), Entry(d = 3L, c = 1, w = 8, s = "F"), Entry(d = 2L, c = 1, w = 8, s = "B"))
+        assertEquals(3, Prog.numSeance(1, 8, "F", log))   // séance faite : son rang
+        assertEquals(4, Prog.numSeance(1, 8, "D", log))   // la suivante
+        assertEquals(2, Prog.rang(log[2], log))
+        assertEquals("Séance 4/6 · Prise de muscle · Intermédiaire", Prog.titreSeance(4))
+    }
 }
