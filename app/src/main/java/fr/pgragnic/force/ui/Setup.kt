@@ -79,7 +79,8 @@ fun SetupScreen(onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(Demo.setupStep) }
     var consent by remember { mutableStateOf(cur.limits.isNotEmpty()) }
     val eqList = remember { Prog.raw["EQ"]?.jsonArray?.map { s -> s.jsonArray[0].jsonPrimitive.content to s.jsonArray[1].jsonArray.map { it.jsonArray } } ?: emptyList() }
-    val needDetail = "db" in g.items || "kb" in g.items || "band" in g.items || "barbell" in g.items
+    // onglet « Tes charges » fusionné dans « Mon matériel » : l'étape 1 est toujours sautée
+    val needDetail = false
     val steps = listOf("Ton matériel", "Tes charges", "Ta santé", "Ton profil")
     fun save() {
         // valeurs par défaut pour ce qui n'est pas renseigné (étapes passées) : forme, débutant
@@ -117,7 +118,7 @@ fun SetupScreen(onDone: () -> Unit) {
         } else Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (step == 0) { if (cur.done) onDone() } else go(-1) }, enabled = step > 0 || cur.done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = if (step > 0 || cur.done) C.ink else C.bg) }
             Text(tr(steps[step]), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            Text("${step + 1}/4", color = C.muted)
+            Text("${if (step == 0) 1 else step}/3", color = C.muted)
             // premier lancement plus court : on peut commencer tout de suite et compléter plus tard dans Infos → Matériel et profil
             if (!cur.done && okStep1(g)) TextButton(onClick = { step = 3; go(1) }) { Text(t("Passer", "Skip"), fontWeight = FontWeight.Bold) }
             else Spacer(Modifier.width(8.dp))
@@ -134,63 +135,9 @@ fun SetupScreen(onDone: () -> Unit) {
                                 Check(name, id in g.items, if (live) null else "Exercices bientôt disponibles") {
                                     g = g.copy(items = if (id in g.items) g.items - id else g.items + id)
                                 }
+                                if (id in g.items && id in setOf("db", "kb", "barbell", "band")) Detail(id, g) { g = it }
                             }
                         }
-                    }
-                }
-                1 -> {
-                    if ("db" in g.items) Panel {
-                        Text("Haltères", color = C.ink, fontWeight = FontWeight.Bold)
-                        Seg(listOf("Réglables", "Poids fixes"), if (g.dbMode == "fixed") 1 else 0) { g = g.copy(dbMode = if (it == 1) "fixed" else "adj") }
-                        if (g.dbMode == "fixed") {
-                            var t by remember { mutableStateOf(numTxt(g.fixed)) }
-                            OutlinedTextField(t, { t = it; g = g.copy(fixed = nums(it)) }, label = { Text("Poids disponibles (kg)") }, placeholder = { Text("ex. 2 ; 4 ; 6 ; 8 ; 10") },
-                                supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                        } else {
-                            var bar by remember { mutableStateOf(Prog.fk(g.bar)) }
-                            OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> g = g.copy(bar = v) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                            Text("Disques disponibles pour UN haltère", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                            listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5).forEach { kg ->
-                                val n = g.plates.firstOrNull { it.kg == kg }?.n ?: 0
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
-                                    OutlinedButton(onClick = { g = g.copy(plates = (g.plates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 }) }) { Text("−") }
-                                    Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    OutlinedButton(onClick = { g = g.copy(plates = g.plates.filter { it.kg != kg } + Plate(kg, n + 2)) }) { Text("+") }
-                                }
-                            }
-                            val w = g.dbWeights()
-                            Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                        }
-                    }
-                    if ("kb" in g.items) Panel {
-                        Text("Kettlebells", color = C.ink, fontWeight = FontWeight.Bold)
-                        var t by remember { mutableStateOf(numTxt(g.kbs)) }
-                        OutlinedTextField(t, { t = it; g = g.copy(kbs = nums(it)) }, label = { Text("Poids de tes kettlebells (kg)") }, placeholder = { Text("ex. 8 ; 12 ; 16") },
-                            supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                    }
-                    if ("barbell" in g.items) Panel {
-                        Text("Barre et disques", color = C.ink, fontWeight = FontWeight.Bold)
-                        var bar by remember { mutableStateOf(Prog.fk(g.bbBar)) }
-                        OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> g = g.copy(bbBar = v) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                        Text("Nombre total de disques de chaque poids", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                        listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25).forEach { kg ->
-                            val n = g.bbPlates.firstOrNull { it.kg == kg }?.n ?: 0
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
-                                OutlinedButton(onClick = { g = g.copy(bbPlates = (g.bbPlates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 }) }) { Text("−") }
-                                Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                OutlinedButton(onClick = { g = g.copy(bbPlates = g.bbPlates.filter { it.kg != kg } + Plate(kg, n + 2)) }) { Text("+") }
-                            }
-                        }
-                        Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, fontSize = 12.sp)
-                    }
-                    if ("band" in g.items) Panel {
-                        Text("Bandes à poignées", color = C.ink, fontWeight = FontWeight.Bold)
-                        Text("Combien de niveaux de résistance as-tu (de la plus souple à la plus dure) ?", color = C.muted, fontSize = 13.sp)
-                        Seg(listOf("1", "2", "3", "4", "5"), g.bands - 1) { g = g.copy(bands = it + 1) }
                     }
                 }
                 2 -> {
@@ -304,6 +251,74 @@ fun Wheel(items: List<String>, index: Int, onChange: (Int) -> Unit) {
                 val d = kotlin.math.abs(i - center)
                 Text(s, color = if (d == 0) C.ink else C.muted, fontSize = if (d == 0) 20.sp else 16.sp, fontWeight = if (d == 0) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(rowH).wrapContentHeight().clickable { scope.launch { st.animateScrollToItem(i) } }.alpha(if (d > 1) .45f else 1f))
+            }
+        }
+    }
+}
+
+/** Poids du matériel, affichés sous l'équipement coché dans « Mon matériel » (onglet « Tes charges » fusionné :
+ *  Philippe, 4 décembre 2026 1 h 46 : « Pourquoi ce n'est pas dans mon matériel ? » ; 1 h 49 : « A. Fusionner »). */
+@Composable
+private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
+    val g = g0
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
+        when (id) {
+            "db" -> {
+                        Text("Haltères", color = C.ink, fontWeight = FontWeight.Bold)
+                        Seg(listOf("Réglables", "Poids fixes"), if (g.dbMode == "fixed") 1 else 0) { set(g.copy(dbMode = if (it == 1) "fixed" else "adj")) }
+                        if (g.dbMode == "fixed") {
+                            var t by remember { mutableStateOf(numTxt(g.fixed)) }
+                            OutlinedTextField(t, { t = it; set(g.copy(fixed = nums(it))) }, label = { Text("Poids disponibles (kg)") }, placeholder = { Text("ex. 2 ; 4 ; 6 ; 8 ; 10") },
+                                supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        } else {
+                            var bar by remember { mutableStateOf(Prog.fk(g.bar)) }
+                            OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bar = v)) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                            Text("Disques disponibles pour UN haltère", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5).forEach { kg ->
+                                val n = g.plates.firstOrNull { it.kg == kg }?.n ?: 0
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
+                                    OutlinedButton(onClick = { set(g.copy(plates = (g.plates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 })) }) { Text("−") }
+                                    Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    OutlinedButton(onClick = { set(g.copy(plates = g.plates.filter { it.kg != kg } + Plate(kg, n + 2))) }) { Text("+") }
+                                }
+                            }
+                            val w = g.dbWeights()
+                            Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    
+            }
+            "kb" -> {
+                        Text("Kettlebells", color = C.ink, fontWeight = FontWeight.Bold)
+                        var t by remember { mutableStateOf(numTxt(g.kbs)) }
+                        OutlinedTextField(t, { t = it; set(g.copy(kbs = nums(it))) }, label = { Text("Poids de tes kettlebells (kg)") }, placeholder = { Text("ex. 8 ; 12 ; 16") },
+                            supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    
+            }
+            "barbell" -> {
+                        Text("Barre et disques", color = C.ink, fontWeight = FontWeight.Bold)
+                        var bar by remember { mutableStateOf(Prog.fk(g.bbBar)) }
+                        OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bbBar = v)) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        Text("Nombre total de disques de chaque poids", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                        listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25).forEach { kg ->
+                            val n = g.bbPlates.firstOrNull { it.kg == kg }?.n ?: 0
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
+                                OutlinedButton(onClick = { set(g.copy(bbPlates = (g.bbPlates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 })) }) { Text("−") }
+                                Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                OutlinedButton(onClick = { set(g.copy(bbPlates = g.bbPlates.filter { it.kg != kg } + Plate(kg, n + 2))) }) { Text("+") }
+                            }
+                        }
+                        Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, fontSize = 12.sp)
+                    
+            }
+            "band" -> {
+                        Text("Bandes à poignées", color = C.ink, fontWeight = FontWeight.Bold)
+                        Text("Combien de niveaux de résistance as-tu (de la plus souple à la plus dure) ?", color = C.muted, fontSize = 13.sp)
+                        Seg(listOf("1", "2", "3", "4", "5"), g.bands - 1) { set(g.copy(bands = it + 1)) }
+                    
             }
         }
     }
