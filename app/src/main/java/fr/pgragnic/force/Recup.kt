@@ -20,6 +20,22 @@ object Recup {
     const val MAX_PAR_MUSCLE = 2
     class Change(val id: String, val kind: String, val to: String? = null, val muscle: String, val pct: Int)
 
+    /** Titre recalculé d'une séance adaptée (Philippe, 4 décembre 2026 1 h 00 : « Adapter le titre de la séance par rapport aux exercices proposés » ;
+     *  1 h 04 : « ok pour on recalcule le titre quand au moins la moitié des exercices sont remplacés ») : au moins la moitié des exercices remplacés. */
+    fun moitieRemplacee(origine: List<String>, adaptee: List<String>) = origine.isNotEmpty() && origine.count { it !in adaptee } * 2 >= origine.size
+    private val HAUT = setOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps")
+    private val BAS = setOf("Fessiers", "Quadriceps", "Ischios", "Mollets")
+    /** « Haut · épaules & pectoraux » d'après les muscles principaux des exercices, comme les titres du programme. */
+    fun titre(ex: List<String>): String {
+        val w = HashMap<String, Double>(); ex.forEach { id -> Prog.MAP[id]?.forEach { (m, v) -> if (v >= .7) w[m] = (w[m] ?: 0.0) + v } }
+        val top = w.entries.sortedByDescending { it.value }.map { it.key }
+        val h = w.filterKeys { it in HAUT }.values.sum(); val b = w.filterKeys { it in BAS }.values.sum()
+        val zone = when { h > 0 && b == 0.0 -> 0; b > 0 && h == 0.0 -> 1; h >= 2 * b -> 0; b >= 2 * h -> 1; else -> 2 }
+        val deux = top.filter { when (zone) { 0 -> it in HAUT; 1 -> it in BAS; else -> it in HAUT || it in BAS } }.take(2).ifEmpty { top.take(2) }
+        val z = listOf(t("Haut", "Upper"), t("Bas", "Lower"), t("Full body", "Full body"))[zone]
+        return if (deux.isEmpty()) z else "$z · " + deux.joinToString(" & ") { mus(it).lowercase() }
+    }
+
     /** calcul sans adaptation (choix de la séance, comparaisons) */
     @Volatile var disabled = false
     fun <T> without(block: () -> T): T { val d = disabled; disabled = true; try { return block() } finally { disabled = d } }

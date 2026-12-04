@@ -62,6 +62,14 @@ object Prog {
     fun isDl(w: Int) = w == 7 || w in gear.dlWeeks
     fun W(w: Int): Week = if (isDl(w)) WEEKS[7] else WEEKS[idx(w)]
     /** Position dans le bloc de 4 semaines (1 à 4), ou numéro de semaine dans l'ancien cycle de 8. */
+    /** Nom de la semaine affiché : « Semaine 1/4 · charges modérées » (Philippe, 4 décembre 2026 1 h 02 : « Prise en main n'est explicite je trouve » ;
+     *  1 h 04 : « Ok pour C »). Anciens cycles de 8 semaines : nom d'origine. */
+    fun weekLabel(w: Int): String = when {
+        isDl(w) -> t("Semaine de décharge · récupération", "Deload week · recovery")
+        w < LEGACY -> tr(W(w).t)
+        else -> t("Semaine ${idx(w) + 1}/4 · ", "Week ${idx(w) + 1}/4 · ") +
+            listOf(t("charges modérées", "moderate loads"), t("2 répétitions de plus", "2 more reps"), t("descente lente", "slow lowering"), t("3 × 12 propres", "clean 3 × 12"))[idx(w)]
+    }
     fun weekNo(w: Int) = if (w < LEGACY) w + 1 else idx(w) + 1
     fun blockLen(w: Int) = if (w < LEGACY) 8 else 4
     /** Semaines avant le prochain bilan (0 = bilan à la prochaine semaine). */

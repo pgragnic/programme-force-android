@@ -152,7 +152,9 @@ fun SeanceScreen(onStart: () -> Unit) {
                 Cap(t("Prochaine séance", "Next workout"), Modifier.weight(1f))
                 Text(if (pick) t("Fermer", "Close") else t("Changer", "Change"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { pick = !pick }.padding(4.dp))
             }
-            Text(tr(S[st.s]!!.t), color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
+            // titre recalculé quand au moins la moitié des exercices sont remplacés (Recup.moitieRemplacee)
+            val titre = remember(rawOrder, order, recupCh) { if (recupCh.isNotEmpty() && !Recup.off && Recup.moitieRemplacee(rawOrder, order)) Recup.titre(order) else tr(S[st.s]!!.t) }
+            Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
             val worked = remember(order) {
@@ -174,7 +176,7 @@ fun SeanceScreen(onStart: () -> Unit) {
             }
             if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
             // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici)
-            Text(t("Séance ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${tr(W.t)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
+            Text(t("Séance ${st.s} · ${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "Workout ${st.s} · ${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
                 color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
             if (Prog.isDl(st.w)) Text(t("Semaine de décharge : tes muscles étaient très fatigués ces deux dernières semaines, 2 séries et une charge un cran plus bas.", "Deload week: your muscles were very tired over the last two weeks, 2 sets and one step lighter."),
                 color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
@@ -253,7 +255,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                         WeekChip(k, n, st.w == w, Modifier.weight(1f), gear.perWeek) { Store.setSettings { it.w = w } }
                     }
                 }
-                Text(tr(W.t) + " · " + t("${W.s} séries × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}", "${W.s} sets × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}"),
+                Text(Prog.weekLabel(st.w) + " · " + t("${W.s} séries × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}", "${W.s} sets × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}"),
                     color = C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
                 Text(W.note, color = C.muted, fontSize = 12.sp)
             }

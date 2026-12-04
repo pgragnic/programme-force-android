@@ -178,4 +178,25 @@ class BilansTest {
         // élévations latérales (pas de charge prévue) : plus légères que le curl, qui garde 6 %
         assertTrue(Prog.startLoad("lateral") < Prog.startLoad("curl"))
     }
+
+    // ---------- Nom de la semaine et titre d'une séance adaptée ----------
+
+    @Test fun nomDeLaSemaineExplicite() {
+        assertEquals("Semaine 1/4 · charges modérées", Prog.weekLabel(8))
+        assertEquals("Semaine 3/4 · descente lente", Prog.weekLabel(10))
+        assertEquals("Semaine 1/4 · charges modérées", Prog.weekLabel(12))
+        GearStore.g.value = base.copy(dlWeeks = setOf(9))
+        assertEquals("Semaine de décharge · récupération", Prog.weekLabel(9))
+    }
+
+    @Test fun titreRecalculeAPartirDeLaMoitie() {
+        val o = listOf("a", "b", "c", "d", "e", "f")
+        assertTrue(Recup.moitieRemplacee(o, listOf("x", "y", "z", "d", "e", "f")))
+        assertFalse(Recup.moitieRemplacee(o, listOf("x", "y", "c", "d", "e", "f")))
+        // séance du haut du corps : titre « Haut · … »
+        val haut = Prog.MAP.filter { (id, r) -> id in Prog.EX && r.any { it.value >= .7 } && r.filter { it.value >= .7 }.keys.all { it in setOf("Pectoraux", "Épaules", "Dos") } }.keys.take(3).toList()
+        assertTrue(Recup.titre(haut), Recup.titre(haut).startsWith("Haut · "))
+        val bas = Prog.MAP.filter { (id, r) -> id in Prog.EX && r.any { it.value >= .7 } && r.filter { it.value >= .7 }.keys.all { it in setOf("Fessiers", "Quadriceps", "Ischios") } }.keys.take(3).toList()
+        assertTrue(Recup.titre(bas), Recup.titre(bas).startsWith("Bas · "))
+    }
 }
