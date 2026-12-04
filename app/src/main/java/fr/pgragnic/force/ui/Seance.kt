@@ -201,6 +201,16 @@ fun SeanceScreen(onStart: () -> Unit) {
                     else t("Encore en récupération : ", "Still recovering: ") + sore.take(2).joinToString(", ") { mus(it) }, color = c, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ChevronRight, null, tint = C.muted, modifier = Modifier.size(18.dp))
             }
+            // suite d'une séance interrompue aujourd'hui (Suite) : terminer les exercices restants
+            val suite = remember(log) { Suite.get(cctx0, log) }
+            if (suite != null) Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
+                val h = java.time.Instant.ofEpochMilli(suite.d).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+                Text(t("Séance ${suite.s} interrompue à ${h.hour} h ${"%02d".format(h.minute)} : ${suite.reste.size} exercice${if (suite.reste.size > 1) "s" else ""} restant${if (suite.reste.size > 1) "s" else ""}",
+                    "Workout ${suite.s} stopped at ${"%d:%02d".format(h.hour, h.minute)}: ${suite.reste.size} exercise${if (suite.reste.size > 1) "s" else ""} left"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(suite.reste.joinToString(", ") { tr(Prog.EX[it]?.n ?: it) }, color = C.muted, fontSize = 12.sp, lineHeight = 16.sp)
+                Text(t("Terminer la séance ${suite.s}", "Finish workout ${suite.s}"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { Suite.armed = true; onStart() }.padding(vertical = 4.dp))
+            }
             Row(Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp).tourTarget("start").clip(RoundedCornerShape(26.dp)).background(C.brand)
                 .clickable { if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PlayArrow, null, tint = C.onBrand); Spacer(Modifier.width(6.dp))

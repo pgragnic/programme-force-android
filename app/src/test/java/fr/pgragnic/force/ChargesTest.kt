@@ -33,4 +33,12 @@ class ChargesTest {
         val l = Charges.lignes(listOf(e(10, "a" to 8.0), e(3, "a" to 9.0)), now)
         assertEquals(Charges.Etat.HAUSSE, l.single().etat); assertEquals(8.0, l.single().il4, 1e-6)
     }
+
+    // ---------- Séance coupée en deux (Suite) ----------
+    @Test fun suiteResteEtFusion() {
+        assertEquals(listOf("c", "d"), Suite.reste(listOf("a", "a", "b", "c", "c", "d"), listOf("a", "b")))
+        val orig = Entry(d = 1L, w = 8, s = "E", ex = listOf(ExRec("a", "a", 5.0, 10, done = 10)), dur = 1800, kcal = 100.0)
+        val m = Suite.merge(orig, listOf(ExRec("c", "c", 4.0, 10, done = 10)), 900, 50.0)
+        assertEquals(listOf("a", "c"), m.ex.map { it.id }); assertEquals(2700, m.dur); assertEquals(150.0, m.kcal!!, 1e-6); assertEquals(1L, m.d)
+    }
 }

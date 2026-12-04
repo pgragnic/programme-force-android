@@ -193,9 +193,13 @@ class MainActivity : ComponentActivity() {
                         when (tab) {
                             0 -> SeanceScreen(onStart = {
                                 val st = Store.st.value
-                                val P = Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
+                                // « Terminer la séance X » : seulement les exercices restants, ajoutés ensuite à la séance d'origine (Suite)
+                                val su = if (Suite.armed) Suite.get(this@MainActivity, Store.log.value) else null; Suite.armed = false
+                                val P = if (su != null) { Suite.only = su.reste; try { Prog.phases(su.c, su.w, su.s, st.rest, st, Store.log.value) } finally { Suite.only = null } }
+                                    else Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
                                 if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-                                Live.begin(this@MainActivity, fr.pgragnic.force.ui.Session(st.c, st.w, st.s, P, Live.voice(this@MainActivity)))
+                                Live.begin(this@MainActivity, (if (su != null) fr.pgragnic.force.ui.Session(su.c, su.w, su.s, P, Live.voice(this@MainActivity)).also { it.suiteOf = su.d }
+                                    else fr.pgragnic.force.ui.Session(st.c, st.w, st.s, P, Live.voice(this@MainActivity))))
                             })
                             1 -> CorpsScreen()
                             2 -> fr.pgragnic.force.ui.CoachTab(onStart = {

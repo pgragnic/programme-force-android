@@ -39,6 +39,8 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
     var done by mutableStateOf(false)
     // séance interrompue, enregistrée avec ce qui a été fait (Philippe, 25 novembre 13 h 55)
     var partial = false
+    /** suite d'une séance interrompue : date de la séance d'origine à compléter (Suite) */
+    var suiteOf: Long? = null
     val sets = HashMap<String, MutableList<SetRec>>()
     val nsets = Prog.W(w).s
     /** nombre de séries prévues pour un exercice (une de plus pour les zones à travailler) */

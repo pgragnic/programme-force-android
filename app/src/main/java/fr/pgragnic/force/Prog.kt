@@ -570,7 +570,8 @@ object Prog {
     private fun build(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>, nsOver: Map<String, Int>): ArrayList<Phase> {
         val S = sess(c)[s] ?: sess(c).values.first(); val W = W(w); val P = ArrayList<Phase>()
         computeLoads(log, st)
-        val exo = orderEx(c, s, w, st); val sim = simDb(exo, w, st)
+        // suite d'une séance interrompue : exactement les exercices restants, dans leur ordre (Suite)
+        val exo = Suite.only ?: orderEx(c, s, w, st); val sim = simDb(exo, w, st)
         val pre = if (doneIn(c, w, s)) emptyList() else Recup.without { orderEx(c, s, w, st) }.filter { it !in Balance.extraIds || it in sessEx(c, s) }
         val first = exo.firstOrNull { kgOf(it, w, st) > 0 && toolOf(it) == "db" }
         val adj = gear.dbMode != "fixed"

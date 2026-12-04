@@ -91,6 +91,7 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     val st = Store.st.value
     val rows = remember { rowsFor(ses, st) }
     var bw by remember { mutableStateOf("") }
+    val ctx0: android.content.Context? = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Eyebrow(if (ses.partial) t("Séance ${ses.s} interrompue", "Workout ${ses.s} stopped early") else t("Séance ${ses.s} terminée", "Workout ${ses.s} complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
@@ -100,7 +101,15 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
         Button(onClick = {
             val ex = recsOf(rows); val b = bw.replace(',', '.').toDoubleOrNull()
             val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.sessKcal(ses.P, b ?: 80.0), dur = ses.runSec.toInt().takeIf { it >= 120 })
-            Store.add(e)
+            val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
+            val reste = Suite.reste(ses.P.filter { p -> p.k == "work" }.mapNotNull { p -> p.ex }, ex.map { x -> x.id })
+            if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { if (ses.partial) Suite.save(it, m, reste) else Suite.clear(it) } }
+            else {
+                Store.add(e)
+                // séance interrompue : les exercices restants pourront être faits plus tard dans la journée (Suite)
+                if (ses.partial) ctx0?.let { Suite.save(it, e, reste) }
+                else ctx0?.let { Suite.clear(it) }
+            }
             // prochaine séance : celle qui ménage le mieux les muscles qui viennent de travailler ; la semaine avance au calendrier (Store.rollWeek)
             val nx = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value)
             Store.setSettings { it.s = nx }
