@@ -166,6 +166,7 @@ fun ProgrammePage() {
         Text(t("La semaine du programme avance chaque lundi. La prochaine séance est choisie pour laisser récupérer les muscles déjà travaillés.",
             "The program week moves on every Monday. Your next workout is picked to let recently worked muscles recover."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
+    SemainePanel(st, g)
     DureePanel()
     Panel {
         Text(t("Pause entre séries", "Rest between sets"), color = C.ink, fontWeight = FontWeight.Bold)
@@ -179,6 +180,34 @@ fun ProgrammePage() {
             "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
     ProgressionPanel(st)
+}
+
+/** Semaine et cycle du programme, réglables à la main (déplacés de « Changer » de la carte Séance : Philippe, 4 décembre 2026 1 h 26, « Ok »).
+ *  Sert surtout à corriger si la semaine affichée n'est pas la bonne. */
+@Composable
+fun SemainePanel(st: Settings, g: Gear) {
+    val log by Store.log.collectAsState(); val W = Prog.W(st.w)
+    Panel {
+        Text(t("Semaine du programme", "Program week"), color = C.ink, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            // programme sans fin : les 4 semaines du bloc en cours ; ancien cycle : les 8 semaines
+            val first = if (st.w < Prog.LEGACY) 0 else st.w - Prog.idx(st.w)
+            (0 until Prog.blockLen(st.w)).forEach { k ->
+                val w = first + k
+                val n = log.count { it.c == st.c && it.w == w }.coerceAtMost(g.perWeek)
+                WeekChip(k, n, st.w == w, Modifier.weight(1f), g.perWeek) { Store.setSettings { it.w = w } }
+            }
+        }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            (1..2).forEach { c -> PChip("Cycle $c", st.c == c) { Store.setSettings { it.c = c } } }
+            Text(if (st.c % 2 == 0) t("variantes", "variations") else t("exercices de base", "base exercises"), color = C.muted, fontSize = 13.sp)
+        }
+        Text(Prog.weekLabel(st.w) + " · " + t("${W.s} séries × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}", "${W.s} sets × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}"),
+            color = C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(W.note, color = C.muted, fontSize = 12.sp)
+        Text(t("L'appli choisit chaque jour la séance qui ménage le mieux tes muscles et l'adapte. À changer seulement si la semaine affichée n'est pas la bonne.",
+            "The app picks the workout that best spares your muscles each day and adapts it. Change this only if the week shown is wrong."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 /** Séances réussies avant une hausse de charge, par groupe (Philippe, 14 novembre 2026 : « Est-ce qu'on peut prévoir que ce soit paramétrable ? »). */

@@ -52,11 +52,10 @@ fun SeanceScreen(onStart: () -> Unit) {
     Store.ver.collectAsState().value
     val gear by GearStore.g.collectAsState()
     remember(log, gear, st, CoachState.v) { Prog.computeLoads(log, st); 0 }
-    val done = remember(log) { log.map { "${it.c}-${it.w}-${it.s}" }.toSet() }
     val S = Prog.sess(st.c); val W = Prog.W(st.w)
     // séance E ou F sélectionnée puis moins de séances par semaine : on revient à une séance existante
     if (st.s !in S) { LaunchedEffect(st.s, gear.perWeek) { Store.setSettings { it.s = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value) } }; return }
-    var weeks by remember { mutableStateOf(false) }; var sel by remember { mutableStateOf<String?>(null) }
+    var sel by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(log) { Store.rollWeek() }
     val av = Adapt.v
     val rv = Store.ver.collectAsState().value
@@ -88,15 +87,13 @@ fun SeanceScreen(onStart: () -> Unit) {
     LaunchedEffect(st.s, rawShare, alt) {
         if (st.s !in doneWk && rawShare >= .4 && alt != null && keep != "${java.time.LocalDate.now()}|${st.s}") Store.setSettings { it.s = alt }
     }
-    val postponed = remember(st, log, MU) { Prog.postponed(st, log, MU.R) }
     if (warn) AlertDialog(onDismissRequest = { warn = false }, containerColor = C.surface,
         title = { Text(t("Muscles pas encore récupérés", "Muscles not recovered yet"), color = C.ink, fontWeight = FontWeight.Bold) },
-        text = { Text((if (over.isNotEmpty()) t("Surchargés : ", "Overloaded: ") + over.joinToString(", ") { mus(it) } + t(". Les retravailler maintenant freine leur récupération ; mieux vaut une autre séance ou du repos. ", ". Working them now slows their recovery; better pick another workout or rest. ") else "") +
+        text = { Text((if (over.isNotEmpty()) t("Surchargés : ", "Overloaded: ") + over.joinToString(", ") { mus(it) } + t(". Les retravailler maintenant freine leur récupération ; mieux vaut du repos. ", ". Working them now slows their recovery; better rest. ") else "") +
             (if (sore.isNotEmpty()) t("Cette séance sollicite surtout ", "This workout mostly works ") + sore.joinToString(", ") { "${tr(it)} (${MU.R[it]} %)" } + ". " else "") +
-            (alt?.let { t("La séance $it (${Recup.titre(Prog.orderEx(st.c, it, st.w, st))}) les ménage davantage.", "Workout $it (${Recup.titre(Prog.orderEx(st.c, it, st.w, st))}) is easier on them.") } ?: t("Un jour de repos ou une activité douce leur ferait du bien.", "A rest day or light activity would help them.")),
+            t("Un jour de repos ou une activité douce leur ferait du bien.", "A rest day or light activity would help them."),
             color = C.muted) },
         confirmButton = { Column(horizontalAlignment = Alignment.End) {
-            alt?.let { a -> TextButton(onClick = { warn = false; Store.setSettings { it.s = a } }) { Text(t("Passer à la séance $a", "Switch to workout $a"), color = C.brand, fontWeight = FontWeight.Bold) } }
             TextButton(onClick = { warn = false; onStart() }) { Text(t("Démarrer quand même", "Start anyway"), color = C.ink) }
             TextButton(onClick = { warn = false }) { Text(t("Annuler", "Cancel"), color = C.muted) }
         } })
@@ -104,7 +101,6 @@ fun SeanceScreen(onStart: () -> Unit) {
     val mus = remember(order) { val m = HashMap<String, Double>(); order.forEach { id -> Prog.MAP[id]?.forEach { (k, v) -> m[k] = (m[k] ?: 0.0) + v } }; m.entries.sortedByDescending { it.value }.take(4).map { it.key } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val nWk = remember(log) { val m = Prog.mondayOf(System.currentTimeMillis()); log.count { it.d >= m } }
-        var pick by remember { mutableStateOf(false) }
         // style épuré (Philippe, 14 novembre : « Mon sentiment cest que l'application est trop chargée », « Partons sur le bleu vif ») :
         // titre, une carte « Prochaine séance » avec un seul bouton, puis des tuiles à un seul chiffre
         Row(verticalAlignment = Alignment.CenterVertically) { H1(t("Séance", "Workout"), Modifier.weight(1f)); HelpButton("seance") }
@@ -150,7 +146,8 @@ fun SeanceScreen(onStart: () -> Unit) {
         Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Cap(t("Prochaine séance", "Next workout"), Modifier.weight(1f))
-                Text(if (pick) t("Fermer", "Close") else t("Changer", "Change"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { pick = !pick }.padding(4.dp))
+                // « Changer » retiré (Philippe, 4 décembre 2026 1 h 24 : « Il n'y a plus de notion de changement de séance, les séances
+                // s'adaptent automatiquement » ; 1 h 26 : « Ok ») : semaine et cycle se règlent dans Réglages → Programme
             }
             // titre toujours calculé d'après les exercices proposés (Philippe, 4 décembre 2026 1 h 06 : « Est-ce qu'avoir des titres prédéfinis
             // pour les séances a encore un sens ? » ; 1 h 07 : « Oui » au titre toujours calculé) ; la lettre et la semaine restent dessous
@@ -180,15 +177,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                         modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { Reeval.markSeen(cctx0) }.padding(vertical = 2.dp))
                 }
             }
-            postponed?.let { pp ->
-                val pm = remember(pp, MU) { tired(Prog.orderEx(st.c, pp, st.w, st)).second.take(2) }
-                Text(t("Séance $pp reportée : ", "Workout $pp postponed: ") + pm.joinToString(", ") { "${mus(it).lowercase()} ${MU.R[it]} %" } + t(" encore en récupération.", " still recovering."),
-                    color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                Text(t("Faire la séance $pp quand même", "Do workout $pp anyway"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                        cctx0.getSharedPreferences("force", android.content.Context.MODE_PRIVATE).edit().putString("keep_s", "${java.time.LocalDate.now()}|$pp").apply()
-                        Store.setSettings { it.s = pp } }.padding(vertical = 2.dp))
-            }
+            // « Séance X reportée » et « Faire la séance X quand même » retirés (même demande) : l'appli choisit et adapte la séance
             // lien « Séance d'origine » retiré (Philippe, 4 décembre 2026 1 h 22 : « On enlève séance d'origine ») : la séance adaptée
             // est la séance ; le bloc ne reste que pour qui avait déjà choisi la séance d'origine, afin de pouvoir revenir à l'adaptation
             if (Recup.off) Column(Modifier.padding(top = 8.dp)) {
@@ -216,41 +205,6 @@ fun SeanceScreen(onStart: () -> Unit) {
                 .clickable { if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PlayArrow, null, tint = C.onBrand); Spacer(Modifier.width(6.dp))
                 Text(t("C'est parti", "Let's go"), color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            }
-        }
-        // « Changer » : semaine, cycle et séance A à F, repliés par défaut
-        if (pick) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(C.chip).clickable { weeks = !weeks }.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("Semaine ${Prog.weekNo(st.w)}", "Week ${Prog.weekNo(st.w)}"), color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Icon(if (weeks) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = C.muted, modifier = Modifier.size(18.dp))
-                }
-                // le ✓ marque une séance déjà faite cette semaine
-                val keys = S.keys.toList()
-                Seg(keys.map { s -> (s + if ("${st.c}-${st.w}-$s" in done) (if (S.size > 4) "✓" else " ✓") else "") to (st.s == s) }, Modifier.weight(1f), check = false, small = S.size > 4) { i -> cctx0.getSharedPreferences("force", android.content.Context.MODE_PRIVATE).edit().putString("keep_s", "${java.time.LocalDate.now()}|${keys[i]}").apply(); Store.setSettings { it.s = keys[i] } }
-            }
-            if (gear.perWeek != S.size) Text(if (gear.perWeek > S.size)
-                t("${gear.perWeek} séances par semaine : après A, B, C et D, l'appli te repropose la séance qui ménage le mieux tes muscles.", "${gear.perWeek} workouts a week: after A, B, C and D, the app suggests again the workout that best spares your muscles.")
-                else t("${gear.perWeek} séances par semaine : l'appli propose à chaque fois celle qui ménage le mieux tes muscles.", "${gear.perWeek} workouts a week: each time, the app suggests the one that best spares your muscles."),
-                color = C.muted, fontSize = 12.sp, lineHeight = 16.sp)
-            if (weeks) Panel {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    (1..2).forEach { c -> PChip("Cycle $c", st.c == c) { Store.setSettings { it.c = c } } }
-                    Text(if (st.c % 2 == 0) "variantes" else "exercices de base", color = C.muted, fontSize = 13.sp)
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    // programme sans fin : les 4 semaines du bloc en cours ; ancien cycle : les 8 semaines
-                    val first = if (st.w < Prog.LEGACY) 0 else st.w - Prog.idx(st.w)
-                    (0 until Prog.blockLen(st.w)).forEach { k ->
-                        val w = first + k
-                        val n = log.count { it.c == st.c && it.w == w }.coerceAtMost(gear.perWeek)
-                        WeekChip(k, n, st.w == w, Modifier.weight(1f), gear.perWeek) { Store.setSettings { it.w = w } }
-                    }
-                }
-                Text(Prog.weekLabel(st.w) + " · " + t("${W.s} séries × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}", "${W.s} sets × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}"),
-                    color = C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-                Text(W.note, color = C.muted, fontSize = 12.sp)
             }
         }
         // tuiles à un seul chiffre
