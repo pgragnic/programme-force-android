@@ -668,9 +668,11 @@ object Prog {
         "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
     /** Réglage « Pause entre séries » (gardé en secondes dans le compte : 30, 45, 60, et 90 pour les anciennes versions) → −1 Courte, 0 Normale, 1 Longue. */
     fun restLevel(restS: Int) = if (restS <= 30) -1 else if (restS >= 60) 1 else 0
-    fun pauseOf(id: String, restS: Int): Int {
+    fun pauseOf(id: String, restS: Int, obj: String? = GearStore.g.value.obj): Int {
         val base = if (id in PAUSE_30) 30 else if (id in PAUSE_45) 45 else 60
-        return (base + when (restLevel(restS)) { -1 -> -15; 1 -> 30; else -> 0 }).coerceIn(15, 60)
+        // exception en prise de muscle : jusqu'à 90 s sur les gros exercices (Philippe, 4 décembre 2026 1 h 53 : « exception à 90 s sur les gros exercices »)
+        val max = if (obj == "muscle" && base == 60) 90 else 60
+        return (base + when (restLevel(restS)) { -1 -> -15; 1 -> 30; else -> 0 }).coerceIn(15, max)
     }
 
     /** Pause pour changer de côté au milieu d'un exercice unilatéral (retour de Philippe : « Sur le rowing il n'y a pas de pause (5 secondes par exemple) pour changer de mains »). */

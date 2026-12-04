@@ -176,8 +176,8 @@ fun ProgrammePage() {
                 Text(t(fr, en), color = if (on) C.bg else C.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).clickable { Store.setSettings { it.rest = r } }.padding(vertical = 10.dp)) }
         }
-        Text(t("Chaque exercice a sa pause : 60 s pour les gros exercices, 45 s pour les exercices d'un seul muscle, 30 s pour le gainage et les abdos. Courte : 15 s de moins. Longue : 30 s de plus, 60 s au plus.",
-            "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(t("Chaque exercice a sa pause : 60 s pour les gros exercices, 45 s pour les exercices d'un seul muscle, 30 s pour le gainage et les abdos. Courte : 15 s de moins. Longue : 30 s de plus, 60 s au plus (90 s pour les gros exercices en prise de muscle).",
+            "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most (90 s for big lifts when building muscle)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
     ProgressionPanel(st)
 }

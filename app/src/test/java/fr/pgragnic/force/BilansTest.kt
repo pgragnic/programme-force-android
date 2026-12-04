@@ -199,4 +199,11 @@ class BilansTest {
         val bas = Prog.MAP.filter { (id, r) -> id in Prog.EX && r.any { it.value >= .7 } && r.filter { it.value >= .7 }.keys.all { it in setOf("Fessiers", "Quadriceps", "Ischios") } }.keys.take(3).toList()
         assertTrue(Recup.titre(bas), Recup.titre(bas).startsWith("Bas · "))
     }
+
+    @Test fun pauseDe90sEnPriseDeMuscle() {
+        assertEquals(90, Prog.pauseOf("squat", 60, "muscle"))
+        assertEquals(60, Prog.pauseOf("squat", 45, "muscle"))
+        assertEquals(60, Prog.pauseOf("squat", 60, "forme"))
+        assertEquals(60, Prog.pauseOf("curl", 60, "muscle"))   // isolation : 60 s au plus
+    }
 }
