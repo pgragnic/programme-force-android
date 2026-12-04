@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,13 +43,17 @@ private fun nums(t: String) = t.split(Regex("[^0-9,.]+")).mapNotNull { it.replac
 private fun numTxt(l: List<Double>) = l.joinToString(" ; ") { Prog.fk(it) }
 
 @Composable
-private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean = true, radio: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(t, color = if (enabled) C.ink else C.muted, fontSize = 16.sp)
             if (sub != null) Text(sub, color = C.muted, fontSize = 12.sp)
         }
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(if (on) C.brand else Color.Transparent).border(1.5.dp, if (on) C.brand else C.muted, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        // choix unique : bouton rond (Philippe, 4 décembre 2026 1 h 43 : « On ne peut faire qu'un choix et ça donne que c'est multi choix ? », « A »)
+        if (radio) Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, if (on) C.brand else C.muted, CircleShape), contentAlignment = Alignment.Center) {
+            if (on) Box(Modifier.size(14.dp).clip(CircleShape).background(C.brand))
+        }
+        else Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(if (on) C.brand else Color.Transparent).border(1.5.dp, if (on) C.brand else C.muted, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
             if (on) Icon(Icons.Default.Check, null, tint = C.onBrand, modifier = Modifier.size(18.dp))
         }
     }
@@ -208,11 +213,11 @@ fun SetupScreen(onDone: () -> Unit) {
                 else -> {
                     Eyebrow("Objectif")
                     Panel {
-                        Gear.OBJS.forEach { (id, t) -> Check(t, g.obj == id) { g = g.copy(obj = id) } }
+                        Gear.OBJS.forEach { (id, t) -> Check(t, g.obj == id, radio = true) { g = g.copy(obj = id) } }
                     }
                     Eyebrow("Niveau")
                     Panel {
-                        Gear.LEVELS.forEachIndexed { i, t -> Check(t, (g.level ?: -1) == i, Gear.LEVEL_TXT[i]) { g = g.copy(level = i) } }
+                        Gear.LEVELS.forEachIndexed { i, t -> Check(t, (g.level ?: -1) == i, Gear.LEVEL_TXT[i], radio = true) { g = g.copy(level = i) } }
                     }
                     Eyebrow("Zones à travailler")
                     Panel {
