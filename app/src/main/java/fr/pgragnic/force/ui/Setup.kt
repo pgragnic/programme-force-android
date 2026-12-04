@@ -39,8 +39,6 @@ import kotlinx.serialization.json.*
 /** Ouverture de l'écran de réglage du matériel et du profil depuis Infos. */
 val setupOpen = MutableStateFlow(false)
 
-private fun nums(t: String) = t.split(Regex("[^0-9,.]+")).mapNotNull { it.replace(',', '.').toDoubleOrNull() }.filter { it > 0 }.distinct().sorted()
-private fun numTxt(l: List<Double>) = l.joinToString(" ; ") { Prog.fk(it) }
 
 @Composable
 private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean = true, radio: Boolean = false, onClick: () -> Unit) {
@@ -264,12 +262,10 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
         when (id) {
             "db" -> {
-                        Text("Haltères", color = C.ink, fontWeight = FontWeight.Bold)
                         Seg(listOf("Réglables", "Poids fixes"), if (g.dbMode == "fixed") 1 else 0) { set(g.copy(dbMode = if (it == 1) "fixed" else "adj")) }
                         if (g.dbMode == "fixed") {
-                            var t by remember { mutableStateOf(numTxt(g.fixed)) }
-                            OutlinedTextField(t, { t = it; set(g.copy(fixed = nums(it))) }, label = { Text("Poids disponibles (kg)") }, placeholder = { Text("ex. 2 ; 4 ; 6 ; 8 ; 10") },
-                                supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                            Text("Poids de tes haltères (kg)", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            Poids(listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0), g.fixed) { set(g.copy(fixed = it)) }
                         } else {
                             var bar by remember { mutableStateOf(Prog.fk(g.bar)) }
                             OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bar = v)) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
@@ -290,14 +286,11 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                     
             }
             "kb" -> {
-                        Text("Kettlebells", color = C.ink, fontWeight = FontWeight.Bold)
-                        var t by remember { mutableStateOf(numTxt(g.kbs)) }
-                        OutlinedTextField(t, { t = it; set(g.copy(kbs = nums(it))) }, label = { Text("Poids de tes kettlebells (kg)") }, placeholder = { Text("ex. 8 ; 12 ; 16") },
-                            supportingText = { Text("Sépare les poids par des points-virgules.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        Text("Poids de ta ou tes kettlebells (kg)", color = C.muted, fontSize = 13.sp)
+                        Poids(listOf(4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0, 24.0, 28.0, 32.0), g.kbs) { set(g.copy(kbs = it)) }
                     
             }
             "barbell" -> {
-                        Text("Barre et disques", color = C.ink, fontWeight = FontWeight.Bold)
                         var bar by remember { mutableStateOf(Prog.fk(g.bbBar)) }
                         OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bbBar = v)) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -315,10 +308,32 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                     
             }
             "band" -> {
-                        Text("Bandes à poignées", color = C.ink, fontWeight = FontWeight.Bold)
                         Text("Combien de niveaux de résistance as-tu (de la plus souple à la plus dure) ?", color = C.muted, fontSize = 13.sp)
                         Seg(listOf("1", "2", "3", "4", "5"), g.bands - 1) { set(g.copy(bands = it + 1)) }
                     
+            }
+        }
+    }
+}
+
+/** Poids à toucher au lieu d'une saisie avec points-virgules (Philippe, 4 décembre 2026 21 h 23 : « Ok pour les 2 ») ;
+ *  « Autre » pour un poids absent de la liste. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Poids(courants: List<Double>, choisis: List<Double>, set: (List<Double>) -> Unit) {
+    var autre by remember { mutableStateOf<String?>(null) }
+    FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        (courants + choisis).distinct().sorted().forEach { kg ->
+            PChip(Prog.fk(kg), kg in choisis) { set(if (kg in choisis) choisis - kg else (choisis + kg).sorted()) }
+        }
+        PChip(t("Autre…", "Other…"), autre != null) { autre = if (autre == null) "" else null }
+    }
+    autre?.let { a ->
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(a, { autre = it }, label = { Text(t("Poids (kg)", "Weight (kg)")) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+            TextButton(onClick = { a.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= 100 }?.let { v -> set((choisis + v).distinct().sorted()) }; autre = null }) {
+                Text(t("Ajouter", "Add"), color = C.brand, fontWeight = FontWeight.Bold)
             }
         }
     }
