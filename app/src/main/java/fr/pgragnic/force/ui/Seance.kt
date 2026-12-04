@@ -188,7 +188,9 @@ fun SeanceScreen(onStart: () -> Unit) {
                         cctx0.getSharedPreferences("force", android.content.Context.MODE_PRIVATE).edit().putString("keep_s", "${java.time.LocalDate.now()}|$pp").apply()
                         Store.setSettings { it.s = pp } }.padding(vertical = 2.dp))
             }
-            if (recupCh.isNotEmpty() || Recup.off) Column(Modifier.padding(top = 8.dp)) {
+            // lien « Séance d'origine » retiré (Philippe, 4 décembre 2026 1 h 22 : « On enlève séance d'origine ») : la séance adaptée
+            // est la séance ; le bloc ne reste que pour qui avait déjà choisi la séance d'origine, afin de pouvoir revenir à l'adaptation
+            if (Recup.off) Column(Modifier.padding(top = 8.dp)) {
                 if (Recup.off) Text(t("Séance d'origine, sans ajustement à ta récupération.", "Original workout, not adjusted to your recovery."), color = C.muted, fontSize = 12.sp)
                 // liste des remplacements retirée (Philippe, 3 décembre 7 h 53 : « adaptée à ta récupération : … » doit disparaître) :
                 // les remplaçants ont leur badge « Récup » dans « Ce que tu vas faire » ; reste le lien pour revenir à la séance d'origine
