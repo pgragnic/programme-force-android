@@ -15,6 +15,7 @@ on:
         default: "0.2"
 permissions:
   contents: write
+  actions: read
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -26,7 +27,24 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with: { gradle-version: '8.11.1' }
+      # Tests sautés si la commande « APK » a déjà réussi sur le même code : même commit, ou commit dont seuls les notes de version
+      # ou le site diffèrent (Philippe, 4 décembre 2026 5 h 36 : « Ok pour ce compromis ») ; en cas de doute, les tests tournent.
+      - name: Tests déjà réussis sur ce code ?
+        id: dejateste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=false
+          for sha in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&status=success&per_page=20" -q '.workflow_runs[].head_sha' 2>/dev/null); do
+            if [ "$sha" = "$GITHUB_SHA" ]; then ok=true; echo "Tests déjà réussis sur $sha"; break; fi
+            st=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" -q '.status' 2>/dev/null) || continue
+            [ "$st" = "ahead" ] || continue
+            files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" -q '.files[].filename' 2>/dev/null) || continue
+            if ! printf '%s\n' "$files" | sed '/^$/d' | grep -qvE '^(distribution/whatsnew/|docs/)'; then ok=true; echo "Même code que $sha, seuls changent : $(echo $files)"; break; fi
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
       - name: Tests de la logique
+        if: steps.dejateste.outputs.ok != 'true'
         run: gradle :app:testDebugUnitTest --stacktrace
       # Numéro de version contrôlé avant tout usage (audit de sécurité du 22 novembre 2026, point 7) : il est repris dans des noms de fichiers.
       - name: Numéro de version Google Play
