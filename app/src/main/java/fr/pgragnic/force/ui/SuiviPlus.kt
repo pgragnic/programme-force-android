@@ -57,7 +57,7 @@ object Bilan {
         val left = Prog.sess(st.c).keys.filter { it !in doneS }
         if (left.isNotEmpty() && L.isNotEmpty()) {
             val best = left.maxBy { Recovery.sessScore(st.c, it, MU.R) }
-            out += t("Prochaine séance conseillée : ${best} · ${Prog.sess(st.c)[best]?.t ?: ""} (muscles les plus reposés).", "Suggested next workout: ${best} · ${tr(Prog.sess(st.c)[best]?.t ?: "")} (most rested muscles).")
+            out += t("Prochaine séance conseillée : ${best} · ${Recup.titre(Prog.orderEx(st.c, best, st.w, st))} (muscles les plus reposés).", "Suggested next workout: ${best} · ${Recup.titre(Prog.orderEx(st.c, best, st.w, st))} (most rested muscles).")
         }
         val title = when { cur.size >= 4 -> "Semaine complète, bravo"; cur.size >= 2 -> "Bonne semaine en cours"; cur.isEmpty() -> "Nouvelle semaine"; else -> "C'est parti" }
         return B(title, out)

@@ -93,7 +93,7 @@ fun SeanceScreen(onStart: () -> Unit) {
         title = { Text(t("Muscles pas encore récupérés", "Muscles not recovered yet"), color = C.ink, fontWeight = FontWeight.Bold) },
         text = { Text((if (over.isNotEmpty()) t("Surchargés : ", "Overloaded: ") + over.joinToString(", ") { mus(it) } + t(". Les retravailler maintenant freine leur récupération ; mieux vaut une autre séance ou du repos. ", ". Working them now slows their recovery; better pick another workout or rest. ") else "") +
             (if (sore.isNotEmpty()) t("Cette séance sollicite surtout ", "This workout mostly works ") + sore.joinToString(", ") { "${tr(it)} (${MU.R[it]} %)" } + ". " else "") +
-            (alt?.let { t("La séance $it (${tr(S[it]!!.t)}) les ménage davantage.", "Workout $it (${tr(S[it]!!.t)}) is easier on them.") } ?: t("Un jour de repos ou une activité douce leur ferait du bien.", "A rest day or light activity would help them.")),
+            (alt?.let { t("La séance $it (${Recup.titre(Prog.orderEx(st.c, it, st.w, st))}) les ménage davantage.", "Workout $it (${Recup.titre(Prog.orderEx(st.c, it, st.w, st))}) is easier on them.") } ?: t("Un jour de repos ou une activité douce leur ferait du bien.", "A rest day or light activity would help them.")),
             color = C.muted) },
         confirmButton = { Column(horizontalAlignment = Alignment.End) {
             alt?.let { a -> TextButton(onClick = { warn = false; Store.setSettings { it.s = a } }) { Text(t("Passer à la séance $a", "Switch to workout $a"), color = C.brand, fontWeight = FontWeight.Bold) } }
@@ -152,8 +152,9 @@ fun SeanceScreen(onStart: () -> Unit) {
                 Cap(t("Prochaine séance", "Next workout"), Modifier.weight(1f))
                 Text(if (pick) t("Fermer", "Close") else t("Changer", "Change"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { pick = !pick }.padding(4.dp))
             }
-            // titre recalculé quand au moins la moitié des exercices sont remplacés (Recup.moitieRemplacee)
-            val titre = remember(rawOrder, order, recupCh) { if (recupCh.isNotEmpty() && !Recup.off && Recup.moitieRemplacee(rawOrder, order)) Recup.titre(order) else tr(S[st.s]!!.t) }
+            // titre toujours calculé d'après les exercices proposés (Philippe, 4 décembre 2026 1 h 06 : « Est-ce qu'avoir des titres prédéfinis
+            // pour les séances a encore un sens ? » ; 1 h 07 : « Oui » au titre toujours calculé) ; la lettre et la semaine restent dessous
+            val titre = remember(order) { Recup.titre(order) }
             Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)

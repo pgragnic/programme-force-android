@@ -53,7 +53,7 @@ object Reminder {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         SessionService.channels(ctx)
         val open = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val title = Prog.sess(st.c)[st.s]?.t ?: ""
+        val title = Recup.titre(Prog.orderEx(st.c, st.s, st.w, st))
         nm.notify(43, NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setAutoCancel(true).setContentIntent(open)
             .setContentTitle(tr("C'est l'heure de ta séance")).setContentText(t("Séance ${st.s} · $title · semaine ${Prog.weekNo(st.w)}", "Workout ${st.s} · ${tr(title)} · week ${Prog.weekNo(st.w)}")).build())
     }
