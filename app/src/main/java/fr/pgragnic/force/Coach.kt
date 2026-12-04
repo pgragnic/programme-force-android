@@ -192,7 +192,10 @@ object CoachApi {
         return buildJsonObject {
             put("aujourdhui", java.time.LocalDate.now().toString())
             putJsonObject("profil") {
-                put("objectif", g.obj); put("niveau", when (g.level) { 0 -> "débutant"; 1 -> "intermédiaire"; 2 -> "confirmé"; else -> null })
+                put("objectif", g.obj)
+                // prise de muscle (Philippe, 4 décembre 2026, point 5) : consigne envoyée avec le contexte, sans changer la fonction Supabase
+                if (g.obj == "muscle") put("consigne_objectif", "Prise de muscle : insiste sur la progression des charges (double progression : un cran de plus dès que toutes les séries sont réussies) et sur la régularité (environ 10 séries par semaine pour chaque grand muscle). Ne parle d'alimentation ou de protéines que si l'utilisateur le demande.")
+                put("niveau", when (g.level) { 0 -> "débutant"; 1 -> "intermédiaire"; 2 -> "confirmé"; else -> null })
                 putJsonArray("zones_prioritaires") { g.zones.forEach { add(it) } }
                 putJsonArray("restrictions_sante") { g.limits.forEach { add(it) } }
             }

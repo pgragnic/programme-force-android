@@ -206,4 +206,13 @@ class BilansTest {
         assertEquals(60, Prog.pauseOf("squat", 60, "forme"))
         assertEquals(60, Prog.pauseOf("curl", 60, "muscle"))   // isolation : 60 s au plus
     }
+
+    @Test fun priseDeMuscleUneSerieDePlusSurLesGrosExercices() {
+        GearStore.g.value = base.copy(obj = "muscle")
+        assertEquals(1, Prog.extraSets("squat", 8))
+        GearStore.g.value = base.copy(obj = "muscle", dlWeeks = setOf(9))
+        assertEquals(0, Prog.extraSets("squat", 9) - (if (GearStore.g.value.focus("squat") || Balance.boost("squat")) 1 else 0))
+        GearStore.g.value = base.copy(obj = "forme")
+        assertEquals(if (GearStore.g.value.focus("squat") || Balance.boost("squat")) 1 else 0, Prog.extraSets("squat", 8))
+    }
 }

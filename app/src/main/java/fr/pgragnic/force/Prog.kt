@@ -318,7 +318,18 @@ object Prog {
     fun upGroup(id: String) = if ("dos" in (EX[id]?.stress ?: emptyList())) "back" else if (id in HEAVY) "leg" else "top"
     /** Séances réussies avant une hausse, réglables par groupe dans Réglages → Mon programme (par défaut 2 jambes, 3 dos, 3 haut du corps).
      *  Philippe, 14 novembre 2026, douleur au bas du dos après la hausse des charges : dos à 3 séances, puis « paramétrable » par groupe. */
-    private fun need(id: String, st: Settings) = when (upGroup(id)) { "back" -> st.upBack; "leg" -> st.upLeg; else -> st.upTop }.coerceIn(1, 5)
+    private fun need(id: String, st: Settings): Int {
+        val n = when (upGroup(id)) { "back" -> st.upBack; "leg" -> st.upLeg; else -> st.upTop }.coerceIn(1, 5)
+        // prise de muscle : double progression, hausse dès une séance réussie (sauf exercices qui chargent le dos, gardés au réglage)
+        // (Philippe, 4 décembre 2026 1 h 54 : « Ok pour les points 1, 2, 3 et 5 »)
+        return if (GearStore.g.value.obj == "muscle" && upGroup(id) != "back") 1 else n
+    }
+    /** Gros exercice (pause de base 60 s) : ni isolation, ni gainage. */
+    fun gros(id: String) = id !in PAUSE_30 && id !in PAUSE_45
+    /** Séries en plus pour un exercice (une au plus) : en prise de muscle, +1 sur les gros exercices hors décharge ; sinon zone à travailler ou muscle en retard
+     *  (Philippe, 4 décembre 2026 1 h 54, point 1). */
+    fun extraSets(id: String, w: Int): Int = if (GearStore.g.value.obj == "muscle" && gros(id) && !isDl(w)) 1   // une série de plus au plus
+        else if (gear.focus(id) || Balance.boost(id)) 1 else 0
     /** L'exercice a une charge réglable (haltère, kettlebell ou élastique). */
     fun hasDb(id: String) = EX[id]?.lt.let { it == "kg" || it == "band" }
     fun toolOf(id: String) = EX[id]?.tool ?: ""
@@ -591,7 +602,7 @@ object Prog {
                 }
             }
             val invOn = e.inv && e.m != "time" && e.m != "alt"
-            val ns = nsOver[id] ?: if (id in Balance.extraIds && id !in sessEx(c, s)) 2 else max(1, adaptSets(W.s + if (gear.focus(id) || Balance.boost(id)) 1 else 0) - Recup.less(c, pre, id))
+            val ns = nsOver[id] ?: if (id in Balance.extraIds && id !in sessEx(c, s)) 2 else max(1, adaptSets(W.s + extraSets(id, w)) - Recup.less(c, pre, id))
             for (i in 1..ns) {
                 P += Phase("work", ei = ei, set = i, inv = invOn, blk = t("Exercice ${ei + 1}/${exo.size} · Série $i/${ns}", "Exercise ${ei + 1}/${exo.size} · Set $i/${ns}"), n = e.n,
                     det = t("Série $i/${ns} · ${wk.label} · ${load(id, w, st)}", "Set $i/${ns} · ${wk.label} · ${tr(load(id, w, st))}"), tip = e.tip, dur = wk.dur, pose = e.pose, ex = id, nodb = e.tool != "db" && e.tool != "kb",

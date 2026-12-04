@@ -191,7 +191,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                     // « On retire ») ; le coach garde la liste des ajustements dans son contexte
                 }
             }
-            gear.maxMin?.let { m -> if (nSets < order.sumOf { id -> W.s + if (gear.focus(id) || Balance.boost(id)) 1 else 0 })
+            gear.maxMin?.let { m -> if (nSets < order.sumOf { id -> W.s + Prog.extraSets(id, st.w) })
                 Text(t("Raccourcie pour tenir en $m min.", "Shortened to fit in $m min."), color = C.muted, fontSize = 12.sp) }
             // une seule ligne d'alerte, rouge pour les muscles surchargés ; le détail s'ouvre en la touchant
             if (over.isNotEmpty() || share >= .4) Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable { warn = true }, verticalAlignment = Alignment.CenterVertically) {
