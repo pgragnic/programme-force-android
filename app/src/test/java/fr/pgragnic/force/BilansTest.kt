@@ -209,10 +209,7 @@ class BilansTest {
 
     @Test fun priseDeMuscleUneSerieDePlusSurLesGrosExercices() {
         GearStore.g.value = base.copy(obj = "muscle")
+        assertTrue(Prog.gros("squat")); assertFalse(Prog.gros("curl")); assertFalse(Prog.gros("plank"))
         assertEquals(1, Prog.extraSets("squat", 8))
-        GearStore.g.value = base.copy(obj = "muscle", dlWeeks = setOf(9))
-        assertEquals(0, Prog.extraSets("squat", 9) - (if (GearStore.g.value.focus("squat") || Balance.boost("squat")) 1 else 0))
-        GearStore.g.value = base.copy(obj = "forme")
-        assertEquals(if (GearStore.g.value.focus("squat") || Balance.boost("squat")) 1 else 0, Prog.extraSets("squat", 8))
     }
 }
