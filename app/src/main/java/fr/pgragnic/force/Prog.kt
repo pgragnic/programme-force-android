@@ -335,8 +335,15 @@ object Prog {
     fun rang(e: Entry, log: List<Entry>): Int = log.filter { it.c == e.c && it.w == e.w && it.d <= e.d }.size
     fun profil(): String { val g = GearStore.g.value
         return listOfNotNull(Gear.OBJS.firstOrNull { it.first == g.obj }?.second?.let { tr(it) }, g.level?.let { Gear.LEVELS.getOrNull(it) }?.let { tr(it) }).joinToString(" · ") }
+    /** « Séance 4/6 · Prise de muscle · Intermédiaire » ; au-delà des séances de la semaine, « Séance en plus »
+     *  (Philippe, 5 décembre 2026 12 h 10 : « Pour le point 1, séance en plus »). */
     fun titreSeance(n: Int): String { val p = profil(); val per = GearStore.g.value.perWeek
-        return t("Séance $n/$per", "Workout $n/$per") + if (p.isNotEmpty()) " · $p" else "" }
+        return (if (n > per) t("Séance en plus", "Extra workout") else t("Séance $n/$per", "Workout $n/$per")) + if (p.isNotEmpty()) " · $p" else "" }
+    /** Carte « Prochaine séance » : séance déjà faite cette semaine ou semaine complète → séance en plus. */
+    fun numProchaine(c: Int, w: Int, s: String, log: List<Entry>): Int {
+        val wk = log.filter { it.c == c && it.w == w }
+        return if (wk.any { it.s == s }) maxOf(wk.size + 1, GearStore.g.value.perWeek + 1) else wk.size + 1
+    }
 
     /** Gros exercice (pause de base 60 s) : ni isolation, ni gainage. */
     fun gros(id: String) = id !in PAUSE_30 && id !in PAUSE_45

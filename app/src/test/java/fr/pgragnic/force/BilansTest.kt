@@ -221,4 +221,11 @@ class BilansTest {
         assertEquals(2, Prog.rang(log[2], log))
         assertEquals("Séance 4/6 · Prise de muscle · Intermédiaire", Prog.titreSeance(4))
     }
+
+    @Test fun seanceEnPlus() {
+        GearStore.g.value = base.copy(obj = "muscle", level = 1, perWeek = 6)
+        val log = "ABCDEF".mapIndexed { i, c -> Entry(d = i + 1L, c = 1, w = 8, s = c.toString()) }
+        assertEquals("Séance en plus · Prise de muscle · Intermédiaire", Prog.titreSeance(Prog.numProchaine(1, 8, "A", log)))
+        assertEquals("Séance 3/6 · Prise de muscle · Intermédiaire", Prog.titreSeance(Prog.numProchaine(1, 8, "C", log.take(2))))
+    }
 }

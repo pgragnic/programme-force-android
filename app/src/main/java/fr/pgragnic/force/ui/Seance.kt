@@ -152,7 +152,7 @@ fun SeanceScreen(onStart: () -> Unit) {
             // titre toujours calculé d'après les exercices proposés (Philippe, 4 décembre 2026 1 h 06 : « Est-ce qu'avoir des titres prédéfinis
             // pour les séances a encore un sens ? » ; 1 h 07 : « Oui » au titre toujours calculé) ; la lettre et la semaine restent dessous
             // puis (4 décembre 2026 13 h 29, « A ») : « Séance 6/6 · Prise de muscle · Intermédiaire », les muscles travaillés dessous
-            val titre = remember(log, st.s, gear) { Prog.titreSeance(Prog.numSeance(st.c, st.w, st.s, log)) }
+            val titre = remember(log, st.s, gear) { Prog.titreSeance(Prog.numProchaine(st.c, st.w, st.s, log)) }
             Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
