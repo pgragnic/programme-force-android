@@ -156,11 +156,8 @@ fun SeanceScreen(onStart: () -> Unit) {
             Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
-            val worked = remember(order) {
-                val w = HashMap<String, Double>(); order.forEach { id -> Prog.MAP[id]?.forEach { (m, v) -> if (v >= .7) w[m] = (w[m] ?: 0.0) + v } }
-                // abdos à la fin (Philippe, 4 décembre 2026 1 h 23 : « mettre les abdos à la fin »)
-                w.entries.sortedWith(compareBy<Map.Entry<String, Double>> { it.key == "Abdos" }.thenByDescending { it.value }).map { mus(it.key) }
-            }
+            // abdos à la fin (Philippe, 4 décembre 2026 1 h 23 : « mettre les abdos à la fin »)
+            val worked = remember(order) { Recup.muscles(order) }
             // ligne « Adaptée : … au repos » retirée (Philippe, 4 décembre 2026 1 h 21 : « On enlève la ligne "Adaptée :..." ») :
             // le titre calculé dit déjà ce que contient la séance ; reste le lien « Séance d'origine »
             if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))

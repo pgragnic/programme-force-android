@@ -22,6 +22,11 @@ object Recup {
 
     /** Titre recalculé d'une séance adaptée (Philippe, 4 décembre 2026 1 h 00 : « Adapter le titre de la séance par rapport aux exercices proposés » ;
      *  1 h 04 : « ok pour on recalcule le titre quand au moins la moitié des exercices sont remplacés ») : au moins la moitié des exercices remplacés. */
+    /** Muscles principaux d'une liste d'exercices, du plus au moins travaillé, abdos à la fin (carte Séance et historique). */
+    fun muscles(ex: List<String>): List<String> {
+        val w = HashMap<String, Double>(); ex.forEach { id -> Prog.MAP[id]?.forEach { (m, v) -> if (v >= .7) w[m] = (w[m] ?: 0.0) + v } }
+        return w.entries.sortedWith(compareBy<Map.Entry<String, Double>> { it.key == "Abdos" }.thenByDescending { it.value }).map { mus(it.key) }
+    }
     fun moitieRemplacee(origine: List<String>, adaptee: List<String>) = origine.isNotEmpty() && origine.count { it !in adaptee } * 2 >= origine.size
     private val HAUT = setOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps")
     private val BAS = setOf("Fessiers", "Quadriceps", "Ischios", "Mollets")
