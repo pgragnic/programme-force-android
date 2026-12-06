@@ -1,0 +1,2 @@
+53 poses sans remarque sur 75 ; poses modifiées : crunchbw
+Aucune régression.
