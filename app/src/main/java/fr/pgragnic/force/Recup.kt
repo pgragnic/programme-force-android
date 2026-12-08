@@ -66,6 +66,17 @@ object Recup {
     private fun worst(id: String, m: Recovery.State): Pair<String, Int>? =
         prim(id).map { it to if (m.over(it)) 0 else (m.R[it] ?: 100) }.minByOrNull { it.second }
 
+    /** Famille d'un exercice d'après son muscle le plus travaillé : gainage (abdos, lombaires), poussée, tirage ou jambes. */
+    fun famille(id: String): String = when (Prog.MAP[id]?.maxByOrNull { it.value }?.key) {
+        "Abdos", "Lombaires" -> "gainage"; "Pectoraux", "Épaules", "Triceps" -> "poussee"; "Dos", "Biceps" -> "tirage"; null -> ""; else -> "jambes" }
+    /** Sollicitation de chaque muscle par des exercices : 1 par exercice où il est principal, 0,5 où il est secondaire. */
+    fun sollicitation(ex: List<String>): Map<String, Double> {
+        val w = HashMap<String, Double>(); ex.forEach { e -> Prog.MAP[e]?.forEach { (m, v) -> w[m] = (w[m] ?: 0.0) + if (v >= .7) 1.0 else .5 } }
+        return w
+    }
+    /** au-delà, un muscle est déjà travaillé dans la séance (principal une fois, ou secondaire une fois) */
+    const val DEJA = .5
+
     /** Ajustements de la séance [ex] (ordre déjà calculé), dans l'ordre. */
     fun plan(c: Int, ex: List<String>): List<Change> {
         if (disabled || off) return emptyList()
@@ -88,14 +99,19 @@ object Recup {
             if (id in coach) continue
             val (mus, pct) = worst(id, m) ?: continue
             if (pct > READY) continue
-            // de préférence un muscle pas encore pris par un autre remplacement (pas deux curls pour les biceps)
-            val taken = out.filter { it.kind == "swap" }.flatMap { prim(it.to!!) }.toSet()
             // jamais plus de MAX_PAR_MUSCLE exercices sur le même muscle principal dans la séance (Philippe, 25 novembre 13 h 45 :
             // « pourquoi proposer 2 fois les mollets debouts dans une même séance » ; 13 h 46 : « Option 1 »)
-            val nb = HashMap<String, Int>()
-            (ex.filter { it != id && it !in changed } + out.filter { it.kind == "swap" }.map { it.to!! }).forEach { e -> prim(e).forEach { m2 -> nb[m2] = (nb[m2] ?: 0) + 1 } }
-            val to = pool.firstOrNull { it !in used && prim(it).none { p -> p in taken } && prim(it).all { p -> (nb[p] ?: 0) < MAX_PAR_MUSCLE } }
-                ?: pool.firstOrNull { it !in used && prim(it).all { p -> (nb[p] ?: 0) < MAX_PAR_MUSCLE } }
+            val reste = ex.filter { it != id && it !in changed } + out.filter { it.kind == "swap" }.map { it.to!! }
+            val nb = HashMap<String, Int>(); reste.forEach { e -> prim(e).forEach { m2 -> nb[m2] = (nb[m2] ?: 0) + 1 } }
+            // remplaçant qui ne surcharge pas la séance (Philippe, 8 décembre 2026 13 h 50 : « elle devrait choisir un exercice qui ne
+            // surcharge pas des muscles déjà bien sollicités dans la séance. Ici, elle a remplacé deux exercices de gainage par du biceps
+            // et de la poussée » ; 13 h 51 : « Oui » à ma proposition) : 1. même famille (gainage, poussée, tirage, jambes), muscles prêts et
+            // pas déjà travaillés dans la séance ; 2. sinon l'exercice dont les muscles principaux sont les moins sollicités ; 3. sinon retiré.
+            val charge = sollicitation(reste)
+            fun libre(c: String) = prim(c).all { p -> (charge[p] ?: 0.0) < DEJA }
+            val ok = pool.filter { it !in used && prim(it).all { p -> (nb[p] ?: 0) < MAX_PAR_MUSCLE } && libre(it) }
+            val fam = famille(id)
+            val to = ok.firstOrNull { famille(it) == fam } ?: ok.minByOrNull { c -> prim(c).sumOf { p -> charge[p] ?: 0.0 } }
             when {
                 to != null -> { used += to; out += Change(id, "swap", to, mus, pct) }
                 kept > 1 -> { kept--; out += Change(id, "drop", muscle = mus, pct = pct) }

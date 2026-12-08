@@ -228,4 +228,22 @@ class BilansTest {
         assertEquals("Séance en plus · Prise de muscle · Intermédiaire", Prog.titreSeance(Prog.numProchaine(1, 8, "A", log)))
         assertEquals("Séance 3/6 · Prise de muscle · Intermédiaire", Prog.titreSeance(Prog.numProchaine(1, 8, "C", log.take(2))))
     }
+
+    @Test fun remplacantRecupNeSurchargePasLaSeance() {
+        // abdos fatigués par la séance d'aujourd'hui : le gainage de la séance est remplacé par du gainage sur d'autres muscles,
+        // ou par un exercice dont les muscles ne sont pas déjà travaillés (pas de pompes en plus, pas de triceps), sinon retiré
+        val now = System.currentTimeMillis()
+        Store.log.value = listOf(Entry(d = now - 3_600_000, w = 0, s = "A", ex = listOf("plank", "crunchbw", "deadbug").map {
+            ExRec(it, it, 0.0, 15, done = 15, sets = List(4) { SetRec(15, 0) }) }))
+        val ex = listOf("pushup", "plank", "deadbug")
+        val plan = Recup.plan(1, ex)
+        assertTrue(plan.isNotEmpty())
+        val deja = Recup.sollicitation(listOf("pushup"))
+        plan.filter { it.kind == "swap" }.forEach { ch ->
+            val prim = (Prog.MAP[ch.to!!] ?: emptyMap()).filter { it.value >= .7 }.keys
+            assertTrue("${ch.id} → ${ch.to}", Recup.famille(ch.to) == "gainage" || prim.none { (deja[it] ?: 0.0) >= Recup.DEJA })
+            assertFalse("${ch.to}", "Abdos" in prim)
+        }
+        Store.log.value = emptyList()
+    }
 }
