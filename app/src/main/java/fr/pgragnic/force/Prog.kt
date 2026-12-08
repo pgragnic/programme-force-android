@@ -497,7 +497,7 @@ object Prog {
                 ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN répétitions", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN reps"))
                 q[0] = nk; q[3] = ISO_MIN.toDouble(); h += d to nk; last[x.id] = d
             }
-        } else if (x.done < r - 1) {
+        } else if (x.done < min(r, x.target) - 1) {   // manquée par rapport à ce qui était demandé (anciennes séances à 10 : pas un échec)
             q[2]++
             if (q[2] >= 2) {
                 q[2] = 0.0

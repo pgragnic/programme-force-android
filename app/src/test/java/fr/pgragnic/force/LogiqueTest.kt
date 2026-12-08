@@ -182,6 +182,9 @@ class LogiqueTest {
         assertEquals(14, Prog.isoReps(id))
         log = log + listOf(35L, 37L).map { seance(it * Prog.DAY, id, k1, 9, 14) }; Prog.computeLoads(log, st)
         assertEquals(12, Prog.isoReps(id)); assertEquals(k1, Prog.kgOf(id, 1, st), 1e-6)
+        // séances d'avant la double progression (10 répétitions demandées et faites) : ni hausse ni baisse
+        Prog.computeLoads(listOf(0L, 2L, 4L).map { seance(it * Prog.DAY, id, k0, 10, 10) }, st)
+        assertEquals(12, Prog.isoReps(id)); assertEquals(k0, Prog.kgOf(id, 1, st), 1e-6)
     }
 
     @Test fun chargeBaisseApresDeuxEchecs() {
