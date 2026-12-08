@@ -195,6 +195,8 @@ object CoachApi {
                 put("objectif", g.obj)
                 // lettres de séance cachées à l'écran (4 décembre 2026, « A ») : le coach ne les cite pas
                 put("consigne_affichage", "L'utilisateur ne voit plus les lettres des séances (A à F) : ne les cite jamais ; parle d'une séance par ses muscles travaillés ou par son rang dans la semaine (séance 3/6).")
+                // isolation des bras et des épaules : double progression (Philippe, 7 décembre 2026)
+                put("consigne_isolation", "Isolation des bras et des épaules (oiseau, élévations latérales, curls, extensions triceps) : l'appli fait monter les répétitions de 12 à 15, une par séance réussie proprement, puis ajoute un cran de charge et repart à 12. Pour ces exercices, propose plutôt des répétitions en plus qu'une hausse de charge.")
                 // prise de muscle (Philippe, 4 décembre 2026, point 5) : consigne envoyée avec le contexte, sans changer la fonction Supabase
                 if (g.obj == "muscle") put("consigne_objectif", "Prise de muscle : insiste sur la progression des charges (double progression : un cran de plus dès que toutes les séries sont réussies) et sur la régularité (environ 10 séries par semaine pour chaque grand muscle). Ne parle d'alimentation ou de protéines que si l'utilisateur le demande.")
                 put("niveau", when (g.level) { 0 -> "débutant"; 1 -> "intermédiaire"; 2 -> "confirmé"; else -> null })

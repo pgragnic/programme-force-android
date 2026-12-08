@@ -104,7 +104,7 @@ class LogiqueTest {
         Entry(d = d, w = 1, s = "A", ex = listOf(ExRec(id, id, kg, target, done = done, f = f)))
 
     @Test fun chargeMonteApresSeancesReussies() {
-        val id = "hammer"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        val id = "floor"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
         val log = listOf(0, 7, 15).map { seance(it * Prog.DAY, id, k0, 10, 10) }
         Prog.computeLoads(log, st)
         assertTrue("${Prog.kgOf(id, 1, st)} <= $k0", Prog.kgOf(id, 1, st) > k0)
@@ -139,7 +139,7 @@ class LogiqueTest {
     @Test fun plafondPetitesChargesUnCranToutesLesDeuxSemaines() {
         // 4,8 → 5,8 kg = + 21 % : au-delà du plafond, permis seulement 14 jours après le premier essai ou la dernière hausse
         GearStore.g.value = base.copy(level = 1)
-        val id = "hammer"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        val id = "floor"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
         Prog.computeLoads(listOf(0, 2, 4).map { seance(it * Prog.DAY, id, k0, 10, 10) }, st)
         assertEquals(k0, Prog.kgOf(id, 1, st), 1e-6)
         Prog.computeLoads(listOf(0, 2, 4, 14).map { seance(it * Prog.DAY, id, k0, 10, 10) }, st)
@@ -148,7 +148,7 @@ class LogiqueTest {
 
     @Test fun plafondHebdoPlusPrudentApres50Ans() {
         val fixe = base.copy(level = 1, dbMode = "fixed", fixed = listOf(20.0, 21.0, 22.0, 24.0))
-        val id = "hammer"
+        val id = "floor"
         fun apres(g: Gear): Double {
             GearStore.g.value = g; Prog.computeLoads(emptyList(), st)
             var log = listOf(0L, 1L, 2L).map { seance(it * Prog.DAY, id, 20.0, 10, 10) }
@@ -162,8 +162,30 @@ class LogiqueTest {
         assertEquals(21.0, apres(fixe.copy(level = 0)), 1e-6)
     }
 
+    @Test fun doubleProgressionIsolation() {
+        // oiseau : 12 → 15 répétitions une par une (séances propres), puis charge + 1 cran et retour à 12 ; « Difficile » ne fait pas monter
+        GearStore.g.value = base.copy(level = 1)
+        val id = "revfly"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        assertEquals(12, Prog.isoReps(id)); assertEquals(12, Prog.work(id, 1).reps)
+        var log = listOf<Entry>(); var r = 12
+        for (i in 0 until 3) { log = log + seance(i * 3 * Prog.DAY, id, k0, r, r); Prog.computeLoads(log, st); r = Prog.isoReps(id) }
+        assertEquals(15, r); assertEquals(k0, Prog.kgOf(id, 1, st), 1e-6); assertEquals(15, Prog.work(id, 1).reps)
+        Prog.computeLoads(log + seance(9 * Prog.DAY, id, k0, 15, 15, "Difficile"), st)
+        assertEquals(15, Prog.isoReps(id)); assertEquals(k0, Prog.kgOf(id, 1, st), 1e-6)
+        log = log + seance(30 * Prog.DAY, id, k0, 15, 15); Prog.computeLoads(log, st)
+        assertTrue(Prog.kgOf(id, 1, st) > k0); assertEquals(12, Prog.isoReps(id))
+        // décharge : répétitions de la semaine, pas la fourchette
+        assertTrue(Prog.work(id, 7).reps < 12)
+        // deux séances manquées à 14 : retour à 12, même charge
+        val k1 = Prog.kgOf(id, 1, st)
+        log = log + listOf(31L, 33L).map { seance(it * Prog.DAY, id, k1, 12, 12) }; Prog.computeLoads(log, st)
+        assertEquals(14, Prog.isoReps(id))
+        log = log + listOf(35L, 37L).map { seance(it * Prog.DAY, id, k1, 9, 14) }; Prog.computeLoads(log, st)
+        assertEquals(12, Prog.isoReps(id)); assertEquals(k1, Prog.kgOf(id, 1, st), 1e-6)
+    }
+
     @Test fun chargeBaisseApresDeuxEchecs() {
-        val id = "hammer"; val k = 6.8
+        val id = "floor"; val k = 6.8
         Prog.computeLoads(listOf(seance(1, id, k, 5, 10), seance(2, id, k, 5, 10)), st)
         assertTrue(Prog.kgOf(id, 1, st) < k)
     }

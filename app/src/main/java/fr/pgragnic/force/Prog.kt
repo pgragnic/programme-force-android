@@ -420,7 +420,7 @@ object Prog {
 
     fun computeLoads(log: List<Entry>, st: Settings) {
         val L = HashMap<String, DoubleArray>()
-        EX.values.forEach { if (hasDb(it.id)) L[it.id] = doubleArrayOf(gear.seeds[it.id] ?: startLoad(it.id), 0.0, 0.0) }
+        EX.values.forEach { if (hasDb(it.id)) L[it.id] = doubleArrayOf(gear.seeds[it.id] ?: startLoad(it.id), 0.0, 0.0, ISO_MIN.toDouble()) }
         ups.clear()
         val hist = HashMap<String, MutableList<Pair<Long, Double>>>(); val last = HashMap<String, Long>()
         log.sortedBy { it.d }.forEach { e ->
@@ -428,6 +428,7 @@ object Prog {
             e.ex.forEach { x ->
                 val q = L[x.id] ?: return@forEach
                 if (x.kg <= 0) return@forEach
+                if (x.id in ISO_DP) { isoStep(x, q, e.d, hist, last); return@forEach }
                 q[0] = x.kg
                 val h = hist.getOrPut(x.id) { mutableListOf() }; if (h.lastOrNull()?.second != x.kg) h += e.d to x.kg
                 last.putIfAbsent(x.id, e.d)
@@ -455,6 +456,7 @@ object Prog {
             // Cran du coach validé : appliqué lui aussi sans plafond (Philippe, 1er décembre 2026 13 h 41 : « C'est le coach qui gagne » ;
             // 13 h 42 : « 1. Dans les 2 cas mais avec validation de ma part » ; 13 h 44, plafond de la semaine atteint : « oui »)
             val nk = if (b.kg != null) snap(id, b.kg) else nextStep(id, q[0], b.dir)
+            if (id in ISO_DP && nk > q[0] + 1e-6) q[3] = ISO_MIN.toDouble()   // isolation : charge plus lourde → retour à 12 répétitions
             q[0] = nk
             // Historique : la ligne « Prochaine fois » de la dernière séance avec cet exercice montre la charge du coach
             // (Philippe, 1er décembre 13 h 42, « … afficher la charge du coach, avec la mention (coach) ? » : « 2. Ok »)
@@ -467,6 +469,42 @@ object Prog {
             ups.getOrPut(e.d) { mutableListOf() }.add((if (nk < x.kg) "↓" else "↑") + line)
         }
         loads = L
+    }
+
+    /** Isolation des bras et des épaules : double progression, les répétitions d'abord, puis la charge (Philippe, 7 décembre 2026 :
+     *  « Pas de souci sur l'oiseau, charge trop lourde pour de l'isolation » ; 12 à 15 répétitions, poids ajouté seulement quand le haut
+     *  de la fourchette est atteint proprement sur toutes les séries ; à mes questions : tous les objectifs, bras et épaules,
+     *  tempo et décharge de la boucle gardés). */
+    val ISO_DP = setOf("revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull")
+    const val ISO_MIN = 12
+    const val ISO_MAX = 15
+    /** Répétitions par série visées pour un exercice d'isolation (12 à 15). */
+    fun isoReps(id: String): Int = (loads[id]?.getOrNull(3)?.toInt() ?: ISO_MIN).coerceIn(ISO_MIN, ISO_MAX)
+
+    /** Une séance d'isolation : toutes les séries au nombre visé, sans « Difficile » → une répétition de plus ; à 15 → charge + 1 cran
+     *  et retour à 12 ; deux séances manquées → retour à 12, puis charge − 1 cran si on était déjà à 12. */
+    private fun isoStep(x: ExRec, q: DoubleArray, d: Long, hist: HashMap<String, MutableList<Pair<Long, Double>>>, last: HashMap<String, Long>) {
+        if (x.kg > q[0] + 1e-6) q[3] = ISO_MIN.toDouble()   // charge montée à la main : on repart de 12
+        q[0] = x.kg
+        val h = hist.getOrPut(x.id) { mutableListOf() }; if (h.lastOrNull()?.second != x.kg) h += d to x.kg
+        last.putIfAbsent(x.id, d)
+        val r = q[3].toInt().coerceIn(ISO_MIN, ISO_MAX); val nm = t(x.n, tr(x.n))
+        if (x.done >= r && x.f != "Difficile") {
+            q[2] = 0.0
+            if (r < ISO_MAX) { q[3] = r + 1.0; ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} : ${r + 1} répétitions", "$nm ${loadTxt(x.id, q[0])}: ${r + 1} reps")); return }
+            val nk = nextStep(x.id, q[0], 1)
+            if (nk > q[0] && capOk(x.id, nk, d, h, last[x.id]!!)) {
+                ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN répétitions", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN reps"))
+                q[0] = nk; q[3] = ISO_MIN.toDouble(); h += d to nk; last[x.id] = d
+            }
+        } else if (x.done < r - 1) {
+            q[2]++
+            if (q[2] >= 2) {
+                q[2] = 0.0
+                if (r > ISO_MIN) { q[3] = ISO_MIN.toDouble(); ups.getOrPut(d) { mutableListOf() }.add("↓" + t("$nm ${loadTxt(x.id, q[0])} : retour à $ISO_MIN répétitions (manquées 2 fois)", "$nm ${loadTxt(x.id, q[0])}: back to $ISO_MIN reps (missed twice)")) }
+                else { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(d) { mutableListOf() }.add("↓" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk } }
+            }
+        } else q[2] = 0.0
     }
 
     fun kgOf(id: String, w: Int, st: Settings): Double { val q = loads[id] ?: return 0.0; return if (isDl(w)) nextStep(id, q[0], -1) else q[0] }
@@ -508,7 +546,9 @@ object Prog {
     fun work(id: String, w: Int): Work {
         val e = EX[id]!!; val W = W(w)
         if (e.m == "time") return Work(W.pl.toDouble(), 0, 0.0, listOf(1.5, 1.5, 1.5, 1.5), "${W.pl} s")
-        val reps = max(5, W.r + e.dr + if (e.lt == "bw" || e.lt == "band") Gear.repsFor(gear.obj) else Gear.repsFor(gear.obj) / 2)
+        // isolation des bras et des épaules : 12 à 15 répétitions selon la progression (décharge : répétitions de la semaine)
+        val reps = if (id in ISO_DP && !isDl(w)) isoReps(id)
+            else max(5, W.r + e.dr + if (e.lt == "bw" || e.lt == "band") Gear.repsFor(gear.obj) else Gear.repsFor(gear.obj) / 2)
         if (e.m == "alt") return Work(reps * 2 * 3.0, reps, 3.0, listOf(1.0, 1.0, 1.0, 0.0), t("$reps / côté", "$reps / side"))
         val tp = e.tp ?: W.tp; val rt = tp.sum(); val n = if (e.m == "uni") reps * 2 else reps
         return Work(n * rt + (if (e.m == "uni") SWAP else 0.0), reps, rt, tp, "$reps" + if (e.m == "uni") t(" / côté", " / side") else " reps")

@@ -215,8 +215,8 @@ fun SemainePanel(st: Settings, g: Gear) {
 fun ProgressionPanel(st: Settings) {
     Panel {
         Text(t("Montée des charges", "Load increases"), color = C.ink, fontWeight = FontWeight.Bold)
-        Text(t("Nombre de séances réussies avant d'ajouter du poids. Plus le chiffre est grand, plus la progression est prudente.",
-            "Successful sessions before adding weight. The higher the number, the more cautious the progression."), color = C.muted, fontSize = 12.sp)
+        Text(t("Nombre de séances réussies avant d'ajouter du poids. Plus le chiffre est grand, plus la progression est prudente. Isolation des bras et des épaules (oiseau, élévations latérales, curls, extensions triceps) : une répétition de plus à chaque séance réussie, de 12 à 15, puis du poids et retour à 12.",
+            "Successful sessions before adding weight. The higher the number, the more cautious the progression. Arm and shoulder isolation (reverse fly, lateral raises, curls, triceps extensions): one more rep after each successful session, from 12 to 15, then more weight and back to 12."), color = C.muted, fontSize = 12.sp)
         listOf(Triple(t("Jambes", "Legs"), t("squats, fentes, mollets, et le rowing un bras appuyé", "squats, lunges, calves, plus the supported one-arm row"), "leg"),
             Triple(t("Bas du dos", "Lower back"), t("soulevés de terre, rowings penchés, développé debout, swing", "deadlifts, bent-over rows, standing press, swing"), "back"),
             Triple(t("Haut du corps et le reste", "Upper body and the rest"), t("pompes et développés couchés, épaules, bras, gainage", "push-ups and floor presses, shoulders, arms, core"), "top")).forEach { (n, ex, k) ->
