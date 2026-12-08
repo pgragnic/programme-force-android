@@ -178,7 +178,7 @@ class LogiqueTest {
         assertTrue(Prog.work(id, 7).reps < 12)
         // deux séances manquées à 14 : retour à 12, même charge
         val k1 = Prog.kgOf(id, 1, st)
-        log = log + listOf(31L, 33L).map { seance(it * Prog.DAY, id, k1, 12, 12) }; Prog.computeLoads(log, st)
+        log = log + listOf(seance(31 * Prog.DAY, id, k1, 12, 12), seance(33 * Prog.DAY, id, k1, 13, 13)); Prog.computeLoads(log, st)
         assertEquals(14, Prog.isoReps(id))
         log = log + listOf(35L, 37L).map { seance(it * Prog.DAY, id, k1, 9, 14) }; Prog.computeLoads(log, st)
         assertEquals(12, Prog.isoReps(id)); assertEquals(k1, Prog.kgOf(id, 1, st), 1e-6)
