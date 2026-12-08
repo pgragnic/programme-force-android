@@ -1,0 +1,121 @@
+1.2.29 · December 8, 2026
+• Arm and shoulder isolation: 12 to 15 reps first, then more weight
+
+1.2.28 · December 6, 2026
+• Crunches: fixed animations (dumbbell on the chest, arms crossed for bodyweight)
+
+1.2.27 · December 5, 2026
+• History: muscles worked, goal, level and week
+• "Extra workout" once the week is complete
+• Tap to pick kettlebell and dumbbell weights
+
+1.2.26 · December 4, 2026
+• Workout: "Workout 6/6 · goal · level", no more letters
+
+1.2.24 · December 4, 2026
+• Stopped workout: "Finish workout" later the same day
+• Muscle gain: extra set, faster load increases, rests up to 90 s
+• Equipment and weights together; single-choice goal and level
+
+1.2.23 · December 4, 2026
+• Workout picked and adapted by the app: no more "Change" (week in Settings)
+• Simpler workout card
+
+1.2.22 · December 4, 2026
+• Workout title based on the exercises offered
+• Clearer week: "Week 1/4 · moderate loads"…
+
+1.2.21 · December 4, 2026
+• Progress: new Loads tab, your exercises from most to least progress
+
+1.2.19 · December 4, 2026
+• Adjusted workout: the reason shows under the title
+• Lighter starting loads for a new exercise
+• Coach: welcome message only on the first chat
+
+1.2.18 · December 3, 2026
+• Weekly review written by the coach every Monday, with a notification
+
+1.2.17 · December 3, 2026
+• Next workout: muscles worked and week type
+
+1.2.16 · December 2, 2026
+• Body: "Last worked" counted by calendar day
+
+1.2.15 · December 2, 2026
+• Rest fitted to each exercise (60, 45 or 30 s), adjustable: Short, Normal, Long
+• Lying triceps extension: animation fixed
+• Review every 4 weeks: an exercise changes only if needed
+
+1.2.14 · December 1, 2026
+• A muscle is ready from 80% (Body and Workout)
+
+1.2.13 · December 1, 2026
+• Coach: debriefs the right workout; a load you approve with it takes priority
+
+1.2.12 · November 30, 2026
+• Coach: sets the load you ask for and states the app's next load
+
+1.2.11 · November 30, 2026
+• A Monday workout now counts in the right week
+
+1.2.10 · November 28, 2026
+• Coach: sets the load you ask for on your next workout
+
+1.2.9 · November 26, 2026
+• Endless program: 4-week blocks instead of the 8-week cycle
+• Review every 4 weeks: an exercise changes only if needed (missed, skipped, plateau, lagging or tired muscle)
+• Deload week triggered by fatigue
+• Quitting a workout asks for confirmation
+• Body: a muscle is ready from 80%
+• Steps: manual entry, Health Connect removed
+
+1.2.8 · November 26, 2026
+• Body: a muscle is ready from 80% recovery
+• Steps: manual entry only, Health Connect removed
+• Coach: settings easier to read
+
+1.2.6 · November 25, 2026
+• Quitting a workout asks for confirmation ("Save what I did" available)
+• Each workout's duration in History
+• Workout adjusted to your recovery: at most 2 exercises per muscle
+• Glute bridge: head resting on the floor
+• Progress → Activity: summary for the selected day
+• Safer sign-in, crash reports without personal data
+
+1.2.5 · November 22, 2026
+• Progress → Activity: the summary now matches the selected day
+
+1.2.4 · November 22, 2026
+• Safer sign-in: protected confirmation and password-reset links, stronger Google sign-in
+• Crash reports without personal data
+• Workout adjusted to your recovery; a workout already done stays as it was
+
+1.2.3 · November 22, 2026
+• A workout already done stays as it was
+
+1.2.2 · November 21, 2026
+• Workout adjusted to your recovery: exercises on muscles still tired are swapped for ones on ready muscles
+• A workout that falls badly is postponed, with "Do it anyway"
+• "Fine-tune with the coach": the AI can adjust the workout on top
+• The 3D figure reaches the bottom right on "Hold"
+
+1.2.1 · November 21, 2026
+• The coach knows which workouts of the week are done, and its daily tip updates after each workout
+• Settings → Coach: "What the coach receives", explained in plain words
+• Coach history comes back as soon as you sign in
+• A new install no longer overwrites your settings (workout length, equipment)
+• Condensed Coach tab with collapsible sections; better-timed voice cues
+
+1.2.0 · November 18, 2026
+• Coach powered by Claude AI: adapts your workout (energy, time, discomfort, no-equipment trips), explains every change and remembers 30 days
+• Coach tab: chat, change log with Undo, goals, reviews, collapsible sections
+• Welcome screen: sign in with Google or email, or go without an account (no coach)
+• Clean look, optional Health Connect, exercise positions and voice cues improved
+
+1.1.0 · November 17, 2026
+• New clean look, bright blue, light and dark themes
+• Coach powered by Claude AI: adapts your workout (energy, time, discomfort, no-equipment holidays), explains every change and remembers 30 days
+• Coach tab: chat, change log with Undo, goals, reviews
+• Muscle balance with catch-up the following week
+• Optional Health Connect; exercise positions reviewed

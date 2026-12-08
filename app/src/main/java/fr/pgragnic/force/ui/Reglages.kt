@@ -379,49 +379,26 @@ fun ThemePanel() {
     }
 }
 
-/** Nouveautés de l'appli, la plus récente en premier. */
-val NEWS = listOf(
-    "14 novembre 2026" to listOf(
-        "Montée des charges réglable par groupe (jambes, bas du dos, haut du corps) dans Réglages → Mon programme ; le bas du dos passe à 3 séances réussies avant une hausse."),
-    "8 novembre 2026" to listOf(
-        "L'appli parle anglais : elle suit la langue du téléphone, ou ton choix dans Infos → Langue.",
-        "Voix de séance, notification et rappel en anglais quand l'appli est en anglais."),
-    "7 novembre 2026, 23 h 45" to listOf(
-        "Premier lancement guidé : ton matériel, tes charges disponibles, les zones à ménager, ton objectif, ton niveau et les zones à travailler (Infos → Matériel et profil).",
-        "77 exercices : haltères, kettlebell, barre, élastiques, traction, dips, banc, roue, chaise, mur, serviette, medicine ball, ballon, Bosu, poids du corps ; les séances se composent avec ton matériel.",
-        "Échauffement à la corde ou au bâton, retour au calme au rouleau ou à la balle selon ton matériel.",
-        "Ton avis compte : envoie une idée ou signale un problème depuis l'onglet Infos.",
-        "Personnage 3D : les exercices penchés en avant (rowing, soulevé de terre, pompes…) ne sont plus dessinés cambrés en arrière."),
-    "7 novembre 2026, 21 h 40" to listOf(
-        "Pendant la séance, les exercices sont regroupés par poids d'haltères pour changer les disques le moins possible.",
-        "Le programme (exercices, séries, consignes) se met à jour tout seul depuis ta base en ligne, sans réinstaller l'appli.",
-        "Avertissement santé au premier lancement, politique de confidentialité et suppression du compte depuis l'appli."),
-    "7 novembre 2026, soir" to listOf(
-        "Personnage 3D réaliste pendant la séance, avec les muscles travaillés en rouge ; fais-le tourner du doigt.",
-        "Onglet Corps : récupération de chaque muscle, de face et de dos, et le détail par muscle.",
-        "Onglet Activité : saisie des pas, des marches lestées, randos et trails, graphique sur 14 jours et dépense estimée.",
-        "Notification de séance avec le minuteur et les boutons Précédent, Pause, Suivant, aussi sur l'écran verrouillé ; la séance continue écran éteint.",
-        "Rappel de séance les jours et à l'heure de ton choix.",
-        "Suivi : bilan de la semaine, courbes de poids et de charges, volume par semaine.",
-        "Thème clair, sombre ou comme le téléphone.",
-        "Semaines S1 à S8 sur une seule ligne, avec les points de séances."),
-    "7 novembre 2026, 18 h 55" to listOf(
-        "Création de compte : mot de passe visible et à confirmer.",
-        "Le lien de confirmation par e-mail ouvre l'appli.",
-        "Synchronisation automatique."),
-    "7 novembre 2026" to listOf("Première version de l'appli : séance guidée avec voix, bips et vibrations, historique synchronisé en ligne."),
-)
+/** Nouveautés de l'appli, la plus récente en premier (Philippe, 8 décembre 2026, capture de « Nouveautés » restée au 14 novembre ;
+ *  « Notes Play + historique ») : assets/nouveautes-fr.txt et nouveautes-en.txt, un bloc par version (« 1.2.29 · 8 décembre 2026 »
+ *  puis les lignes « • … »), complétés à chaque « Publication » avec les notes de version Google Play. */
+fun news(ctx: android.content.Context): List<Pair<String, List<String>>> = runCatching {
+    ctx.assets.open(if (L.en) "nouveautes-en.txt" else "nouveautes-fr.txt").bufferedReader().readText()
+}.getOrDefault("").split(Regex("\\n\\s*\\n")).map { it.trim().lines() }.filter { it.size > 1 }
+    .map { it.first() to it.drop(1).map { l -> l.removePrefix("•").trim() } }
 
 @Composable
 fun NewsPanel() {
     var all by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val NEWS = remember(L.en) { news(ctx) }
     Panel {
-        Text("Nouveautés", color = C.ink, fontWeight = FontWeight.Bold)
+        Text(t("Nouveautés", "What's new"), color = C.ink, fontWeight = FontWeight.Bold)
         (if (all) NEWS else NEWS.take(1)).forEach { (d, items) ->
             Text(d, color = C.brand, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
             items.forEach { Text("• $it", color = C.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp, start = 4.dp)) }
         }
-        if (NEWS.size > 1) TextButton(onClick = { all = !all }, contentPadding = PaddingValues(0.dp)) { Text(if (all) "Moins" else "Versions précédentes") }
+        if (NEWS.size > 1) TextButton(onClick = { all = !all }, contentPadding = PaddingValues(0.dp)) { Text(if (all) t("Moins", "Less") else t("Versions précédentes", "Previous versions")) }
         Text(t("Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ", "Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ") + if (Prog.version > 0) t("n° ${Prog.version} (en ligne)", "no. ${Prog.version} (online)") else t("d'origine", "original"), color = C.muted, fontSize = 12.sp)
     }
 }

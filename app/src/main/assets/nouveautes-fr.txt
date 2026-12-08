@@ -1,0 +1,159 @@
+1.2.29 · 8 décembre 2026
+• Isolation des bras et épaules : de 12 à 15 répétitions, puis la charge
+
+1.2.28 · 6 décembre 2026
+• Crunchs : animations corrigées (haltère sur la poitrine, bras croisés au poids du corps)
+
+1.2.27 · 5 décembre 2026
+• Historique : muscles travaillés, objectif, niveau et semaine
+• « Séance en plus » quand la semaine est complète
+• Poids des kettlebells et haltères à toucher
+
+1.2.26 · 4 décembre 2026
+• Séance : « Séance 6/6 · objectif · niveau », plus de lettres
+
+1.2.24 · 4 décembre 2026
+• Séance interrompue : « Terminer la séance » plus tard dans la journée
+• Prise de muscle : série en plus, charges qui montent plus vite, pauses jusqu'à 90 s
+• Matériel et poids réunis ; objectif et niveau à choix unique
+
+1.2.23 · 4 décembre 2026
+• Séance choisie et adaptée par l'appli : plus de « Changer » (semaine dans Réglages)
+• Carte de séance allégée
+
+1.2.22 · 4 décembre 2026
+• Titre de séance calculé d'après les exercices proposés
+• Semaine expliquée : « Semaine 1/4 · charges modérées »…
+
+1.2.21 · 4 décembre 2026
+• Progrès : nouvel onglet Charges, tes exercices du plus au moins progressé
+
+1.2.19 · 4 décembre 2026
+• Séance adaptée : la raison s'affiche sous le titre
+• Charges de départ plus légères pour un nouvel exercice
+• Coach : message d'accueil seulement au premier échange
+
+1.2.18 · 3 décembre 2026
+• Bilan de la semaine écrit par le coach chaque lundi, avec une notification
+
+1.2.17 · 3 décembre 2026
+• Prochaine séance : muscles travaillés et type de semaine
+
+1.2.16 · 2 décembre 2026
+• Corps : « Dernier travail » compté par jour
+
+1.2.15 · 2 décembre 2026
+• Pause adaptée à chaque exercice (60, 45 ou 30 s), réglable : Courte, Normale, Longue
+• Extension triceps couché : animation corrigée
+• Coach : debrief de la bonne séance ; la charge validée avec lui passe en priorité
+
+1.2.14 · 1 décembre 2026
+• Un muscle est prêt dès 80 % (Corps et Séance)
+
+1.2.13 · 1 décembre 2026
+• Coach : debrief de la bonne séance ; la charge que tu valides avec lui passe en priorité
+
+1.2.12 · 30 novembre 2026
+• Coach : fixe la charge demandée et annonce celle prévue par l'appli
+
+1.2.11 · 30 novembre 2026
+• Séance du lundi comptée dans la bonne semaine
+• Semaine de décharge si fatigue
+
+1.2.10 · 28 novembre 2026
+• Coach : il fixe la charge que tu lui demandes pour ta prochaine séance
+• Bilan toutes les 4 semaines : un exercice change seulement si besoin
+
+1.2.9 · 26 novembre 2026
+• Programme sans fin : des blocs de 4 semaines au lieu du cycle de 8
+• Bilan de période toutes les 4 semaines : un exercice change seulement si besoin (raté, sauté, plateau, muscle en retard ou fatigué)
+• Semaine de décharge déclenchée par la fatigue
+• Quitter une séance demande confirmation
+• Corps : un muscle est prêt dès 80 %
+• Pas : saisie à la main, Health Connect retiré
+
+1.2.8 · 26 novembre 2026
+• Corps : un muscle est prêt dès 80 % de récupération
+• Pas : saisie à la main uniquement, Health Connect retiré
+• Coach : réglages plus simples à lire
+
+1.2.6 · 25 novembre 2026
+• Quitter une séance demande confirmation (« Enregistrer ce qui est fait » possible)
+• Durée de chaque séance dans l'historique
+• Séance adaptée à ta récupération : au plus 2 exercices par muscle
+• Pont fessier : tête posée au sol
+• Progrès → Activité : bilan du jour sélectionné
+• Connexion plus sûre, rapports de plantage sans données personnelles
+
+1.2.5 · 22 novembre 2026
+• Progrès → Activité : le bilan affiché correspond au jour sélectionné
+
+1.2.4 · 22 novembre 2026
+• Connexion plus sûre : liens de confirmation et de nouveau mot de passe protégés, connexion Google renforcée
+• Rapports de plantage sans données personnelles
+• Séance adaptée à ta récupération ; une séance déjà faite reste telle quelle
+
+1.2.3 · 22 novembre 2026
+• Une séance déjà faite reste telle quelle
+
+1.2.2 · 21 novembre 2026
+• Séance adaptée à ta récupération : chaque exercice sur un muscle encore fatigué est remplacé par un exercice sur un muscle prêt
+• Une séance qui tombe mal est reportée, avec « Faire quand même »
+• « Affiner avec le coach » : l'IA peut ajuster la séance par-dessus
+• Le personnage arrive en bas au moment de « Tiens »
+
+1.2.1 · 21 novembre 2026
+• Le coach sait quelles séances de la semaine sont faites, et sa suggestion du jour se met à jour après chaque séance
+• Réglages → Coach : « Ce que le coach reçoit », expliqué en clair
+• L'historique du coach revient dès la connexion
+• Une nouvelle installation n'écrase plus tes réglages (durée des séances, matériel)
+• Onglet Coach condensé, sections repliables ; voix de séance mieux synchronisée
+
+1.2.0 · 18 novembre 2026
+• Onglet Coach : discussion, journal avec Annuler, objectifs, bilans, sections repliables
+• Accueil : connexion avec Google ou e-mail, ou sans compte (sans coach)
+• Style épuré, Health Connect facultatif, positions et voix de séance revues
+
+1.1.0 · 17 novembre 2026
+• Nouveau style épuré, bleu vif, thèmes clair et sombre
+• Coach avec l'IA Claude : il adapte ta séance (forme, temps, gêne, vacances sans matériel), explique chaque changement et se souvient de 30 jours
+• Onglet Coach : discussion, journal des changements avec Annuler, objectifs, bilans
+• Équilibre des muscles avec rattrapage la semaine suivante
+• Health Connect facultatif ; positions des exercices revues
+
+14 novembre 2026
+• Montée des charges réglable par groupe (jambes, bas du dos, haut du corps) dans Réglages → Mon programme ; le bas du dos passe à 3 séances réussies avant une hausse.
+
+8 novembre 2026
+• L'appli parle anglais : elle suit la langue du téléphone, ou ton choix dans Infos → Langue.
+• Voix de séance, notification et rappel en anglais quand l'appli est en anglais.
+
+7 novembre 2026, 23 h 45
+• Premier lancement guidé : ton matériel, tes charges disponibles, les zones à ménager, ton objectif, ton niveau et les zones à travailler (Infos → Matériel et profil).
+• 77 exercices : haltères, kettlebell, barre, élastiques, traction, dips, banc, roue, chaise, mur, serviette, medicine ball, ballon, Bosu, poids du corps ; les séances se composent avec ton matériel.
+• Échauffement à la corde ou au bâton, retour au calme au rouleau ou à la balle selon ton matériel.
+• Ton avis compte : envoie une idée ou signale un problème depuis l'onglet Infos.
+• Personnage 3D : les exercices penchés en avant (rowing, soulevé de terre, pompes…) ne sont plus dessinés cambrés en arrière.
+
+7 novembre 2026, 21 h 40
+• Pendant la séance, les exercices sont regroupés par poids d'haltères pour changer les disques le moins possible.
+• Le programme (exercices, séries, consignes) se met à jour tout seul depuis ta base en ligne, sans réinstaller l'appli.
+• Avertissement santé au premier lancement, politique de confidentialité et suppression du compte depuis l'appli.
+
+7 novembre 2026, soir
+• Personnage 3D réaliste pendant la séance, avec les muscles travaillés en rouge ; fais-le tourner du doigt.
+• Onglet Corps : récupération de chaque muscle, de face et de dos, et le détail par muscle.
+• Onglet Activité : saisie des pas, des marches lestées, randos et trails, graphique sur 14 jours et dépense estimée.
+• Notification de séance avec le minuteur et les boutons Précédent, Pause, Suivant, aussi sur l'écran verrouillé ; la séance continue écran éteint.
+• Rappel de séance les jours et à l'heure de ton choix.
+• Suivi : bilan de la semaine, courbes de poids et de charges, volume par semaine.
+• Thème clair, sombre ou comme le téléphone.
+• Semaines S1 à S8 sur une seule ligne, avec les points de séances.
+
+7 novembre 2026, 18 h 55
+• Création de compte : mot de passe visible et à confirmer.
+• Le lien de confirmation par e-mail ouvre l'appli.
+• Synchronisation automatique.
+
+7 novembre 2026
+• Première version de l'appli : séance guidée avec voix, bips et vibrations, historique synchronisé en ligne.
