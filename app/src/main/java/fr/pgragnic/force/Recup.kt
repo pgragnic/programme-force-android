@@ -149,6 +149,13 @@ object Recup {
     // 13 h 51 : « Oui » à la carte « Repos aujourd'hui », avec l'heure de la prochaine séance et le lien « M'entraîner quand même ») ---
     /** aucun exercice aux muscles prêts : il ne restait qu'un exercice fatigué, gardé avec une série de moins */
     fun repos(ch: List<Change>) = ch.any { it.kind == "less" }
+    /** jour de repos pour la séance prévue et pour celle que l'appli proposerait à sa place : même règle que la carte « Repos aujourd'hui » */
+    fun jourDeRepos(st: Settings, log: List<Entry>, days: List<DayRec>): Boolean {
+        if (quandMeme || off) return false
+        return listOf(st.s, Prog.nextSess(st, log, days)).distinct().all { s ->
+            s in Prog.sess(st.c) && !Prog.doneIn(st.c, st.w, s) &&
+                repos(plan(st.c, without { Prog.orderEx(st.c, s, st.w, st) }.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, s) })) }
+    }
     /** « M'entraîner quand même » choisi aujourd'hui */
     val quandMeme get() = app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.getString("repos_non", null) == today()
     fun setQuandMeme() { app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("repos_non", today())?.apply(); Store.ver.value++ }

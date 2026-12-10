@@ -255,7 +255,11 @@ class BilansTest {
         val p = Recup.plan(1, ex, Recovery.at(t, Store.log.value, emptyList()))
         assertFalse(Recup.repos(p)); assertTrue(ex.size - p.count { it.kind == "drop" } >= Recup.MIN_EX)
         assertTrue(java.time.Instant.ofEpochMilli(t).atZone(z).toLocalDate() > java.time.Instant.ofEpochMilli(now).atZone(z).toLocalDate())   // séance déjà faite : pas avant demain
+        // rappel de séance : rien un jour de repos, envoyé quand les muscles sont prêts
+        val sr = st.copy(c = 1, w = Prog.LEGACY, s = "B")
+        assertTrue(Recup.jourDeRepos(sr, Store.log.value, emptyList()))
         Store.log.value = emptyList()
+        assertFalse(Recup.jourDeRepos(sr, emptyList(), emptyList()))
         assertFalse(Recup.repos(Recup.plan(1, ex)))
         fun a(j: Int, h: Int) = java.time.LocalDate.of(2026, 12, j).atTime(h, 0).atZone(z).toInstant().toEpochMilli()
         assertEquals("aujourd'hui vers 18 h", Recup.quand(a(10, 18), a(10, 14)))

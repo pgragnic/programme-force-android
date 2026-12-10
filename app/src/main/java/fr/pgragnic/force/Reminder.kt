@@ -46,10 +46,12 @@ object Reminder {
     fun fire(ctx: Context) {
         schedule(ctx)
         if (!get(ctx).on) return
-        runCatching { Prog.load(ctx); Store.init(ctx) }
+        runCatching { Prog.load(ctx); Store.init(ctx); Recup.load(ctx) }
         val t0 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         if (Store.log.value.any { it.d >= t0 }) return // déjà faite aujourd'hui
         val st = Store.st.value
+        // jour de repos (aucun exercice aux muscles prêts) : pas de rappel (Philippe, 10 décembre 2026 21 h 36 : « B », ne rien envoyer)
+        if (runCatching { Recup.jourDeRepos(st, Store.log.value, Store.days.value) }.getOrDefault(false)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         SessionService.channels(ctx)
         val open = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
