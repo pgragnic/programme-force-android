@@ -114,7 +114,12 @@ fun CorpsScreen() {
                 }
             }
         }
-        if (all) { tired.forEach { row(it) }; ready.forEach { row(it) } }
+        if (all) {
+            tired.forEach { row(it) }
+            // liste dépliée : les muscles prêts ont leur propre titre, plus sous « À ménager » (Philippe, 10 décembre 2026 9 h 47 : « 2. Ok »)
+            if (tired.isNotEmpty() && ready.isNotEmpty()) Cap(t("Prêts à travailler", "Ready to train"), Modifier.padding(top = 6.dp))
+            ready.forEach { row(it) }
+        }
     }
 }
 

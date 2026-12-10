@@ -45,6 +45,13 @@ import java.util.*
 // Écran Séance et vignettes des exercices (séparé de Screens.kt le 3 décembre 2026, Philippe : « 4. Ok pour découpage »)
 // ---------------- Séance ----------------
 // Écran centré sur la prochaine séance (maquette « ② Séance » validée par Philippe : « Ok pour ces écrans ! »)
+/** Badge (« Récup », « Coach ») et raison du remplacement : badge aligné sur la première ligne, seconde ligne alignée sous la première. */
+@Composable
+private fun Remplace(badge: String, col: Color, txt: String) = Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Top) {
+    Text(badge, color = C.onBrand, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(col).padding(horizontal = 6.dp, vertical = 1.dp))
+    Text(txt, color = col, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeanceScreen(onStart: () -> Unit) {
@@ -247,10 +254,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                         Text(line, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
                         // exercice mis à la place d'un autre à cause de la récupération des muscles (Recup)
                         recupCh.firstOrNull { it.kind == "swap" && it.to == id }?.let { ch ->
-                            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(t("Récup", "Recovery"), color = C.onBrand, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF16A34A)).padding(horizontal = 6.dp, vertical = 1.dp))
-                                Text(t(" remplace ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}", " replaces ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}"), color = Color(0xFF16A34A), fontSize = 12.sp, maxLines = 2)
-                            }
+                            Remplace(t("Récup", "Recovery"), Color(0xFF16A34A), t("remplace ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}", "replaces ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}"))
                         }
                         // décision du coach : comparée sur les séances sans ajustement de récupération
                         val ri = rawOrder.indexOf(id)
@@ -259,10 +263,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                             val gz = CoachState.genes.keys.firstOrNull { it in (Prog.EX[was]?.stress ?: emptyList()) }
                             val why = Adapt.whyOf(id) ?: gz?.let { PlanText.zoneOff(it) }
                                 ?: if (CoachState.noGear != null) t("sans matériel", "no equipment") else t("séance adaptée", "adapted workout")
-                            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(t("Coach", "Coach"), color = C.onBrand, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(C.brand).padding(horizontal = 6.dp, vertical = 1.dp))
-                                Text(t(" remplace ${tr(Prog.EX[was]?.n ?: was)} · $why", " replaces ${tr(Prog.EX[was]?.n ?: was)} · $why"), color = C.brand, fontSize = 12.sp, maxLines = 2)
-                            }
+                            Remplace(t("Coach", "Coach"), C.brand, t("remplace ${tr(Prog.EX[was]?.n ?: was)} · $why", "replaces ${tr(Prog.EX[was]?.n ?: was)} · $why"))
                         }
                     }
                 }
