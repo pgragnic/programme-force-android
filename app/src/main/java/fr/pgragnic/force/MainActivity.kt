@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // passage de semaine aussi au retour dans l'appli (restée ouverte depuis la semaine précédente), avant toute nouvelle séance
-    override fun onResume() { super.onResume(); Store.autoSync(); runCatching { Store.rollWeek() } }
+    override fun onResume() { super.onResume(); Store.autoSync(); runCatching { Store.rollWeek() }; Recup.refresh() }
 
 
     private fun keepOn(on: Boolean) {

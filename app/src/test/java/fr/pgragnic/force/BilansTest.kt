@@ -229,6 +229,20 @@ class BilansTest {
         assertEquals("Séance 3/6 · Prise de muscle · Intermédiaire", Prog.titreSeance(Prog.numProchaine(1, 8, "C", log.take(2))))
     }
 
+    @Test fun recuperationStableEntreDeuxActualisations() {
+        val now = System.currentTimeMillis()
+        val e = Entry(d = now - 3_600_000, w = 0, s = "A", ex = listOf(ExRec("plank", "plank", 0.0, 15, done = 15, sets = List(4) { SetRec(15, 0) })))
+        Store.log.value = listOf(e); Recup.refresh()
+        val a = Recup.etat(now)
+        assertSame(a, Recup.etat(now + 14 * 60_000L))          // la séance démarrée est celle affichée
+        val b = Recup.etat(now + 16 * 60_000L); assertNotSame(a, b)   // au-delà de 15 min : refait
+        val v = Store.ver.value; Recup.refresh()
+        assertTrue(Store.ver.value > v); assertNotSame(b, Recup.etat(now + 16 * 60_000L))
+        Store.log.value = emptyList()
+        assertEquals(100, Recup.etat(now + 16 * 60_000L).R["Abdos"])   // séance supprimée : refait aussitôt
+        Recup.refresh()
+    }
+
     @Test fun remplacantRecupNeSurchargePasLaSeance() {
         // abdos fatigués par la séance d'aujourd'hui : le gainage de la séance est remplacé par du gainage sur d'autres muscles,
         // ou par un exercice dont les muscles ne sont pas déjà travaillés (pas de pompes en plus, pas de triceps), sinon retiré

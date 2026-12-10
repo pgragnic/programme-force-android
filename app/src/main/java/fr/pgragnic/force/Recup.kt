@@ -52,14 +52,21 @@ object Recup {
     val off get() = app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.getString("recup_off", null) == today()
     fun setOff(v: Boolean) { app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("recup_off", if (v) today() else null)?.apply(); Store.ver.value++ }
 
-    // récupération mise en cache (le calcul relit tout le journal)
-    private var key = ""; private var state: Recovery.State? = null
-    private fun mu(): Recovery.State {
+    // Récupération mise en cache (le calcul relit tout le journal), refaite quand une séance ou une journée change, après 15 min,
+    // ou par refresh(). L'écran Séance la refait au retour dans l'appli et toutes les 10 minutes (Philippe, 10 décembre 2026 9 h 03 :
+    // « Est-ce cette séance est recalculee automatiquement quand un nouveau muscle passe au-dessus de 80%? » ; 9 h 31 : « Oui ») :
+    // entre deux, elle ne change pas, donc la séance démarrée est bien celle qui est affichée.
+    private const val MAX_AGE = 15 * 60_000L
+    private var kLog: List<Entry>? = null; private var kDays: List<DayRec>? = null; private var kAt = 0L; private var state: Recovery.State? = null
+    /** état des muscles partagé par la séance, ses ajustements et la tuile « Muscles prêts » */
+    @Synchronized fun etat(now: Long = System.currentTimeMillis()): Recovery.State {
         val log = Store.log.value; val days = Store.days.value
-        val k = "${log.size}/${log.maxOfOrNull { it.d }}/${days.hashCode()}/${System.currentTimeMillis() / 900_000}"
-        if (k != key || state == null) { state = Recovery.muscles(log, days); key = k }
-        return state!!
+        state?.let { if (log === kLog && days === kDays && now - kAt in 0 until MAX_AGE) return it }
+        return Recovery.muscles(log, days).also { state = it; kLog = log; kDays = days; kAt = now }
     }
+    private fun mu() = etat()
+    /** refait le calcul maintenant et met à jour l'écran Séance */
+    fun refresh() { synchronized(this) { state = null }; Store.ver.value++ }
 
     private fun prim(id: String) = (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys
     /** muscle principal le moins récupéré et son pourcentage (surchargé compté 0) */

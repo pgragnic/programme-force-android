@@ -57,6 +57,9 @@ fun SeanceScreen(onStart: () -> Unit) {
     if (st.s !in S) { LaunchedEffect(st.s, gear.perWeek) { Store.setSettings { it.s = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value) } }; return }
     var sel by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(log) { Store.rollWeek() }
+    // muscles devenus prêts pendant que l'écran reste ouvert : séance refaite à l'ouverture de l'onglet puis toutes les 10 minutes, comme l'écran Corps
+    // (au retour dans l'appli : MainActivity.onResume)
+    LaunchedEffect(Unit) { while (true) { Recup.refresh(); kotlinx.coroutines.delay(10 * 60_000L) } }
     val av = Adapt.v
     val rv = Store.ver.collectAsState().value
     val order = remember(st.c, st.w, st.s, log, gear, av, rv) { Prog.orderEx(st.c, st.s, st.w, st) }
@@ -72,7 +75,7 @@ fun SeanceScreen(onStart: () -> Unit) {
     // muscles pas encore récupérés sollicités par la séance (Philippe : « Et si je souhaite faire une séance par jour ? », choix « 3 » :
     // alerte avant de démarrer, avec une autre séance proposée)
     val days by Store.days.collectAsState()
-    val MU = remember(log, days) { Recovery.muscles(log, days) }
+    val MU = remember(log, days, rv) { Recup.etat() }
     fun tired(ids: List<String>) = Prog.tired(ids, MU.R)
     val (share, sore) = remember(order, MU) { tired(order) }
     // muscles surchargés (au-delà de 0 %) travaillés en principal par cette séance : alerte franche
