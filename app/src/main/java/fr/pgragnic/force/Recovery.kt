@@ -14,8 +14,8 @@ data class DayRec(val date: String, val steps: Int? = null, val act: String? = n
 
 /** Récupération musculaire : même calcul que la page web. */
 object Recovery {
-    val MUS = listOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", "Abdos", "Lombaires", "Fessiers", "Quadriceps", "Ischios", "Mollets")
-    private val RT = mapOf("Pectoraux" to 60.0, "Dos" to 72.0, "Épaules" to 48.0, "Biceps" to 48.0, "Triceps" to 48.0, "Abdos" to 36.0,
+    val MUS = listOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", "Avant-bras", "Abdos", "Lombaires", "Fessiers", "Quadriceps", "Ischios", "Mollets")
+    private val RT = mapOf("Pectoraux" to 60.0, "Dos" to 72.0, "Épaules" to 48.0, "Biceps" to 48.0, "Triceps" to 48.0, "Avant-bras" to 36.0, "Abdos" to 36.0,
         "Lombaires" to 72.0, "Fessiers" to 72.0, "Quadriceps" to 72.0, "Ischios" to 72.0, "Mollets" to 36.0)
     private val FEF = mapOf("Facile" to .75, "Juste bien" to 1.0, "Difficile" to 1.3)
     private val DMAP = mapOf("Quadriceps" to 1.0, "Fessiers" to .8, "Mollets" to .9, "Ischios" to .4)

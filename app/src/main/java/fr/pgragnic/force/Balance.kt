@@ -43,9 +43,10 @@ object Balance {
                 t("Les abdos sont peu travaillés : gainage ou crunchs.", "Abs get little work: planks or crunches."),
                 t("Les lombaires sont peu travaillées : superman ou soulevé de terre.", "Lower back gets little work: supermans or deadlifts.")),
         )
-        val tot = S.values.sum()
+        // avant-bras : muscle suivi à part (Finition), jamais « peu travaillé » ni rattrapé d'office
+        val tot = S.filterKeys { it != Finition.MUSCLE }.values.sum()
         // muscle quasi oublié : moins de 3 % du volume alors qu'on s'entraîne
-        val low = if (tot < 20) emptyList() else Recovery.MUS.filter { S[it]!! / tot < .03 }
+        val low = if (tot < 20) emptyList() else Recovery.MUS.filter { it != Finition.MUSCLE && S[it]!! / tot < .03 }
         return Res(S.mapValues { it.value / wk }, pairs, wk, low)
     }
 
@@ -68,7 +69,7 @@ object Balance {
     val GRANDS = listOf("Pectoraux", "Dos", "Épaules", "Quadriceps", "Fessiers", "Ischios")
     const val VOLUME_MUSCLE = 10.0
     /** exercices ajoutés pour un muscle peu travaillé (2 séries en fin de séance) */
-    val extraIds = HashSet<String>()
+    val extraIds = HashSet<String>(Finition.IDS)
     /** vrai pendant que Prog.phases retire l'ajout faute de temps */
     var noExtra = false
     /** Muscle peu travaillé (Philippe, 14 novembre 19 h 38 : « Ok pour les mollets ») : si aucun exercice de la séance ne le travaille

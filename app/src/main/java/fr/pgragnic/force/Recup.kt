@@ -31,7 +31,7 @@ object Recup {
         return w.entries.sortedWith(compareBy<Map.Entry<String, Double>> { it.key == "Abdos" }.thenByDescending { it.value }).map { mus(it.key) }
     }
     fun moitieRemplacee(origine: List<String>, adaptee: List<String>) = origine.isNotEmpty() && origine.count { it !in adaptee } * 2 >= origine.size
-    private val HAUT = setOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps")
+    private val HAUT = setOf("Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", Finition.MUSCLE)
     private val BAS = setOf("Fessiers", "Quadriceps", "Ischios", "Mollets")
     /** « Haut · épaules & pectoraux » d'après les muscles principaux des exercices, comme les titres du programme. */
     fun titre(ex: List<String>): String {
@@ -78,7 +78,7 @@ object Recup {
 
     /** Famille d'un exercice d'après son muscle le plus travaillé : gainage (abdos, lombaires), poussée, tirage ou jambes. */
     fun famille(id: String): String = when (Prog.MAP[id]?.maxByOrNull { it.value }?.key) {
-        "Abdos", "Lombaires" -> "gainage"; "Pectoraux", "Épaules", "Triceps" -> "poussee"; "Dos", "Biceps" -> "tirage"; null -> ""; else -> "jambes" }
+        "Abdos", "Lombaires" -> "gainage"; "Pectoraux", "Épaules", "Triceps" -> "poussee"; "Dos", "Biceps", Finition.MUSCLE -> "tirage"; null -> ""; else -> "jambes" }
     /** Sollicitation de chaque muscle par des exercices : 1 par exercice où il est principal, 0,5 où il est secondaire. */
     fun sollicitation(ex: List<String>): Map<String, Double> {
         val w = HashMap<String, Double>(); ex.forEach { e -> Prog.MAP[e]?.forEach { (m, v) -> w[m] = (w[m] ?: 0.0) + if (v >= .7) 1.0 else .5 } }
@@ -97,7 +97,7 @@ object Recup {
         // fatigué : « l'appli la complète avec des exercices pour les muscles prêts » plutôt qu'une séance raccourcie)
         val pool by lazy {
             val cyc = Prog.sess(c).keys.flatMap { Prog.sessEx(c, it) }.distinct()
-            (cyc + Prog.EX.keys.filter { it !in cyc }).filter { Prog.ok(it) && Prog.EX[it]?.m != "time" }
+            (cyc + Prog.EX.keys.filter { it !in cyc }).filter { Prog.ok(it) && Prog.EX[it]?.m != "time" && it !in Finition.IDS }
                 .mapNotNull { id -> worst(id, m)?.let { id to it.second } }.filter { it.second > READY }
                 .sortedWith(compareBy({ if (it.first in cyc) 0 else 1 }, { -it.second })).map { it.first }
         }
@@ -183,7 +183,7 @@ object Recup {
     /** exercices prêts, pour le contexte du coach (les plus récupérés d'abord) */
     fun readyList(c: Int, n: Int): List<String> {
         val m = mu(); val cyc = Prog.sess(c).keys.flatMap { Prog.sessEx(c, it) }.distinct()
-        return (cyc + Prog.EX.keys.filter { it !in cyc }).filter { Prog.ok(it) && Prog.EX[it]?.m != "time" }
+        return (cyc + Prog.EX.keys.filter { it !in cyc }).filter { Prog.ok(it) && Prog.EX[it]?.m != "time" && it !in Finition.IDS }
             .mapNotNull { id -> worst(id, m)?.let { id to it.second } }.filter { it.second > READY }.sortedByDescending { it.second }.map { it.first }.take(n)
     }
     /** ordre de la séance après remplacements et retraits */

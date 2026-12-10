@@ -295,7 +295,7 @@ class Body(ctx: Context) {
     /** Couleurs par sommet : muscles travaillés (hl) ou couleurs de récupération (colors). */
     fun colorize(base: Int, acc: Int, hl: String?, colors: Map<String, Int>?): Boolean {
         val key = "$base/$acc/$hl/${colors?.hashCode()}"
-        val ext = mapOf("Avant-bras" to listOf("Biceps" to .55, "Triceps" to .35), "Jambe" to listOf("Mollets" to .45))
+        val ext = mapOf("Jambe" to listOf("Mollets" to .45))
         val mp = hl?.let { Prog.MAP[it] } ?: emptyMap()
         fun rgb(c: Int) = floatArrayOf(((c shr 16) and 255) / 255f, ((c shr 8) and 255) / 255f, (c and 255) / 255f)
         val bc = rgb(base); val ac = rgb(acc)

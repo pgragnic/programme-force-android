@@ -168,6 +168,7 @@ fun ProgrammePage() {
     }
     SemainePanel(st, g)
     DureePanel()
+    AvantBrasPanel()
     Panel {
         Text(t("Pause entre séries", "Rest between sets"), color = C.ink, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -489,6 +490,24 @@ fun DureePanel() {
                 Text(m?.let { "$it min" } ?: t("Sans limite", "No limit"), color = if (on) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(if (m == null) 1.6f else 1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).clickable { GearStore.save(ctx, g.copy(maxMin = m)) }.padding(vertical = 9.dp))
             }
+        }
+    }
+}
+
+/** Finition avant-bras (Finition.kt). */
+@Composable
+fun AvantBrasPanel() {
+    val g by GearStore.g.collectAsState(); val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ok = remember(g) { Finition.possible() }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(t("Finition avant-bras", "Forearm finisher"), color = if (ok) C.ink else C.muted, fontWeight = FontWeight.Bold)
+                Text(if (ok) t("Curl inversé et curl de poignets en fin de séance, 2 séries chacun (environ 7 min), quand tes avant-bras sont prêts, ${Finition.MAX_SEMAINE} fois par semaine au plus.",
+                        "Reverse curls and wrist curls at the end of your workout, 2 sets each (about 7 min), when your forearms are ready, up to ${Finition.MAX_SEMAINE} times a week.")
+                    else t("Il faut des haltères, et aucune gêne au coude.", "You need dumbbells and no elbow discomfort."), color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            Switch(checked = g.avantBras && ok, enabled = ok, onCheckedChange = { GearStore.save(ctx, g.copy(avantBras = it)) })
         }
     }
 }

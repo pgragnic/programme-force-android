@@ -243,6 +243,34 @@ class BilansTest {
         Recup.refresh()
     }
 
+    @Test fun avantBrasDouziemeMuscleEtFinition() {
+        assertEquals(12, Recovery.MUS.size); assertTrue(Finition.IDS.all { it in Prog.EX && Prog.raw["POSES3"]!!.jsonObject.containsKey(it) })
+        Store.log.value = emptyList(); GearStore.g.value = base; Recup.refresh()
+        val w = Prog.LEGACY; val sr = Settings(c = 1, w = w, s = "B"); fun ordre() = Prog.orderEx(1, "B", w, sr)
+        val sans = ordre(); assertTrue(sans.none { it in Finition.IDS })
+        // activée : à la fin de la séance, 2 séries chacun, séance non considérée comme adaptée
+        GearStore.g.value = base.copy(avantBras = true)
+        assertEquals(sans + Finition.IDS, ordre())
+        val P = Prog.phases(1, w, "B", 45, sr, emptyList())
+        Finition.IDS.forEach { id -> assertEquals(2, P.count { it.k == "work" && it.ex == id }) }
+        assertEquals(Prog.sess(1)["B"]!!.warm.map { (Prog.WU[it]!![1] as JsonPrimitive).content }, P.filter { it.k == "warm" }.map { it.n })
+        // durée plafonnée : la finition reste, les autres exercices perdent des séries
+        GearStore.g.value = base.copy(avantBras = true, maxMin = 30)
+        assertTrue(Prog.phases(1, w, "B", 45, sr, emptyList()).mapNotNull { it.ex }.containsAll(Finition.IDS))
+        GearStore.g.value = base.copy(avantBras = true)
+        // avant-bras fatigués : pas de finition ; coude à ménager : non plus
+        fun e(h: Long, vararg id: String) = Entry(d = System.currentTimeMillis() - h * 3_600_000, w = 0, s = "A", ex = id.map { ExRec(it, it, 4.0, 12, done = 12, sets = List(4) { SetRec(12, 0) }) })
+        Store.log.value = listOf(e(1, "revcurl", "wristcurl")); assertTrue(ordre().none { it in Finition.IDS })
+        Store.log.value = emptyList(); GearStore.g.value = base.copy(avantBras = true, limits = setOf("coude")); assertTrue(ordre().none { it in Finition.IDS })
+        // travail indirect compté, jamais « peu travaillé », jamais remplaçant « Récup »
+        GearStore.g.value = base; Store.log.value = listOf(e(1, "hammer", "row1")); assertTrue(Recup.etat().R["Avant-bras"]!! in 50..79)
+        val j = List(8) { e(it * 48L + 1, "squat", "floor", "press", "crunch") }; assertFalse("Avant-bras" in Balance.compute(j).low)
+        assertTrue(Prog.EX.keys.none { id -> id !in Finition.IDS && (Prog.MAP[id]?.get("Avant-bras") ?: 0.0) >= .7 })
+        Store.log.value = listOf(e(1, "floor", "press", "ohtri", "row2", "superman", "squat", "calf", "crunch", "rdl"))
+        assertTrue(Recup.plan(1, listOf("squat", "lunge", "rdl", "bridge", "calf", "plank")).none { it.to in Finition.IDS })
+        Store.log.value = emptyList(); Recup.refresh()
+    }
+
     @Test fun reposQuandAucunExerciceNEstPret() {
         // seuls quadriceps et ischios prêts : tous leurs exercices travaillent aussi les fessiers (Philippe, 10 décembre 2026 13 h 49)
         val z = java.time.ZoneId.systemDefault(); val now = System.currentTimeMillis()

@@ -118,7 +118,7 @@ object Reeval {
         fun heavy(k: Int): Boolean = (0 until 7).any { d ->
             val t = now - ((k * 7 + d) * DAY) - 4 * 3_600_000L
             val F = Recovery.fatigueAt(t, log.filter { it.d <= t }, days)
-            Recovery.MUS.count { (F[it] ?: 0.0) - 10.0 >= .5 } >= 3
+            Recovery.MUS.count { it != Finition.MUSCLE && (F[it] ?: 0.0) - 10.0 >= .5 } >= 3
         }
         return heavy(1) && heavy(2)
     }

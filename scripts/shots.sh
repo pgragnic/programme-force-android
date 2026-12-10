@@ -175,6 +175,9 @@ case " $POSES " in *" recupbadge "*)
   adb shell wm size 640x1280; adb shell wm density 260; sleep 3; W=640; H=1280
   shot rb-seance --es lang fr --es theme light --ez seed true --ez legs true --ei tab 0
   for i in 1 2 3 4; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 1.5; cap rb-seance-$i; done
+  # avant-bras : option dans Réglages → Mon programme
+  shot rb-prog --es lang fr --es theme light --ez seed true --ei tab 3 --es sub prog
+  for i in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-prog-$i; done
   # carte « Repos aujourd'hui » (aucun exercice aux muscles prêts), puis « M'entraîner quand même »
   adb shell pm clear fr.pgragnic.force; shot rb-repos --es lang fr --es theme light --ez seed true --ez repos true --ei tab 0
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*60/100)) 400; sleep 1.5; tapt "M.{1,6}entraîner quand même"; sleep 2; cap rb-repos-2; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-repos-3
@@ -184,7 +187,7 @@ case " $POSES " in *" recupbadge "*)
   for i in 1 2 3 4; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-charges-$i; done
   adb shell pm clear fr.pgragnic.force
   shot rb-corps --es lang fr --es theme light --ez seed true --ez legs true --ei tab 1
-  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 11"; sleep 2
+  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 12"; sleep 2
   for i in 1 2 3; do cap rb-corps-$i; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*40/100)) 400; sleep 1.5; done; cap rb-corps-4
   adb shell wm size reset; adb shell wm density reset;;
 esac

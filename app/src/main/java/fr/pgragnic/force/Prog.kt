@@ -384,7 +384,7 @@ object Prog {
         return st.lastOrNull { it <= target + 1e-6 } ?: st.first()
     }
     /** Exercices d'isolation dont la charge de départ estimée est réduite (oiseau, élévations latérales, extensions triceps). */
-    val ISO_DEPART = setOf("revfly", "lateral", "skull", "ohtri")
+    val ISO_DEPART = setOf("revcurl", "wristcurl", "revfly", "lateral", "skull", "ohtri")
 
     /** Charge de départ d'un exercice qui en remplace un autre : charge de l'ancien ajustée de la difficulté relative des deux
      *  (Philippe, 26 novembre 13 h 48 : « 2. A » ; 13 h 56 : « 2. Ok »), jamais au-dessus de 1,5 fois la charge de départ habituelle. */
@@ -475,7 +475,7 @@ object Prog {
      *  « Pas de souci sur l'oiseau, charge trop lourde pour de l'isolation » ; 12 à 15 répétitions, poids ajouté seulement quand le haut
      *  de la fourchette est atteint proprement sur toutes les séries ; à mes questions : tous les objectifs, bras et épaules,
      *  tempo et décharge de la boucle gardés). */
-    val ISO_DP = setOf("revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull")
+    val ISO_DP = setOf("revcurl", "wristcurl", "revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull")
     const val ISO_MIN = 12
     const val ISO_MAX = 15
     /** Répétitions par série visées pour un exercice d'isolation (12 à 15). */
@@ -599,7 +599,7 @@ object Prog {
         val base0 = (best ?: ex).map { Adapt.swap(it) }.distinct()
         val base = if (doneIn(c, w, s)) base0 else Recup.apply(c, base0)
         // muscle peu travaillé les 2 semaines passées : petit exercice ajouté en fin de séance (Balance.extras)
-        return base + Balance.extras(base).filter { it !in base }
+        return base + (Balance.extras(base) + Finition.pour(base, w)).filter { it !in base }
     }
 
     /**
@@ -741,7 +741,7 @@ object Prog {
      *  18 h 33 : « 1. B » (réglage Courte / Normale / Longue qui décale toutes les pauses), « 2. Max 60 secondes ») :
      *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s, Longue +30 s ; 15 s au moins, 60 s au plus. */
     val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "abwheel", "kneeraise", "kbhalo")
-    val PAUSE_45 = setOf("curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
+    val PAUSE_45 = setOf("revcurl", "wristcurl", "curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
         "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
     /** Réglage « Pause entre séries » (gardé en secondes dans le compte : 30, 45, 60, et 90 pour les anciennes versions) → −1 Courte, 0 Normale, 1 Longue. */
     fun restLevel(restS: Int) = if (restS <= 30) -1 else if (restS >= 60) 1 else 0

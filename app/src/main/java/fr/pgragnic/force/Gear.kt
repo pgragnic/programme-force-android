@@ -47,6 +47,8 @@ data class Gear(
     val limits: Set<String> = emptySet(),
     /** accord pour sauvegarder les restrictions de santé avec le compte en ligne */
     val limitsOnline: Boolean = false,
+    /** finition avant-bras en fin de séance (voir Finition) */
+    val avantBras: Boolean = false,
     val done: Boolean = false,
     /** remplacements choisis à la main dans la fiche d'un exercice : exercice proposé → exercice préféré (Philippe : « ok pour le raccourci "Remplacer" ») */
     val swaps: Map<String, String> = emptyMap(),
@@ -94,7 +96,7 @@ data class Gear(
         val LEVEL_TXT = listOf("Je débute ou je reprends après une longue pause", "Je m'entraîne 2 à 3 fois par semaine", "Je m'entraîne régulièrement depuis plus d'un an")
         val OBJS = listOf("poids" to "Perte de poids", "muscle" to "Prise de muscle", "forme" to "Améliorer la forme physique", "mobilite" to "Améliorer la mobilité", "sante" to "Rester en bonne santé")
         val ZONES = listOf("bras" to "Bras", "ventre" to "Ventre", "jambes" to "Jambes", "poitrine" to "Poitrine", "dos" to "Dos")
-        val ZONE_MUS = mapOf("bras" to setOf("Biceps", "Triceps"), "ventre" to setOf("Abdos"), "jambes" to setOf("Quadriceps", "Ischios", "Fessiers", "Mollets"),
+        val ZONE_MUS = mapOf("bras" to setOf("Biceps", "Triceps", "Avant-bras"), "ventre" to setOf("Abdos"), "jambes" to setOf("Quadriceps", "Ischios", "Fessiers", "Mollets"),
             "poitrine" to setOf("Pectoraux"), "dos" to setOf("Dos", "Lombaires"))
         /** pause conseillée (s) et répétitions en plus selon l'objectif */
         fun restFor(obj: String?) = when (obj) { "poids" -> 30; "muscle" -> 60; else -> 45 }
