@@ -40,13 +40,15 @@ private val dfm = SimpleDateFormat("d MMM", fr.pgragnic.force.L.loc)
 
 /** Courbe (ou escalier) avec axe, objectif facultatif et dernier point mis en valeur. */
 @Composable
-fun LineChart(pts: List<Pt>, empty: String, target: Double? = null, step: Boolean = false, unit: String = "kg") {
+fun LineChart(pts: List<Pt>, empty: String, target: Double? = null, step: Boolean = false, unit: String = "kg", etendue: Double = 0.0) {
     if (pts.size < 2) { Text(empty, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp)); return }
     val tm = rememberTextMeasurer(); val st = TextStyle(color = C.muted, fontSize = 10.sp)
     val line = C.effort; val grid = C.line; val warm = C.warm
     Canvas(Modifier.fillMaxWidth().height(170.dp)) {
         val L = 40.dp.toPx(); val R = 10.dp.toPx(); val T = 12.dp.toPx(); val B = 22.dp.toPx()
         var ys = pts.map { it.y }; if (target != null) ys = ys + target
+        // hauteur minimale de l'échelle : un petit écart reste petit à l'écran
+        if (ys.max() - ys.min() < etendue) { val m = (ys.max() + ys.min()) / 2; ys = ys + listOf(m - etendue / 2, m + etendue / 2) }
         val tk = niceTicks(ys.min(), ys.max(), 3); val y0 = tk.first(); val y1 = tk.last()
         val x0 = pts.first().x; val x1 = max(pts.last().x, x0 + 1)
         fun X(x: Long) = L + (size.width - L - R) * ((x - x0).toFloat() / (x1 - x0))

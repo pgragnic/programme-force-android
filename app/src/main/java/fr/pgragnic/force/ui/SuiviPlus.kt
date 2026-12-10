@@ -96,7 +96,7 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
     Panel {
         Text("Progression", color = C.ink, fontWeight = FontWeight.Medium, fontSize = 16.sp)
         Text("Poids du jour (kg)", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-        LineChart(L.filter { it.bw != null }.map { Pt(it.d, it.bw!!) }, "Note ton poids à la fin d'au moins deux séances pour voir la courbe.")
+        LineChart(L.filter { it.bw != null }.map { Pt(it.d, it.bw!!) }, "Note ton poids à la fin d'au moins deux séances pour voir la courbe.", etendue = 2.0)
 
         // Progrès → Charges : la charge par exercice est dans le tableau de bord, seuls le poids et le volume restent ici
         if (chargeParExercice) {

@@ -34,6 +34,28 @@ class ChargesTest {
         assertEquals(Charges.Etat.HAUSSE, l.single().etat); assertEquals(8.0, l.single().il4, 1e-6)
     }
 
+    // ---------- Isolation : répétitions d'abord, puis la charge (Philippe, 10 décembre 2026 21 h 19) ----------
+    private fun iso(day: Long, kg: Double, done: Int, target: Int) = Entry(d = now - day * 86_400_000L, w = 8, s = "A", ex = listOf(ExRec("revfly", "Oiseau", kg, target, done = done)))
+    private fun un(vararg l: Entry) = Charges.lignes(l.toList(), now).single()
+
+    @Test fun oiseauBaisseVoulueNouveauDepart() {
+        val l = un(iso(20, 5.8, 10, 10), iso(12, 5.8, 10, 10), iso(3, 3.8, 12, 12))
+        assertEquals(Charges.Etat.DEPART, l.etat); assertEquals(3.8, l.depart, 1e-6); assertEquals(0.0, Charges.gain4(listOf(l)), 1e-6)
+    }
+    @Test fun oiseauRepetitionsEnPlusProgression() {
+        val l = un(iso(20, 5.8, 10, 10), iso(12, 3.8, 12, 12), iso(6, 3.8, 13, 13), iso(1, 3.8, 14, 14))
+        assertEquals(Charges.Etat.HAUSSE, l.etat); assertEquals(2, l.iso!!.gain); assertEquals(now - 86_400_000L, l.derniereHausse)
+        assertTrue(l.iso!!.niveau.zipWithNext().all { (a, b) -> b > a })
+        // charge montée, retour à 12 répétitions : toujours une progression
+        val m = un(iso(12, 3.8, 15, 15), iso(1, 4.8, 12, 12))
+        assertEquals(Charges.Etat.HAUSSE, m.etat); assertTrue(m.iso!!.niveau[1] > m.iso!!.niveau[0])
+    }
+    @Test fun isolationBaisseSubieResteUneBaisse() {
+        val l = un(iso(20, 4.8, 12, 12), iso(12, 4.8, 9, 12), iso(6, 4.8, 9, 12), iso(1, 3.8, 12, 12))
+        assertEquals(Charges.Etat.BAISSE, l.etat); assertEquals(4.8, l.depart, 1e-6)
+        assertEquals(Charges.Etat.PLATEAU, un(iso(6, 4.8, 12, 12), iso(1, 4.8, 12, 13)).etat)
+    }
+
     // ---------- Séance coupée en deux (Suite) ----------
     @Test fun suiteResteEtFusion() {
         assertEquals(listOf("c", "d"), Suite.reste(listOf("a", "a", "b", "c", "c", "d"), listOf("a", "b")))

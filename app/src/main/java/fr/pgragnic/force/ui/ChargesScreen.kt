@@ -68,7 +68,7 @@ private fun RowScope.Tuile(n: Int, label: String, col: Color) = Column(Modifier.
     Text(label, color = C.muted, fontSize = 12.sp)
 }
 
-private fun couleur(e: Charges.Etat) = when (e) { Charges.Etat.HAUSSE -> C.effort; Charges.Etat.PLATEAU -> C.warm; Charges.Etat.BAISSE -> C.danger }
+private fun couleur(e: Charges.Etat) = when (e) { Charges.Etat.HAUSSE -> C.effort; Charges.Etat.PLATEAU -> C.warm; Charges.Etat.BAISSE -> C.danger; Charges.Etat.DEPART -> C.muted }
 
 @Composable
 private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClick: () -> Unit) {
@@ -77,15 +77,24 @@ private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClic
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tr(Prog.EX[l.id]?.n ?: l.id), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
+                val iso = l.iso
+                if (iso != null) {
+                    // isolation : « 3,8 kg × 12 → 3,8 kg × 14 · +2 répétitions » ou, si la charge a changé, « … · +1 kg (+26 %) »
+                    val fin = "${Prog.fk(l.actuelle)} kg × ${iso.actuelles}"
+                    val kg = kotlin.math.abs(l.gain) > 1e-6
+                    Text(if (!kg && iso.gain == 0) fin else "${Prog.fk(l.depart)} kg × ${iso.depart} → $fin · " +
+                        (if (kg) (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)"
+                        else (if (iso.gain >= 0) "+" else "−") + kotlin.math.abs(iso.gain).let { n -> t("$n répétition${if (n > 1) "s" else ""}", "$n rep${if (n > 1) "s" else ""}") }),
+                        color = C.ink, fontSize = 13.sp)
+                } else Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
                     color = C.ink, fontSize = 13.sp)
                 val h = l.derniereHausse?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt) }
                 Text((if (h != null) t("Dernière hausse : $h", "Last increase: $h") else t("Pas encore de hausse", "No increase yet")) +
-                    (next?.let { t(" · prochaine fois ${Prog.fk(it)} kg", " · next time ${Prog.fk(it)} kg") } ?: ""), color = C.muted, fontSize = 12.sp)
+                    (next?.let { val r = if (l.iso != null) " × ${Prog.isoReps(l.id)}" else ""; t(" · prochaine fois ${Prog.fk(it)} kg$r", " · next time ${Prog.fk(it)} kg$r") } ?: ""), color = C.muted, fontSize = 12.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Mini(l.pts.takeLast(8).map { it.second }, couleur(l.etat))
-                Text(when (l.etat) { Charges.Etat.HAUSSE -> t("Progression", "Progressing"); Charges.Etat.PLATEAU -> t("Plateau", "Plateau"); Charges.Etat.BAISSE -> t("Baisse", "Lower") },
+                Mini((l.iso?.niveau ?: l.pts.map { it.second }).takeLast(8), couleur(l.etat))
+                Text(when (l.etat) { Charges.Etat.HAUSSE -> t("Progression", "Progressing"); Charges.Etat.PLATEAU -> t("Plateau", "Plateau"); Charges.Etat.BAISSE -> t("Baisse", "Lower"); Charges.Etat.DEPART -> t("Nouveau départ", "Fresh start") },
                     color = couleur(l.etat), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
