@@ -1,3 +1,8 @@
+1.2.32 · 10 décembre 2026
+• Séance adaptée : au moins 4 exercices, échauffement et étirements assortis
+• Dead bugs : tête et épaules au sol
+• Corps : muscles « Prêts à travailler » à part
+
 1.2.31 · 10 décembre 2026
 • Séance actualisée au fil de la récupération des muscles
 • Dead bug lesté : animation corrigée, bras tendus

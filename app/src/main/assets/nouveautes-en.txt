@@ -1,3 +1,8 @@
+1.2.32 · December 10, 2026
+• Adjusted workout: at least 4 exercises, matching warm-up and stretches
+• Dead bugs: head and shoulders on the floor
+• Body: "Ready to train" muscles listed separately
+
 1.2.31 · December 10, 2026
 • Workout refreshed as muscles recover, without switching screens
 • Weighted dead bug: fixed animation, straight arms
