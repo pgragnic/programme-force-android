@@ -18,6 +18,9 @@ object Recup {
     const val READY = 80
     /** nombre maximum d'exercices sur le même muscle principal dans une séance adaptée */
     const val MAX_PAR_MUSCLE = 2
+    /** nombre minimum d'exercices d'une séance adaptée (Philippe, 10 décembre 2026 10 h 12 : « Oui » à « veux-tu un minimum d'exercices
+     *  dans une séance adaptée, 4 par exemple, quitte à retravailler un muscle prêt déjà présent dans la séance ? ») */
+    const val MIN_EX = 4
     class Change(val id: String, val kind: String, val to: String? = null, val muscle: String, val pct: Int)
 
     /** Titre recalculé d'une séance adaptée (Philippe, 4 décembre 2026 1 h 00 : « Adapter le titre de la séance par rapport aux exercices proposés » ;
@@ -125,6 +128,20 @@ object Recup {
                 else -> out += Change(id, "less", muscle = mus, pct = pct)
             }
         }
+        // au moins MIN_EX exercices (ou autant que la séance d'origine) : un exercice retiré est remplacé par un exercice aux muscles prêts,
+        // même déjà travaillés dans la séance (MAX_PAR_MUSCLE au plus) : les moins sollicités d'abord, les mollets en dernier (Philippe,
+        // 25 novembre : « pourquoi proposer 2 fois les mollets debouts dans une même séance »). Sans muscle prêt, la séance reste plus courte.
+        fun reste() = ex.filter { id -> out.none { it.id == id } } + out.filter { it.kind == "swap" }.map { it.to!! }
+        for (i in out.indices) {
+            val ch = out[i]; if (ch.kind == "swap") continue
+            val r = reste(); if (r.size >= minOf(MIN_EX, ex.size)) break
+            val charge = sollicitation(r)
+            val to = pool.filter { c -> c !in used && prim(c).all { p -> r.count { p in prim(it) } < MAX_PAR_MUSCLE } }
+                .minWithOrNull(compareBy({ c -> prim(c).maxOf { p -> charge[p] ?: 0.0 } }, { c -> if ("Mollets" in prim(c)) 1 else 0 })) ?: break
+            used += to; out[i] = Change(ch.id, "swap", to, ch.muscle, ch.pct)
+        }
+        // exercice fatigué gardé faute de mieux (une série de moins) : retiré si la séance a finalement d'autres exercices
+        if (reste().isNotEmpty()) for (i in out.indices) if (out[i].kind == "less") out[i] = Change(out[i].id, "drop", muscle = out[i].muscle, pct = out[i].pct)
         return out
     }
 

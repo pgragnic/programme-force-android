@@ -243,16 +243,36 @@ class BilansTest {
         Recup.refresh()
     }
 
+    @Test fun seanceAdapteeAuMoinsQuatreExercices() {
+        // seuls biceps, abdos, mollets et ischios sont prêts : la séance de jambes garde 4 exercices, quitte à reprendre un muscle prêt
+        val now = System.currentTimeMillis()
+        Store.log.value = listOf(Entry(d = now - 3_600_000, w = 0, s = "A", ex = listOf("squat", "lunge", "floor", "press", "ohtri", "superman").map {
+            ExRec(it, it, 0.0, 12, done = 12, sets = List(4) { SetRec(12, 0) }) }))
+        val R = Recup.etat().R
+        listOf("Fessiers", "Quadriceps", "Pectoraux", "Dos", "Épaules", "Triceps", "Lombaires").forEach { assertTrue("$it ${R[it]}", R[it]!! <= Recup.READY) }
+        fun prim(id: String) = (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys
+        val s = Recup.apply(1, listOf("sldl", "fwdlunge", "squat", "bridge", "calf1", "dbugw"))
+        assertEquals("$s", 4, s.size)
+        assertTrue("$s", "calf1" in s && "dbugw" in s)
+        s.forEach { id -> prim(id).forEach { m -> assertTrue("$id $m ${R[m]}", R[m]!! > Recup.READY) } }
+        Recovery.MUS.forEach { m -> assertTrue("$s $m", s.count { m in prim(it) } <= Recup.MAX_PAR_MUSCLE) }
+        assertEquals("$s", 1, s.count { "Mollets" in prim(it) })
+        // séance d'origine plus courte : pas allongée
+        assertTrue(Recup.apply(1, listOf("squat", "calf1")).size <= 2)
+        Store.log.value = emptyList()
+    }
+
     @Test fun remplacantRecupNeSurchargePasLaSeance() {
         // abdos fatigués par la séance d'aujourd'hui : le gainage de la séance est remplacé par du gainage sur d'autres muscles,
         // ou par un exercice dont les muscles ne sont pas déjà travaillés (pas de pompes en plus, pas de triceps), sinon retiré
         val now = System.currentTimeMillis()
         Store.log.value = listOf(Entry(d = now - 3_600_000, w = 0, s = "A", ex = listOf("plank", "crunchbw", "deadbug").map {
             ExRec(it, it, 0.0, 15, done = 15, sets = List(4) { SetRec(15, 0) }) }))
-        val ex = listOf("pushup", "plank", "deadbug")
+        val garde = listOf("pushup", "row1", "squat", "calf")   // 4 exercices gardés : pas de complément (Recup.MIN_EX)
+        val ex = garde + listOf("plank", "deadbug")
         val plan = Recup.plan(1, ex)
         assertTrue(plan.isNotEmpty())
-        val deja = Recup.sollicitation(listOf("pushup"))
+        val deja = Recup.sollicitation(garde)
         plan.filter { it.kind == "swap" }.forEach { ch ->
             val prim = (Prog.MAP[ch.to!!] ?: emptyMap()).filter { it.value >= .7 }.keys
             assertTrue("${ch.id} → ${ch.to}", Recup.famille(ch.to) == "gainage" || prim.none { (deja[it] ?: 0.0) >= Recup.DEJA })
