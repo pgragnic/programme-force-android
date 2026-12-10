@@ -46,7 +46,8 @@ object Reminder {
     fun fire(ctx: Context) {
         schedule(ctx)
         if (!get(ctx).on) return
-        runCatching { Prog.load(ctx); Store.init(ctx); Recup.load(ctx) }
+        // appli fermée : langue, matériel, décisions du coach et réglages du jour chargés comme à l'ouverture (le calcul du repos en dépend)
+        runCatching { L.load(ctx); Prog.load(ctx); GearStore.load(ctx); Store.init(ctx); Adapt.load(ctx); Recup.load(ctx); CoachState.load(ctx) }
         val t0 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         if (Store.log.value.any { it.d >= t0 }) return // déjà faite aujourd'hui
         val st = Store.st.value

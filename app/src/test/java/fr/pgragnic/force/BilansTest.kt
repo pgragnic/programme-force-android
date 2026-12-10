@@ -256,7 +256,7 @@ class BilansTest {
         assertFalse(Recup.repos(p)); assertTrue(ex.size - p.count { it.kind == "drop" } >= Recup.MIN_EX)
         assertTrue(java.time.Instant.ofEpochMilli(t).atZone(z).toLocalDate() > java.time.Instant.ofEpochMilli(now).atZone(z).toLocalDate())   // séance déjà faite : pas avant demain
         // rappel de séance : rien un jour de repos, envoyé quand les muscles sont prêts
-        val sr = st.copy(c = 1, w = Prog.LEGACY, s = "B")
+        val sr = Settings(c = 1, w = Prog.LEGACY, s = "B")
         assertTrue(Recup.jourDeRepos(sr, Store.log.value, emptyList()))
         Store.log.value = emptyList()
         assertFalse(Recup.jourDeRepos(sr, emptyList(), emptyList()))
