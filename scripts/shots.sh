@@ -180,8 +180,9 @@ case " $POSES " in *" recupbadge "*)
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*60/100)) 400; sleep 1.5; tapt "M.{1,6}entraîner quand même"; sleep 2; cap rb-repos-2; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-repos-3
   adb shell pm clear fr.pgragnic.force
   # Progrès → Charges : isolation en répétitions, échelle du poids
-  shot rb-charges --es lang fr --es theme light --ez seed true --ei tab 3 --es sub 1
+  adb shell pm clear fr.pgragnic.force; shot rb-charges --es lang fr --es theme light --ez seed true --ez iso true --ei tab 2 --es sub 1
   for i in 1 2 3 4; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-charges-$i; done
+  adb shell pm clear fr.pgragnic.force
   shot rb-corps --es lang fr --es theme light --ez seed true --ez legs true --ei tab 1
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 11"; sleep 2
   for i in 1 2 3; do cap rb-corps-$i; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*40/100)) 400; sleep 1.5; done; cap rb-corps-4

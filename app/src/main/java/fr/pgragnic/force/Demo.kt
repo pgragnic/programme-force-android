@@ -30,6 +30,8 @@ object Demo {
     var legs = false
     /** captures : presque tous les muscles fatigués, pour voir la carte « Repos aujourd'hui » */
     var repos = false
+    /** captures : exercices d'isolation (nouveau départ, répétitions en plus) et poids stable, pour Progrès → Charges */
+    var iso = false
 
     /** Données de démonstration de l'onglet Coach (captures) : une discussion, deux décisions, un objectif, une préférence, un bilan. */
     fun seedCoach(ctx: android.content.Context) {
@@ -64,6 +66,8 @@ object Demo {
                 ex = ids.map { id -> val kg = if (Prog.hasDb(id)) 5.0 + w else 0.0
                     ExRec(id, Prog.EX[id]!!.n, kg, 10, "reps", List(3) { SetRec(10, 2) }, 10, if (i % 5 == 4) "Difficile" else "Juste bien") })
         }
+        if (iso) { Store.log.value = listOf(20, 12, 6, 2).mapIndexed { i, j -> Entry(d = now - j * day, c = 1, w = 0, s = "A", rest = 30, bw = if (i == 2) 74.5 else 75.0,
+            ex = listOf(ExRec("lateral", Prog.EX["lateral"]!!.n, 3.8, 12 + i, "reps", List(3) { SetRec(12 + i, 2) }, 12 + i), ExRec("revfly", Prog.EX["revfly"]!!.n, if (i < 3) 5.8 else 3.8, if (i < 3) 10 else 12, "reps", List(3) { SetRec(12, 2) }, if (i < 3) 10 else 12))) }; return }
         if (repos) { Store.log.value = listOf(Entry(d = now - 3_600_000L, c = 9, w = 0, s = "A", f = "Juste bien", rest = 30,
             ex = listOf("floor", "press", "ohtri", "curl", "row2", "superman", "bridge", "calf", "crunch").map { id -> ExRec(id, Prog.EX[id]!!.n, 5.0, 12, "reps", List(4) { SetRec(12, 0) }, 12, "Juste bien") })); return }
         Store.log.value = if (!legs) log else log + Entry(d = now - (0.8 * day).toLong(), c = 1, w = 2, s = "B", f = "Difficile", rest = 30, bw = 76.0,
