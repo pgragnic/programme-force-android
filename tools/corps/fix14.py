@@ -7,7 +7,7 @@ import json, numpy as np
 from fix4 import B, NM, PB, Q_
 from fix6 import P3, PJ, joints, r2
 
-SIEGE = 45.5   # dessus de l'assise de la chaise (gl/BodyView.kt)
+SIEGE = 41.0   # dessus de l'assise, à la hauteur des genoux du personnage (prop y, gl/BodyView.kt)
 
 def revcurl():
     p = json.loads(json.dumps(P3['curl']))
@@ -24,10 +24,10 @@ def assis(phi, py, pente, haut):
     S = P + u(pente - 6) * 35.5; N = S + u(pente + 12) * 12.5; H = N + u(pente - 14) * 18
     k = dict(P=r2(P), S=r2(S), N=r2(N), H=r2(H))
     for s, sg in (('1', 1.), ('2', -1.)):
-        K = np.array([sg * 16, 38.5, 34.2]); A = np.array([sg * 15, 0., 33.])
+        K = np.array([sg * 20, 38.5, 32.5]); A = np.array([sg * 19, 0., 32.])
         k['K' + s], k['A' + s], k['T' + s] = r2(K), r2(A), r2(A + [sg * 2, -4, 14.5])
         hip = np.array([sg * 9, py, 0.]); d = (K - hip) / np.linalg.norm(K - hip)
-        W = K + d * 5 + [0, haut, 0]; E = W - d * 24 + [sg * 1.5, 1., 0]
+        W = K + d * 5 + [0, haut, 0]; E = W - d * 24 + [sg * 3, 1., 0]
         f = (W - E) / np.linalg.norm(W - E); a = np.arctan2(f[1], np.hypot(f[0], f[2])) + np.radians(phi)
         h = np.array([0, np.sin(a), np.cos(a)]); k['E' + s], k['W' + s] = r2(E), r2(W)
         k['F' + s], k['U' + s] = r2(W + h * 8), [0, round(float(np.cos(a)), 3), round(float(-np.sin(a)), 3)]; k['c' + s] = .85
@@ -49,7 +49,7 @@ def mesures(k):
 if __name__ == '__main__':
     import itertools
     best = None
-    for py, pente, haut in itertools.product((46, 48, 50, 52, 54), (36, 40, 44, 48, 52), (7, 9, 11, 13)):
+    for py, pente, haut in itertools.product((44, 45, 46, 47, 48, 49, 50, 51), (36, 40, 44, 48, 52), (7, 9, 11, 13)):
         m = mesures(assis(0, py, pente, haut))
         if m['avant_bras_cuisse'] is None: continue
         c = abs(m['fesses'] - SIEGE) + 1.5 * abs(m['avant_bras_cuisse'] + .4) + abs(m['epaule_coude'] - 24)
@@ -57,7 +57,11 @@ if __name__ == '__main__':
     print(best)
     _, py, pente, haut, _ = best
     revcurl()
+    # chaise avancée le plus possible sous les cuisses, sans qu'elles entrent dans l'assise
+    V = sk(assis(0, py, pente, haut)); cu = V[part('thghR', 'thghL', 'hips')]
+    bord = max(z for z in np.arange(2, 20, .5) if (cu[(cu[:, 2] < z) & (cu[:, 2] > z - 40), 1] < SIEGE - 1).sum() <= 3)
+    x = round(100 + float(bord) - 20, 1); print('chaise x', x, 'fesses z', cu[cu[:, 1] < SIEGE + 1.5][:, 2].min().round(1), cu[cu[:, 1] < SIEGE + 1.5][:, 2].max().round(1))
     P3['wristcurl'] = dict(k=[dict(t=t, **assis(phi, py, pente, haut)) for t, phi in ((0., -50), (.5, 0), (1., 48))],
-                           cam=1.2, prop=dict(t='chair', x=86), db=['W1', 'W2'], __d=1)
+                           cam=1.2, prop=dict(t='chair', x=x, y=SIEGE), db=['W1', 'W2'], __d=1)
     json.dump(P3, open('poses3.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     D = json.load(open(PJ)); D['POSES3'] = P3; json.dump(D, open(PJ, 'w'), ensure_ascii=False, separators=(',', ':'))
