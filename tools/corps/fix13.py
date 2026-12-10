@@ -43,6 +43,8 @@ def run():
                     d = J['uarm' + sd] - J0['uarm' + sd]; o = np.array(k['E' + s]) - (J0['uarm' + sd] + k['W' + s]) / 2
                     for n in ('E', 'W', 'F'):
                         if n + s in k: k[n + s] = r2(np.array(k[n + s]) + d)
+    for id in avant:   # pied droit très légèrement détendu : la cheville reste sous la limite du contrôle (32°)
+        for k in P3[id]['k']: k['T1'] = r2(np.array(k['T1']) + [0, 0, .6])
     # haltère à la verticale des épaules
     def droit(k):
         _, J = joints(k); return (J['uarmR'] + J['uarmL']) / 2, np.array([0, 0, -1.]), np.array([0, 1., 0])
