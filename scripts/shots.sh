@@ -172,9 +172,9 @@ case " $POSES " in *" warn "*)
 esac
 # badge « Récup » sur deux lignes et liste dépliée de l'écran Corps (10 décembre 2026)
 case " $POSES " in *" recupbadge "*)
-  adb shell wm size 1080x2400; adb shell wm density 440; sleep 3; W=1080; H=2400
+  adb shell wm size 640x1280; adb shell wm density 260; sleep 3; W=640; H=1280
   shot rb-seance --es lang fr --es theme light --ez seed true --ez legs true --ei tab 0
-  for i in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 1.5; cap rb-seance-$i; done
+  for i in 1 2 3 4; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 1.5; cap rb-seance-$i; done
   shot rb-corps --es lang fr --es theme light --ez seed true --ez legs true --ei tab 1
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 11"; sleep 2
   for i in 1 2 3; do cap rb-corps-$i; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*40/100)) 400; sleep 1.5; done; cap rb-corps-4
