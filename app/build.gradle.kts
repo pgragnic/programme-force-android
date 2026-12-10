@@ -43,7 +43,11 @@ android {
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
         getByName("release") {
-            isMinifyEnabled = false
+            // R8 : code inutilisé des bibliothèques retiré et code compressé (exigence Google Play du 15 février 2027 : plus de 10 Mo
+            // de DEX → au moins 25 % d'optimisation ; 50 Mo de DEX en 1.2.29 sans R8). Philippe, 10 décembre 2026 : « Oui ».
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // symboles de débogage des bibliothèques natives dans le paquet Google Play (avertissement de la Play Console)
             ndk { debugSymbolLevel = "FULL" }
             if (System.getenv("UPLOAD_KS") != null) signingConfig = signingConfigs.getByName("upload")
