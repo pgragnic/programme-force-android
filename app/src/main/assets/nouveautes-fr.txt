@@ -1,3 +1,8 @@
+1.2.30 · 10 décembre 2026
+• Séance adaptée : remplaçants qui ne surchargent plus les muscles déjà travaillés
+• Réglages → À propos : nouveautés de chaque version
+• Appli plus légère
+
 1.2.29 · 8 décembre 2026
 • Isolation des bras et épaules : de 12 à 15 répétitions, puis la charge
 
