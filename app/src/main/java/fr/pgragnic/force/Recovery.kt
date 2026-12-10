@@ -88,6 +88,10 @@ object Recovery {
         return State(R, V, tot, ready, MUS.associateWith { max(0.0, F[it]!! - CAP) })
     }
 
+    /** récupération prévue à un moment donné, sans nouvelle séance d'ici là (volume et délais non calculés) */
+    fun at(t: Long, log: List<Entry>, days: List<DayRec>): State { val F = fatigueAt(t, log, days)
+        return State(MUS.associateWith { recOf(F, it) }, emptyMap(), 0.0, emptyMap(), MUS.associateWith { max(0.0, F[it]!! - CAP) }) }
+
     /** Séance la plus adaptée : celle dont les muscles principaux sont les plus reposés. */
     fun sessScore(c: Int, s: String, R: Map<String, Int>): Int {
         var mn = 100

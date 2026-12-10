@@ -607,9 +607,9 @@ object Prog {
      * d'abord au gainage, puis aux petits exercices (bras, épaules…), en dernier aux gros exercices ; jamais en dessous de 2 séries,
      * et les zones à travailler passent en dernier.
      */
-    fun phases(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>): List<Phase> {
+    fun phases(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>, limite: Boolean = true): List<Phase> {
         // durée maximale habituelle, ou celle du jour décidée avec le coach si elle est plus courte
-        val cap = listOfNotNull(gear.maxMin, Adapt.maxMin).minOrNull()?.let { it * 60.0 }
+        val cap = if (!limite) null else listOfNotNull(gear.maxMin, Adapt.maxMin).minOrNull()?.let { it * 60.0 }
         val ns = HashMap<String, Int>()
         var P = build(c, w, s, restS, st, log, ns)
         if (cap == null) return P

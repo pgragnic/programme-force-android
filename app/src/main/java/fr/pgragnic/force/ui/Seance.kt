@@ -52,6 +52,20 @@ private fun Remplace(badge: String, col: Color, txt: String) = Row(Modifier.padd
     Text(txt, color = col, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
 }
 
+/** Carte « Repos aujourd'hui » : presque aucun muscle prêt, prochaine séance possible, et « M'entraîner quand même » pour rester libre. */
+@Composable
+private fun CarteRepos(MU: Recovery.State, reprise: Long?) = Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
+    val n = Recovery.MUS.count { (MU.R[it] ?: 100) > Recup.READY }
+    Cap(t("Récupération", "Recovery"))
+    Text(t("Repos aujourd'hui", "Rest today"), color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
+    if (reprise != null) Text(t("Prochaine séance : ", "Next workout: ") + Recup.quand(reprise), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(t("$n muscle${if (n > 1) "s" else ""} prêt${if (n > 1) "s" else ""} sur ${Recovery.MUS.size} : pas assez pour une vraie séance. Une marche ou une activité douce, c'est parfait.",
+        "$n of ${Recovery.MUS.size} muscles ready: not enough for a real workout. A walk or some light activity is perfect."),
+        color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(t("M'entraîner quand même", "Work out anyway"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { Recup.setQuandMeme() }.padding(vertical = 8.dp))
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeanceScreen(onStart: () -> Unit) {
@@ -79,10 +93,16 @@ fun SeanceScreen(onStart: () -> Unit) {
     // « il faut que chaque décision prise par l'IA soit compréhensible par l'utilisateur »)
     val baseOrder = remember(st.c, st.w, st.s, log, gear, av) { if (Adapt.on || CoachState.genes.isNotEmpty() || CoachState.noGear != null) Adapt.without { Prog.orderEx(st.c, st.s, st.w, st) } else order }
     val nSets = P.count { it.k == "work" }
+    // séance réellement raccourcie par la durée maximale (et pas par la récupération) : comparée à la même séance sans limite
+    val courte = remember(P) { gear.maxMin != null && nSets < Prog.phases(st.c, st.w, st.s, st.rest, st, log, limite = false).count { it.k == "work" } }
     // muscles pas encore récupérés sollicités par la séance (Philippe : « Et si je souhaite faire une séance par jour ? », choix « 3 » :
     // alerte avant de démarrer, avec une autre séance proposée)
     val days by Store.days.collectAsState()
     val MU = remember(log, days, rv) { Recup.etat() }
+    // aucun exercice aux muscles prêts : carte « Repos aujourd'hui » à la place de la séance (sauf séance interrompue à terminer)
+    val rctx = LocalContext.current
+    val repos = Recup.repos(recupCh) && !Recup.quandMeme && remember(log) { Suite.get(rctx, log) } == null
+    val reprise = remember(repos, rawOrder, MU) { if (repos) Recup.reprise(st.c, rawOrder.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, st.s) }, log, days) else null }
     fun tired(ids: List<String>) = Prog.tired(ids, MU.R)
     val (share, sore) = remember(order, MU) { tired(order) }
     // muscles surchargés (au-delà de 0 %) travaillés en principal par cette séance : alerte franche
@@ -153,6 +173,7 @@ fun SeanceScreen(onStart: () -> Unit) {
             Box(Modifier.size(36.dp).clip(CircleShape).background(C.chip).clickable { coach = "libre" }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.Chat, t("Parler au coach", "Talk to the coach"), tint = C.ink, modifier = Modifier.size(18.dp)) }
         }
+        if (repos) CarteRepos(MU, reprise) else
         Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Cap(t("Prochaine séance", "Next workout"), Modifier.weight(1f))
@@ -199,7 +220,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                     // « On retire ») ; le coach garde la liste des ajustements dans son contexte
                 }
             }
-            gear.maxMin?.let { m -> if (nSets < order.sumOf { id -> W.s + Prog.extraSets(id, st.w) })
+            gear.maxMin?.let { m -> if (courte)
                 Text(t("Raccourcie pour tenir en $m min.", "Shortened to fit in $m min."), color = C.muted, fontSize = 12.sp) }
             // une seule ligne d'alerte, rouge pour les muscles surchargés ; le détail s'ouvre en la touchant
             if (over.isNotEmpty() || share >= .4) Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable { warn = true }, verticalAlignment = Alignment.CenterVertically) {
@@ -238,10 +259,10 @@ fun SeanceScreen(onStart: () -> Unit) {
         }
         // tous les exercices, chacun avec sa vignette du personnage (muscles travaillés en couleur) — inspiré de la capture de Philippe :
         // « Peux-tu t'inspirer de la première image pour la présentation des séances et on montre tous les exercices ? »
-        Column {
+        if (!repos) Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Ce que tu vas faire", "What you'll do"), color = C.muted, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text(t("${order.size} exercices", "${order.size} exercises"), color = C.muted, fontSize = 13.sp)
+                Text(t("${order.size} exercice${if (order.size > 1) "s" else ""}", "${order.size} exercise${if (order.size > 1) "s" else ""}"), color = C.muted, fontSize = 13.sp)
             }
             order.forEachIndexed { i, id ->
                 val e = Prog.EX[id]!!; val wk = Prog.work(id, st.w)

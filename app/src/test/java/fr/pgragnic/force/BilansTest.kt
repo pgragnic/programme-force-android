@@ -243,6 +243,33 @@ class BilansTest {
         Recup.refresh()
     }
 
+    @Test fun reposQuandAucunExerciceNEstPret() {
+        // seuls quadriceps et ischios prêts : tous leurs exercices travaillent aussi les fessiers (Philippe, 10 décembre 2026 13 h 49)
+        val z = java.time.ZoneId.systemDefault(); val now = System.currentTimeMillis()
+        Store.log.value = listOf(Entry(d = now - 60_000, w = 0, s = "A", ex = listOf("floor", "press", "ohtri", "curl", "row2", "superman", "bridge", "calf", "crunch").map {
+            ExRec(it, it, 0.0, 12, done = 12, sets = List(4) { SetRec(12, 0) }) }))
+        val R = Recup.etat().R; assertTrue("$R", R["Quadriceps"]!! > Recup.READY && R["Fessiers"]!! <= Recup.READY)
+        val ex = listOf("squat", "lunge", "rdl", "bridge", "calf", "plank")
+        assertTrue(Recup.repos(Recup.plan(1, ex)))
+        val t = Recup.reprise(1, ex, Store.log.value, emptyList(), now)!!
+        val p = Recup.plan(1, ex, Recovery.at(t, Store.log.value, emptyList()))
+        assertFalse(Recup.repos(p)); assertTrue(ex.size - p.count { it.kind == "drop" } >= Recup.MIN_EX)
+        assertTrue(java.time.Instant.ofEpochMilli(t).atZone(z).toLocalDate() > java.time.Instant.ofEpochMilli(now).atZone(z).toLocalDate())   // séance déjà faite : pas avant demain
+        Store.log.value = emptyList()
+        assertFalse(Recup.repos(Recup.plan(1, ex)))
+        fun a(j: Int, h: Int) = java.time.LocalDate.of(2026, 12, j).atTime(h, 0).atZone(z).toInstant().toEpochMilli()
+        assertEquals("aujourd'hui vers 18 h", Recup.quand(a(10, 18), a(10, 14)))
+        assertEquals("demain matin", Recup.quand(a(10, 23), a(10, 14))); assertEquals("demain matin", Recup.quand(a(11, 3), a(10, 14)))
+        assertEquals("demain après-midi", Recup.quand(a(11, 14), a(10, 14))); assertEquals("samedi matin", Recup.quand(a(12, 8), a(10, 14)))
+    }
+
+    @Test fun messageRaccourcieSeulementParLaDuree() {
+        Store.log.value = emptyList(); GearStore.g.value = base.copy(maxMin = 20)
+        val n = { l: Boolean -> Prog.phases(1, Prog.LEGACY, "A", 45, st, emptyList(), limite = l).count { it.k == "work" } }
+        assertTrue(n(true) < n(false))
+        GearStore.g.value = base.copy(maxMin = 240); assertEquals(n(false), n(true))
+    }
+
     @Test fun echauffementEtEtirementsSuiventLaSeanceAdaptee() {
         // séance de jambes devenue rowing, curl, mollets, dead bug, jambes fatiguées (Philippe, 10 décembre 2026)
         val R = Recovery.MUS.associateWith { 100 } + mapOf("Fessiers" to 56, "Quadriceps" to 79, "Lombaires" to 67, "Épaules" to 62)

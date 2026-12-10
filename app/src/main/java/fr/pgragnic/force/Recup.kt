@@ -88,9 +88,9 @@ object Recup {
     const val DEJA = .5
 
     /** Ajustements de la séance [ex] (ordre déjà calculé), dans l'ordre. */
-    fun plan(c: Int, ex: List<String>): List<Change> {
+    fun plan(c: Int, ex: List<String>, etat: Recovery.State? = null): List<Change> {
         if (disabled || off) return emptyList()
-        val m = mu(); val out = ArrayList<Change>()
+        val m = etat ?: mu(); val out = ArrayList<Change>()
         val used = ex.toMutableSet(); var kept = ex.size
         // candidats de remplacement : exercices du cycle (toutes séances) dont tous les muscles principaux sont prêts
         // d'abord les exercices du cycle, puis tout exercice faisable avec le matériel (Philippe, 21 novembre 20 h 09, quand presque tout est
@@ -143,6 +143,32 @@ object Recup {
         // exercice fatigué gardé faute de mieux (une série de moins) : retiré si la séance a finalement d'autres exercices
         if (reste().isNotEmpty()) for (i in out.indices) if (out[i].kind == "less") out[i] = Change(out[i].id, "drop", muscle = out[i].muscle, pct = out[i].pct)
         return out
+    }
+
+    // --- Repos aujourd'hui (Philippe, 10 décembre 2026 13 h 49, captures d'une séance réduite à « Gainage planche » avec 2 muscles prêts ;
+    // 13 h 51 : « Oui » à la carte « Repos aujourd'hui », avec l'heure de la prochaine séance et le lien « M'entraîner quand même ») ---
+    /** aucun exercice aux muscles prêts : il ne restait qu'un exercice fatigué, gardé avec une série de moins */
+    fun repos(ch: List<Change>) = ch.any { it.kind == "less" }
+    /** « M'entraîner quand même » choisi aujourd'hui */
+    val quandMeme get() = app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.getString("repos_non", null) == today()
+    fun setQuandMeme() { app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("repos_non", today())?.apply(); Store.ver.value++ }
+    /** Premier moment (à l'heure près, 5 jours au plus) où la séance [ex] retrouve au moins MIN_EX exercices aux muscles prêts ;
+     *  pas avant demain matin si une séance est déjà faite aujourd'hui. */
+    fun reprise(c: Int, ex: List<String>, log: List<Entry>, days: List<DayRec>, now: Long = System.currentTimeMillis()): Long? {
+        val t = (1..120).asSequence().map { now + it * 3_600_000L }.firstOrNull { t ->
+            val p = plan(c, ex, Recovery.at(t, log, days)); !repos(p) && ex.size - p.count { it.kind == "drop" } >= minOf(MIN_EX, ex.size) } ?: return null
+        val z = java.time.ZoneId.systemDefault(); val j = java.time.Instant.ofEpochMilli(now).atZone(z).toLocalDate()
+        val faite = log.any { java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate() == j }
+        return if (faite) maxOf(t, j.plusDays(1).atTime(6, 0).atZone(z).toInstant().toEpochMilli()) else t
+    }
+    /** « aujourd'hui vers 18 h », « demain matin », « samedi après-midi » (après 22 h : le lendemain matin) */
+    fun quand(quand: Long, now: Long = System.currentTimeMillis()): String {
+        val z = java.time.ZoneId.systemDefault(); val j = java.time.Instant.ofEpochMilli(now).atZone(z).toLocalDate()
+        var d = java.time.Instant.ofEpochMilli(quand).atZone(z).toLocalDateTime()
+        if (d.hour >= 22) d = d.toLocalDate().plusDays(1).atTime(6, 0)
+        if (d.toLocalDate() == j) return t("aujourd'hui vers ${d.hour} h", "today around ${d.hour}:00")
+        val jour = if (d.toLocalDate() == j.plusDays(1)) t("demain", "tomorrow") else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", L.loc))
+        return jour + " " + if (d.hour < 12) t("matin", "morning") else if (d.hour < 18) t("après-midi", "afternoon") else t("soir", "evening")
     }
 
     /** exercice faisable dont tous les muscles principaux sont prêts (le coach peut le proposer en remplacement) */
