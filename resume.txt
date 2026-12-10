@@ -1,0 +1,4 @@
+52 poses sans remarque sur 75 ; poses modifiées : dbugw deadbug
+RÉGRESSIONS :
+  dbugw : nouvelle remarque « cheville R trop repliée (°) » (max 32.1)
+  deadbug : nouvelle remarque « cheville R trop repliée (°) » (max 32.1)
