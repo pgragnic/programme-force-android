@@ -645,7 +645,11 @@ object Prog {
             tip = (if (first != null) (if (adj) t("Règle les 2 haltères à ${fk(kgOf(first, w, st))} kg : ${platesFor(kgOf(first, w, st), st)}", "Set both dumbbells to ${fk(kgOf(first, w, st))} kg: ${tr(platesFor(kgOf(first, w, st), st))}") else t("Prends les haltères de ${fk(kgOf(first, w, st))} kg", "Take the ${fk(kgOf(first, w, st))} kg dumbbells")) else "Un tapis au sol") +
                 (if (tools.isNotEmpty()) " · Prévois aussi " + tools.joinToString(", ") else ""),
             dur = if (first != null) 20.0 else 10.0, pose = "circle")
-        S.warm.map { upg(WARM_UP, it, s) }.forEachIndexed { i, k ->
+        // séance adaptée (récupération ou coach) : échauffement et étirements choisis d'après les exercices proposés (Echauf)
+        val adaptee = Suite.only == null && exo.filter { it !in Balance.extraIds || it in sessEx(c, s) }.toSet() != sessEx(c, s).toSet()
+        val warm = if (adaptee) Echauf.warm(S.warm, exo, Recup.etat().R, gear.limits) else S.warm
+        val cool = if (adaptee) Echauf.cool(S.cool, exo) else S.cool
+        warm.map { upg(WARM_UP, it, s) }.forEachIndexed { i, k ->
             val x = WU[k]!!
             P += Phase("warm", blk = "Échauffement", n = x[1].jsonPrimitive.content, det = "${i + 1}/3 · 1 min", tip = x[2].jsonPrimitive.content,
                 dur = 60.0, pose = x[0].jsonPrimitive.content, nodb = x.size > 3,
@@ -677,7 +681,7 @@ object Prog {
                 else P += Phase("switch", ei = ei + 1, set = 0, blk = t("Exercice ${ei + 1}/${exo.size} terminé", "Exercise ${ei + 1}/${exo.size} done"), dur = max(45, pz).toDouble())
             }
         }
-        S.cool.map { upg(COOL_UP, it, s) }.forEachIndexed { i, cId -> P += Phase("cool", blk = "Retour au calme", n = COOLN[cId] ?: cId, det = "${i + 1}/3 · " + if (sides(cId)) t("20 s par côté", "20 s per side") else "40 s", tip = "Respire, relâche sans forcer", dur = 40.0, pose = cId) }
+        cool.map { upg(COOL_UP, it, s) }.forEachIndexed { i, cId -> P += Phase("cool", blk = "Retour au calme", n = COOLN[cId] ?: cId, det = "${i + 1}/3 · " + if (sides(cId)) t("20 s par côté", "20 s per side") else "40 s", tip = "Respire, relâche sans forcer", dur = 40.0, pose = cId) }
         P += Phase("end")
         P.forEachIndexed { i, p ->
             if (p.k == "rest" || p.k == "prep" || p.k == "switch") {

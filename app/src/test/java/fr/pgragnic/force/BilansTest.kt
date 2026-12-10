@@ -243,6 +243,36 @@ class BilansTest {
         Recup.refresh()
     }
 
+    @Test fun echauffementEtEtirementsSuiventLaSeanceAdaptee() {
+        // séance de jambes devenue rowing, curl, mollets, dead bug, jambes fatiguées (Philippe, 10 décembre 2026)
+        val R = Recovery.MUS.associateWith { 100 } + mapOf("Fessiers" to 56, "Quadriceps" to 79, "Lombaires" to 67, "Épaules" to 62)
+        val ex = listOf("row1", "curl", "calf1", "dbugw"); val ow = listOf("bwsquat", "hinge", "lungev"); val oc = listOf("stquad", "stham", "stlat")
+        assertEquals(listOf("circle", "birddog", "rowv"), Echauf.warm(ow, ex, R, emptySet()))
+        val c = Echauf.cool(oc, ex)
+        assertEquals("$c", 3, c.toSet().size); assertEquals("$c", "stlat", c[0]); assertFalse("$c", "stquad" in c)
+        // dos à ménager : pas de rowing à vide ; jamais de geste à vide sur un muscle fatigué
+        assertFalse("rowv" in Echauf.warm(ow, ex, R, setOf("dos")))
+        assertTrue(Echauf.warm(ow, listOf("press", "floor"), R, emptySet()).none { it in ow || it == "pressv" })
+        // toujours 3 mouvements différents et connus du programme, pour toutes les séances du programme
+        Prog.sess(1).forEach { (_, s) ->
+            val w = Echauf.warm(s.warm, s.ex, emptyMap(), emptySet()); val e = Echauf.cool(s.cool, s.ex)
+            assertEquals("$w", s.warm.size, w.toSet().size); assertTrue("$w", w.all { it in Prog.WU })
+            assertEquals("$e", s.cool.size, e.toSet().size); assertTrue("$e", e.all { it in Prog.COOLN })
+        }
+        // séance non adaptée : listes du programme gardées
+        Store.log.value = emptyList(); Recup.refresh(); GearStore.g.value = base.copy(perWeek = 6)
+        val s = Prog.sess(1)["E"]!!; val P = Prog.phases(1, Prog.LEGACY, "E", 45, st, emptyList())
+        assertEquals(s.warm.map { (Prog.WU[it]!![1] as JsonPrimitive).content }, P.filter { it.k == "warm" }.map { it.n })
+        // séance adaptée : l'échauffement du lecteur change avec les exercices
+        Store.log.value = listOf(Entry(d = System.currentTimeMillis() - 3_600_000, w = 0, s = "A", ex = listOf("squat", "lunge", "bridge").map {
+            ExRec(it, it, 0.0, 12, done = 12, sets = List(4) { SetRec(12, 0) }) }))
+        val Q = Prog.phases(1, Prog.LEGACY, "E", 45, st, Store.log.value)
+        val n = Q.filter { it.k == "warm" }.map { it.n }
+        assertEquals("$n", 3, n.size); assertFalse("$n", "Squat sans charge" in n); assertFalse("$n", "Fente arrière sans charge" in n)
+        assertEquals(3, Q.count { it.k == "cool" })
+        Store.log.value = emptyList()
+    }
+
     @Test fun seanceAdapteeAuMoinsQuatreExercices() {
         // seuls biceps, abdos, mollets et ischios sont prêts : la séance de jambes garde 4 exercices, quitte à reprendre un muscle prêt
         val now = System.currentTimeMillis()
