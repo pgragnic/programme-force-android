@@ -1,3 +1,8 @@
+1.2.33 · December 10, 2026
+• Forearms: 12th tracked muscle, optional finisher
+• "Rest today" when your muscles are recovering
+• Progress → Loads: reps shown for isolation exercises
+
 1.2.32 · December 10, 2026
 • Adjusted workout: at least 4 exercises, matching warm-up and stretches
 • Dead bugs: head and shoulders on the floor

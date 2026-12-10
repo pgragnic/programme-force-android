@@ -1,3 +1,8 @@
+1.2.33 · 10 décembre 2026
+• Avant-bras : 12e muscle suivi, finition en option
+• « Repos aujourd'hui » quand tes muscles récupèrent
+• Progrès → Charges : répétitions des exercices d'isolation
+
 1.2.32 · 10 décembre 2026
 • Séance adaptée : au moins 4 exercices, échauffement et étirements assortis
 • Dead bugs : tête et épaules au sol
