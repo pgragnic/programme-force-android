@@ -1,3 +1,7 @@
+1.2.31 · December 10, 2026
+• Workout refreshed as muscles recover, without switching screens
+• Weighted dead bug: fixed animation, straight arms
+
 1.2.30 · December 10, 2026
 • Adjusted workout: replacements no longer overload muscles already worked
 • Settings → About: what's new in each version

@@ -1,3 +1,7 @@
+1.2.31 · 10 décembre 2026
+• Séance actualisée au fil de la récupération des muscles
+• Dead bug lesté : animation corrigée, bras tendus
+
 1.2.30 · 10 décembre 2026
 • Séance adaptée : remplaçants qui ne surchargent plus les muscles déjà travaillés
 • Réglages → À propos : nouveautés de chaque version
