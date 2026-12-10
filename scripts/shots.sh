@@ -177,7 +177,7 @@ case " $POSES " in *" recupbadge "*)
   for i in 1 2 3 4; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 1.5; cap rb-seance-$i; done
   # carte « Repos aujourd'hui » (aucun exercice aux muscles prêts), puis « M'entraîner quand même »
   adb shell pm clear fr.pgragnic.force; shot rb-repos --es lang fr --es theme light --ez seed true --ez repos true --ei tab 0
-  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*60/100)) 400; sleep 1.5; tapt "quand même"; sleep 2; cap rb-repos-2
+  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*60/100)) 400; sleep 1.5; tapt "M.{1,6}entraîner quand même"; sleep 2; cap rb-repos-2; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-repos-3
   adb shell pm clear fr.pgragnic.force
   shot rb-corps --es lang fr --es theme light --ez seed true --ez legs true --ei tab 1
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 11"; sleep 2
