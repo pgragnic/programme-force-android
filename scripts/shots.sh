@@ -170,9 +170,19 @@ esac
 case " $POSES " in *" warn "*)
   shot warn-a --es lang fr --ez seed true --ez tired true --ei tab 0; sw warn-b; tapt "Démarrer"; adb exec-out screencap -p > shots/warn-c.png;;
 esac
+# badge « Récup » sur deux lignes et liste dépliée de l'écran Corps (10 décembre 2026)
+case " $POSES " in *" recupbadge "*)
+  adb shell wm size 1080x2400; adb shell wm density 440; sleep 3; W=1080; H=2400
+  shot rb-seance --es lang fr --es theme light --ez seed true --ez legs true --ei tab 0
+  for i in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 1.5; cap rb-seance-$i; done
+  shot rb-corps --es lang fr --es theme light --ez seed true --ez legs true --ei tab 1
+  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; tapt "Voir les 11"; sleep 2
+  for i in 1 2 3; do cap rb-corps-$i; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*40/100)) 400; sleep 1.5; done; cap rb-corps-4
+  adb shell wm size reset; adb shell wm density reset;;
+esac
 case " $POSES " in *" tabs "*) shot fr-tabs --es lang fr --es gear kb --ei setupstep 3 --ez opensetup true;; esac
 case " $POSES " in *" setup4 "*) shot fr-setup4 --es lang fr --es gear new --ei setupstep 3; sw fr-setup4-b; sw fr-setup4-c;; esac
-for p in $POSES; do [ "$p" = quick ] || [ "$p" = setup4 ] || [ "$p" = tabs ] || [ "$p" = video ] || [ "$p" = clips ] || [ "$p" = muscle ] || [ "$p" = ergo ] || [ "$p" = aide ] || [ "$p" = six ] || [ "$p" = warn ] || [ "$p" = reco ] || [ "$p" = lest ] || [ "$p" = barre ] || [ "$p" = m3 ] && continue; id=${p%@*}; k=0.5; [ "$id" != "$p" ] && k=${p#*@}; shot pose-$id-$k --es demo $id --ef k $k; done
+for p in $POSES; do [ "$p" = quick ] || [ "$p" = recupbadge ] || [ "$p" = setup4 ] || [ "$p" = tabs ] || [ "$p" = video ] || [ "$p" = clips ] || [ "$p" = muscle ] || [ "$p" = ergo ] || [ "$p" = aide ] || [ "$p" = six ] || [ "$p" = warn ] || [ "$p" = reco ] || [ "$p" = lest ] || [ "$p" = barre ] || [ "$p" = m3 ] && continue; id=${p%@*}; k=0.5; [ "$id" != "$p" ] && k=${p#*@}; shot pose-$id-$k --es demo $id --ef k $k; done
 # Vidéo de démonstration (fiche Google Play) : 30 s de séance guidée, en français et en anglais, en meilleure définition
 case " $POSES " in *" video "*)
   adb shell wm size 720x1520; adb shell wm density 320; sleep 3
