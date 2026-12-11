@@ -51,7 +51,13 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
     var elapsed by mutableDoubleStateOf(0.0)
     /** temps réellement passé en séance (lecteur en marche), pour l'Historique (Philippe, 25 novembre 13 h 47 : « Temps de chaque séance ? ») */
     var runSec = 0.0; private set
-    val totalDur = P.sumOf { it.dur }
+    var totalDur by mutableDoubleStateOf(P.sumOf { it.dur }); private set
+    /** Pause allongée ou raccourcie de [d] secondes (Philippe, 11 décembre 2026 10 h 19, capture de la pause du goblet squat :
+     *  « Ici je dois pouvoir avancer ou reculer le temps »). Seulement pendant une pause ; jamais moins de 5 s au total ni moins d'1 s restante. */
+    fun ajuste(d: Double) {
+        val p = P[pi]; if (p.k != "rest" && p.k != "switch") return
+        val n = maxOf(5.0, pt + 1.0, p.dur + d); totalDur += n - p.dur; p.dur = n
+    }
 
     var started = false; private set
     fun start() { if (started) return; started = true; last = SystemClock.elapsedRealtime(); enter(0) }
@@ -223,13 +229,19 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
         val left = ceil(max(0.0, p.dur - ses.pt)).toInt()
         if (prevW?.k == "work" && p.k in listOf("rest", "switch", "cool") && prevW.ex != null) {
             SetPanel(ses, prevW)
-            Text(t("Reprise dans $left s", "Back in $left s"), color = col, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (p.k != "cool") Ajuste(ses, -15)
+                Text(t("Reprise dans $left s", "Back in $left s"), color = col, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                if (p.k != "cool") Ajuste(ses, 15)
+            }
         } else {
             val rn = ses.repNum()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
                 if (rn != null) {
                     Text("${rn.first}", color = C.ink, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp)
                     Text(" / ${rn.second}", color = C.muted, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 10.dp))
+                } else if (p.k == "rest" || p.k == "switch") Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ajuste(ses, -15); Text("$left", color = col, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp, modifier = Modifier.padding(horizontal = 16.dp)); Ajuste(ses, 15)
                 } else Text("$left", color = col, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp)
             }
             val sub = if (mv.isNotBlank()) mv else if (rn == null && ses.repTxt().isNotBlank()) ses.repTxt() else ""
@@ -247,6 +259,13 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
             RoundBtn(Icons.Default.SkipNext, "Suivant") { ses.next() }
         }
     }
+}
+
+@Composable
+private fun Ajuste(ses: Session, d: Int) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Text(if (d > 0) "+$d s" else "−${-d} s", color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(C.chip).clickable { ses.ajuste(d.toDouble()); fr.pgragnic.force.SessionService.refresh(ctx) }.padding(horizontal = 14.dp, vertical = 10.dp))
 }
 
 @Composable
