@@ -1,3 +1,8 @@
+1.2.36 · December 11, 2026
+• Weekly volume: both dumbbells counted
+• Loads: reason for drops, coach mention
+• Load increases better spaced out
+
 1.2.35 · December 11, 2026
 • Rest: +15 s / −15 s buttons
 • Clearer history, with the reason when a load doesn't go up
