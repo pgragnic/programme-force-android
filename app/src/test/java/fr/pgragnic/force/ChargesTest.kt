@@ -63,4 +63,11 @@ class ChargesTest {
         val m = Suite.merge(orig, listOf(ExRec("c", "c", 4.0, 10, done = 10)), 900, 50.0)
         assertEquals(listOf("a", "c"), m.ex.map { it.id }); assertEquals(2700, m.dur); assertEquals(150.0, m.kcal!!, 1e-6); assertEquals(1L, m.d)
     }
+
+    // Philippe, 11 décembre 2026 13 h 54 : revenir à sa charge après une baisse n'est pas une hausse ; une seule séance = « Première séance »
+    @Test fun retourApresBaisseEtPremiereSeance() {
+        val l = Charges.lignes(listOf(e(20, "a" to 4.8), e(10, "a" to 3.8), e(1, "a" to 4.8), e(1, "b" to 5.0)), now)
+        assertNull(l.first { it.id == "a" }.derniereHausse)
+        assertEquals(Charges.Etat.DEPART, l.first { it.id == "b" }.etat)
+    }
 }

@@ -278,4 +278,16 @@ class LogiqueTest {
             ExRec("kbgoblet", "goblet", 16.0, 10, sets = List(3) { SetRec(10) }, done = 10)))
         assertEquals(3 * 12 * 7.8 * 2 + 3 * 10 * 16.0, fr.pgragnic.force.ui.volOf(e), 1e-6)
     }
+
+    // Charge montée par le coach ou à la main : le délai de 14 jours repart (Philippe, 11 décembre 2026 13 h 54)
+    @Test fun hausseHorsProgressionRelanceLeDelai() {
+        GearStore.g.value = base.copy(level = 1, obj = "muscle", born = 1974)
+        val id = "floor"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        val k2 = GearStore.g.value.steps(Prog.toolOf(id)).filter { it > k0 + 1e-6 }[1]
+        Prog.computeLoads(listOf(seance(0, id, k0, 12, 12), seance(14 * Prog.DAY, id, k2, 12, 12), seance(16 * Prog.DAY, id, k2, 12, 12)), st)
+        assertEquals(k2, Prog.kgOf(id, 1, st), 1e-6)
+        // baisse : date et raison gardées pour Progrès → Charges
+        Prog.computeLoads(listOf(seance(0, id, k2, 8, 12), seance(2 * Prog.DAY, id, k2, 8, 12)), st)
+        assertEquals(2 * Prog.DAY, Prog.baisses[id]!!.first); assertTrue("manquées" in Prog.baisses[id]!!.second)
+    }
 }

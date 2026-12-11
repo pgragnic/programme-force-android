@@ -310,6 +310,10 @@ object Prog {
     // ---------- charges ----------
     var loads = HashMap<String, DoubleArray>() // id -> [kg, ok, miss]
     val ups = HashMap<Long, MutableList<String>>()
+    /** Dernière baisse de charge par exercice : date et raison (Progrès → Charges ; Philippe, 11 décembre 2026 13 h 54 : « Oui »). */
+    val baisses = HashMap<String, Pair<Long, String>>()
+    /** Exercices dont la prochaine charge a été fixée avec le coach (Progrès → Charges, mention « fixé avec le coach »). */
+    val parCoach = HashSet<String>()
 
     fun r1(x: Double) = (x * 10).roundToInt() / 10.0
     fun fk(x: Double): String { val v = r1(x); return (if (v == floor(v)) v.toLong().toString() else v.toString()).let { if (L.en) it else it.replace('.', ',') } }
@@ -421,7 +425,7 @@ object Prog {
     fun computeLoads(log: List<Entry>, st: Settings) {
         val L = HashMap<String, DoubleArray>()
         EX.values.forEach { if (hasDb(it.id)) L[it.id] = doubleArrayOf(gear.seeds[it.id] ?: startLoad(it.id), 0.0, 0.0, ISO_MIN.toDouble()) }
-        ups.clear()
+        ups.clear(); baisses.clear(); parCoach.clear()
         val hist = HashMap<String, MutableList<Pair<Long, Double>>>(); val last = HashMap<String, Long>()
         log.sortedBy { it.d }.forEach { e ->
             if (isDl(e.w)) return@forEach
@@ -430,7 +434,11 @@ object Prog {
                 if (x.kg <= 0) return@forEach
                 if (x.id in ISO_DP) { isoStep(x, q, e.d, hist, last); return@forEach }
                 q[0] = x.kg
-                val h = hist.getOrPut(x.id) { mutableListOf() }; if (h.lastOrNull()?.second != x.kg) h += e.d to x.kg
+                val h = hist.getOrPut(x.id) { mutableListOf() }
+                // charge montée hors progression automatique (coach, saisie à la main) : c'est aussi une hausse, le délai de 14 jours repart d'ici
+                // (Philippe, 11 décembre 2026 13 h 54 : fente arrière et soulevé de terre jambes tendues annoncés à 8,8 kg trois jours après une hausse)
+                if (h.isNotEmpty() && x.kg > h.last().second + 1e-6) last[x.id] = e.d
+                if (h.lastOrNull()?.second != x.kg) h += e.d to x.kg
                 last.putIfAbsent(x.id, e.d)
                 val fe = x.f
                 // charge qui ne monte pas : la raison, dans l'Historique (Philippe, 11 décembre 2026 11 h 15, floor press 14 · 14 · 13 · 14 pour 12
@@ -454,7 +462,8 @@ object Prog {
                 } else if (x.done < x.target - 1) {
                     q[1] = 0.0; q[2]++
                     if (q[2] < 2) reste("${x.done} répétitions sur ${x.target} à la série la plus dure ; si ça se répète, la charge baisse", "${x.done} of ${x.target} reps on the hardest set; if it happens again, the load goes down")
-                    if (q[2] >= 2) { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(e.d) { mutableListOf() }.add("↓" + t("${x.n} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "${tr(x.n)} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk }; q[2] = 0.0 }
+                    if (q[2] >= 2) { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(e.d) { mutableListOf() }.add("↓" + t("${x.n} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "${tr(x.n)} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk
+                        baisses[x.id] = e.d to t("répétitions manquées 2 fois de suite", "reps missed twice in a row") }; q[2] = 0.0 }
                 } else { q[1] = 0.0; q[2] = 0.0; reste("${x.done} répétitions sur ${x.target} à la série la plus dure", "${x.done} of ${x.target} reps on the hardest set") }
             }
         }
@@ -467,7 +476,8 @@ object Prog {
             // 13 h 42 : « 1. Dans les 2 cas mais avec validation de ma part » ; 13 h 44, plafond de la semaine atteint : « oui »)
             val nk = if (b.kg != null) snap(id, b.kg) else nextStep(id, q[0], b.dir)
             if (id in ISO_DP && nk > q[0] + 1e-6) q[3] = ISO_MIN.toDouble()   // isolation : charge plus lourde → retour à 12 répétitions
-            q[0] = nk
+            if (nk < q[0] - 1e-6) baisses[id] = b.t to t("décidée avec le coach", "decided with the coach")
+            q[0] = nk; parCoach += id
             // Historique : la ligne « Prochaine fois » de la dernière séance avec cet exercice montre la charge du coach
             // (Philippe, 1er décembre 13 h 42, « … afficher la charge du coach, avec la mention (coach) ? » : « 2. Ok »)
             val e = log.filter { en -> en.d <= b.t && en.ex.any { it.id == id && it.kg > 0 } }.maxByOrNull { it.d } ?: return@forEach
@@ -496,7 +506,9 @@ object Prog {
     private fun isoStep(x: ExRec, q: DoubleArray, d: Long, hist: HashMap<String, MutableList<Pair<Long, Double>>>, last: HashMap<String, Long>) {
         if (x.kg > q[0] + 1e-6) q[3] = ISO_MIN.toDouble()   // charge montée à la main : on repart de 12
         q[0] = x.kg
-        val h = hist.getOrPut(x.id) { mutableListOf() }; if (h.lastOrNull()?.second != x.kg) h += d to x.kg
+        val h = hist.getOrPut(x.id) { mutableListOf() }
+        if (h.isNotEmpty() && x.kg > h.last().second + 1e-6) last[x.id] = d   // hausse hors progression automatique (voir computeLoads)
+        if (h.lastOrNull()?.second != x.kg) h += d to x.kg
         last.putIfAbsent(x.id, d)
         val r = q[3].toInt().coerceIn(ISO_MIN, ISO_MAX); val nm = t(x.n, tr(x.n))
         if (x.done >= r && x.f != "Difficile") {
@@ -512,7 +524,8 @@ object Prog {
             if (q[2] >= 2) {
                 q[2] = 0.0
                 if (r > ISO_MIN) { q[3] = ISO_MIN.toDouble(); ups.getOrPut(d) { mutableListOf() }.add("↓" + t("$nm ${loadTxt(x.id, q[0])} : retour à $ISO_MIN répétitions (manquées 2 fois)", "$nm ${loadTxt(x.id, q[0])}: back to $ISO_MIN reps (missed twice)")) }
-                else { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(d) { mutableListOf() }.add("↓" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk } }
+                else { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(d) { mutableListOf() }.add("↓" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk
+                    baisses[x.id] = d to t("répétitions manquées 2 fois de suite", "reps missed twice in a row") } }
             }
         } else q[2] = 0.0
     }

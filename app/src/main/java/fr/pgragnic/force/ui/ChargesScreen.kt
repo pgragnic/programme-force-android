@@ -88,13 +88,22 @@ private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClic
                         color = C.ink, fontSize = 13.sp)
                 } else Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
                     color = C.ink, fontSize = 13.sp)
-                val h = l.derniereHausse?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt) }
-                Text((if (h != null) t("Dernière hausse : $h", "Last increase: $h") else t("Pas encore de hausse", "No increase yet")) +
-                    (next?.let { val r = if (l.iso != null) " × ${Prog.isoReps(l.id)}" else ""; t(" · prochaine fois ${Prog.fk(it)} kg$r", " · next time ${Prog.fk(it)} kg$r") } ?: ""), color = C.muted, fontSize = 12.sp)
+                fun jour(d: Long) = Instant.ofEpochMilli(d).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt)
+                val h = l.derniereHausse?.let { jour(it) }
+                // en baisse : date et raison de la baisse ; prochaine charge fixée avec le coach : mentionnée
+                // (Philippe, 11 décembre 2026 13 h 54 : « Oui »)
+                val b = if (l.etat == Charges.Etat.BAISSE) Prog.baisses[l.id] ?: l.pts.zipWithNext().lastOrNull { (a, c) -> c.second < a.second - 1e-6 }?.let { it.second.first to "" } else null
+                val debut = when {
+                    b != null -> t("Baissée le ${jour(b.first)}", "Lowered on ${jour(b.first)}") + (if (b.second.isNotEmpty()) " : ${b.second}".let { if (fr.pgragnic.force.L.en) it.drop(1) else it } else "")
+                    h != null -> t("Dernière hausse : $h", "Last increase: $h")
+                    else -> t("Pas encore de hausse", "No increase yet") }
+                Text(debut + (next?.let { val r = if (l.iso != null) " × ${Prog.isoReps(l.id)}" else ""
+                        t(" · prochaine fois ${Prog.fk(it)} kg$r", " · next time ${Prog.fk(it)} kg$r") + if (l.id in Prog.parCoach) t(" (fixé avec le coach)", " (set with the coach)") else "" } ?: ""),
+                    color = C.muted, fontSize = 12.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Mini((l.iso?.niveau ?: l.pts.map { it.second }).takeLast(8), couleur(l.etat))
-                Text(when (l.etat) { Charges.Etat.HAUSSE -> t("Progression", "Progressing"); Charges.Etat.PLATEAU -> t("Plateau", "Plateau"); Charges.Etat.BAISSE -> t("Baisse", "Lower"); Charges.Etat.DEPART -> t("Nouveau départ", "Fresh start") },
+                Text(when (l.etat) { Charges.Etat.HAUSSE -> t("Progression", "Progressing"); Charges.Etat.PLATEAU -> t("Plateau", "Plateau"); Charges.Etat.BAISSE -> t("Baisse", "Lower"); Charges.Etat.DEPART -> if (l.pts.size == 1) t("Première séance", "First workout") else t("Nouveau départ", "Fresh start") },
                     color = couleur(l.etat), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }

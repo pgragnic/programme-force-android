@@ -27,9 +27,12 @@ object Charges {
             val depart = p.first().second; val actuelle = p.last().second
             // charge il y a 4 semaines : dernière séance avant la fenêtre, sinon la première
             val il4 = p.lastOrNull { it.first < now - FENETRE }?.second ?: depart
-            var hausse: Long? = null
-            for (i in 1 until p.size) if (p[i].second > p[i - 1].second + 1e-6) hausse = p[i].first
-            val etat = when { actuelle > il4 + 1e-6 -> Etat.HAUSSE; actuelle < il4 - 1e-6 -> Etat.BAISSE; else -> Etat.PLATEAU }
+            // hausse = charge jamais atteinte avant : revenir à sa charge après une baisse n'en est pas une
+            // (Philippe, 11 décembre 2026 13 h 54 : développé militaire 4,8 → 3,8 → 4,8 kg affiché « Dernière hausse : 11 déc. »)
+            var hausse: Long? = null; var max = p[0].second
+            for (i in 1 until p.size) if (p[i].second > max + 1e-6) { hausse = p[i].first; max = p[i].second }
+            // une seule séance : rien à comparer, « Première séance » (même jour : l'extension triceps couché était en « Plateau »)
+            val etat = when { p.size == 1 -> Etat.DEPART; actuelle > il4 + 1e-6 -> Etat.HAUSSE; actuelle < il4 - 1e-6 -> Etat.BAISSE; else -> Etat.PLATEAU }
             Ligne(id, p, depart, actuelle, il4, hausse, etat)
         }.sortedWith(compareByDescending<Ligne> { it.pct }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
     }
@@ -55,7 +58,7 @@ object Charges {
             else if (q[i].reps > max) { hausse = q[i].d; max = q[i].reps }
         }
         val etat = when {
-            q.size == 1 && ref > 0 -> Etat.DEPART
+            q.size == 1 -> Etat.DEPART
             act.kg > il4.kg + 1e-6 -> Etat.HAUSSE
             act.kg < il4.kg - 1e-6 -> Etat.BAISSE
             act.reps > il4.reps -> Etat.HAUSSE
