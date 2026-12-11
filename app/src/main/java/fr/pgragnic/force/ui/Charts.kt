@@ -102,4 +102,8 @@ fun monday(t: Long): Long = Calendar.getInstance().apply {
     add(Calendar.DAY_OF_YEAR, -((get(Calendar.DAY_OF_WEEK) + 5) % 7))
 }.timeInMillis
 
-fun volOf(e: Entry) = e.ex.sumOf { x -> if (x.kg > 0 && x.unit != "s") (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * x.kg else 0.0 }
+/** Nombre de charges tenues : la charge affichée des exercices « 2 haltères » est par haltère, on soulève donc le double
+ *  (Philippe, 11 décembre 2026 13 h 39 : « oui » au volume en kg réellement soulevés). */
+fun nbCharges(id: String) = if (Prog.EX[id]?.l?.startsWith("2 ") == true) 2 else 1
+
+fun volOf(e: Entry) = e.ex.sumOf { x -> if (x.kg > 0 && x.unit != "s") (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * x.kg * nbCharges(x.id) else 0.0 }

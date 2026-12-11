@@ -119,11 +119,12 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
 
         Text("Volume par semaine (kg soulevés · nombre de séances)", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
         val m0 = monday(System.currentTimeMillis()); val wk = 7 * 864e5.toLong()
+        // semaines d'avant la première séance retirées (Philippe, 11 décembre 2026 13 h 39)
         val bars = (7 downTo 0).map { i ->
             val m = m0 - i * wk; val es = L.filter { it.d >= m && it.d < m + wk }
             val cal = Calendar.getInstance().apply { timeInMillis = m }
             Bar("${cal.get(Calendar.DAY_OF_MONTH)}/${cal.get(Calendar.MONTH) + 1}", es.sumOf { volOf(it) }.roundToInt().toDouble(), if (es.isNotEmpty()) "${es.size} s." else "")
-        }
+        }.let { b -> val i = b.indexOfFirst { it.n.isNotEmpty() }; if (i > 0) b.drop(i) else b }
         BarChart(bars, "Le volume apparaîtra après ta première séance.")
     }
 }

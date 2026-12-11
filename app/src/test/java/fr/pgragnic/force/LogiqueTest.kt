@@ -269,4 +269,13 @@ class LogiqueTest {
         val g2 = Reeval.apply(g, listOf(Change("b", "c", "plateau", "y", null)), 2L)
         assertEquals("c", g2.swaps["a"]); assertNull(g2.swaps["b"]); assertEquals(2, g2.bilans.size)
     }
+
+    // Volume par semaine en kg réellement soulevés (Philippe, 11 décembre 2026 13 h 39)
+    @Test fun volumeCompteLesDeuxHalteres() {
+        assertEquals("2 haltères", Prog.EX["curl"]!!.l); assertEquals("1 kettlebell", Prog.EX["kbgoblet"]!!.l)
+        val e = Entry(d = 0L, w = 8, s = "A", ex = listOf(
+            ExRec("curl", "curl", 7.8, 12, sets = List(3) { SetRec(12) }, done = 12),
+            ExRec("kbgoblet", "goblet", 16.0, 10, sets = List(3) { SetRec(10) }, done = 10)))
+        assertEquals(3 * 12 * 7.8 * 2 + 3 * 10 * 16.0, fr.pgragnic.force.ui.volOf(e), 1e-6)
+    }
 }
