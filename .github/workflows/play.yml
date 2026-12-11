@@ -29,6 +29,7 @@ jobs:
         with: { gradle-version: '8.11.1' }
       # Tests sautés si la commande « APK » a déjà réussi sur le même code : même commit, ou commit dont seuls les notes de version
       # ou le site diffèrent (Philippe, 4 décembre 2026 5 h 36 : « Ok pour ce compromis ») ; en cas de doute, les tests tournent.
+      # Nouveautés de l'appli (nouveautes-fr.txt, nouveautes-en.txt) comptées comme notes de version (Philippe, 11 décembre 2026 14 h 11 : « Oui pour les 3 pistes ! »).
       - name: Tests déjà réussis sur ce code ?
         id: dejateste
         env:
@@ -40,7 +41,7 @@ jobs:
             st=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" -q '.status' 2>/dev/null) || continue
             [ "$st" = "ahead" ] || continue
             files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" -q '.files[].filename' 2>/dev/null) || continue
-            if ! printf '%s\n' "$files" | sed '/^$/d' | grep -qvE '^(distribution/whatsnew/|docs/)'; then ok=true; echo "Même code que $sha, seuls changent : $(echo $files)"; break; fi
+            if ! printf '%s\n' "$files" | sed '/^$/d' | grep -qvE '^(distribution/whatsnew/|docs/|app/src/main/assets/nouveautes-(fr|en)\.txt$)'; then ok=true; echo "Même code que $sha, seuls changent : $(echo $files)"; break; fi
           done
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
       - name: Tests de la logique
