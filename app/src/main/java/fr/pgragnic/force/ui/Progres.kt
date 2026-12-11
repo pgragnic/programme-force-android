@@ -67,17 +67,18 @@ fun SuiviScreen(inProgres: Boolean = false) {
             Panel {
                 Row(Modifier.fillMaxWidth().clickable { open = if (open == e.d) null else e.d; edit = null }, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (e.w < Prog.LEGACY) t("C${e.c} · S${e.w + 1} · Séance ${e.s} · ${e.f}", "C${e.c} · W${e.w + 1} · Workout ${e.s} · ${tr(e.f ?: "")}") else Prog.titreSeance(Prog.rang(e, log)) + " · " + tr(e.f ?: ""), color = C.ink, fontWeight = FontWeight.Bold)
+                        Text(if (e.w < Prog.LEGACY) t("C${e.c} · S${e.w + 1} · Séance ${e.s} · ${e.f}", "C${e.c} · W${e.w + 1} · Workout ${e.s} · ${tr(e.f ?: "")}") else Prog.titreSeance(Prog.rang(e, log)), color = C.ink, fontWeight = FontWeight.Bold)
+                        // date et durée sur une ligne à part, ressenti en clair (Philippe, 11 décembre 2026 11 h 20 : « Ok » à la mise en page)
+                        Text(df.format(Date(e.d)) + (e.dur?.let { " · ${(it + 30) / 60} min" } ?: ""), color = C.muted, fontSize = 13.sp)
                         // muscles travaillés (Philippe, 5 décembre 2026 10 h 44 : « Dans l'historique, il faudrait montrer les muscles travaillés »)
                         val mw = remember(e.d, e.ex.size) { Recup.muscles(e.ex.map { it.id }) }
                         if (mw.isNotEmpty()) Text(mw.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 13.sp)
                         // même contenu que la carte Séance (Philippe, 5 décembre 2026 10 h 44 : « Que ce soit cohérent avec ça en termes de contenu » ;
                         // 12 h 10 : « A pour l'historique » : objectif et niveau actuels sur toutes les séances)
-                        if (e.w >= Prog.LEGACY) Text(Prog.weekLabel(e.w), color = C.muted, fontSize = 12.sp)
+                        if (e.w >= Prog.LEGACY) Text(Prog.weekLabel(e.w) + (e.f?.let { t(" · Ressenti : ${it.lowercase()}", " · Felt: ${tr(it).lowercase()}") } ?: ""), color = C.muted, fontSize = 12.sp)
                         // changement de charge décidé après cette séance (Philippe, 14 novembre 22 h 31 : « Pour C1 S2 séance 2 on voit indiqué Développé militaire debout » → « Oui » à « Prochaine fois : … »)
-                        Prog.ups[e.d]?.forEach { u -> Text(t("Prochaine fois : ", "Next time: ") + u.drop(1), color = if (u.startsWith("↓")) C.warm else C.effort, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                        Prog.ups[e.d]?.forEach { u -> Text(t("Prochaine fois : ", "Next time: ") + u.drop(1), color = if (u.startsWith("↓")) C.warm else if (u.startsWith("=")) C.muted else C.effort, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     }
-                    Text(df.format(Date(e.d)) + (e.dur?.let { " · ${(it + 30) / 60} min" } ?: ""), color = C.muted, fontSize = 13.sp)
                 }
                 if (open == e.d) {
                     if (edit == e.d) {
@@ -89,9 +90,15 @@ fun SuiviScreen(inProgres: Boolean = false) {
                         }
                     } else {
                         e.ex.forEach { x ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                                Text(x.n + if (x.kg > 0) " · " + Prog.loadTxt(x.id, x.kg) else "", color = C.ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text((if (x.sets.isNotEmpty()) x.sets.joinToString(" · ") { s -> "${s.r}" + (s.res?.let { " R" + if (it >= 3) "3+" else "$it" } ?: "") } else t("pire série ${x.done}", "worst set ${x.done}")) + " / ${x.target}", color = C.muted, fontSize = 13.sp)
+                            // nom seul, charge et objectif dessous, réserve en clair, séries à droite (plus de « R1 » ni de « / 12 »)
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(tr(x.n), color = C.ink, fontSize = 13.sp)
+                                    val u = if (x.unit == "s") " s" else t(" répétitions", " reps")
+                                    Text(listOfNotNull(if (x.kg > 0) Prog.loadTxt(x.id, x.kg) else null, t("objectif ${x.target}$u", "target ${x.target}$u")).joinToString(" · "), color = C.muted, fontSize = 12.sp)
+                                    resTxt(x.sets)?.let { Text(it, color = C.muted, fontSize = 12.sp) }
+                                }
+                                Text(if (x.sets.isNotEmpty()) x.sets.joinToString(" · ") { "${it.r}" } else t("série la plus dure : ${x.done}", "hardest set: ${x.done}"), color = C.ink, fontSize = 13.sp)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -107,6 +114,14 @@ fun SuiviScreen(inProgres: Boolean = false) {
             }
         }
     }
+}
+
+/** Répétitions en réserve notées : « en réserve : 1 · 2 · 1 · 0 », ou « en réserve : 1 à la série 1 » si seulement certaines séries. */
+fun resTxt(sets: List<SetRec>): String? {
+    val n = sets.count { it.res != null }; if (n == 0) return null
+    fun v(r: Int) = if (r >= 3) "3+" else "$r"
+    return if (n == sets.size) t("en réserve : ", "in reserve: ") + sets.joinToString(" · ") { v(it.res!!) }
+        else t("en réserve : ", "in reserve: ") + sets.mapIndexedNotNull { i, s -> s.res?.let { t("${v(it)} à la série ${i + 1}", "${v(it)} on set ${i + 1}") } }.joinToString(", ")
 }
 
 // ---------------- Progrès ----------------

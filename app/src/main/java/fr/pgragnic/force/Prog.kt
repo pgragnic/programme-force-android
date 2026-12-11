@@ -433,19 +433,29 @@ object Prog {
                 val h = hist.getOrPut(x.id) { mutableListOf() }; if (h.lastOrNull()?.second != x.kg) h += e.d to x.kg
                 last.putIfAbsent(x.id, e.d)
                 val fe = x.f
-                if (x.done >= x.target && fe == "Difficile") q[2] = 0.0
+                // charge qui ne monte pas : la raison, dans l'Historique (Philippe, 11 décembre 2026 11 h 15, floor press 14 · 14 · 13 · 14 pour 12
+                // sans « Prochaine fois » ; 11 h 20 : « Ok » à « afficher la raison quand une charge ne monte pas »)
+                val nm = t(x.n, tr(x.n)); val kg = loadTxt(x.id, q[0])
+                fun reste(fr: String, en: String) { ups.getOrPut(e.d) { mutableListOf() }.add("=" + t("$nm reste à $kg : $fr", "$nm stays at $kg: $en")) }
+                if (x.done >= x.target && fe == "Difficile") { q[2] = 0.0; reste("ressenti difficile", "felt hard") }
                 else if (x.done >= x.target) {
                     q[2] = 0.0; q[1] += if (fe == "Facile") 2.0 else 1.0
                     if (q[1] >= need(x.id, st)) {
                         val nk = nextStep(x.id, q[0], 1)
-                        if (nk > q[0] && !capOk(x.id, nk, e.d, h, last[x.id]!!)) { q[1] = need(x.id, st).toDouble(); return@forEach } // plafond atteint : la hausse attend
+                        if (nk > q[0] && !capOk(x.id, nk, e.d, h, last[x.id]!!)) { // plafond atteint : la hausse attend
+                            q[1] = need(x.id, st).toDouble()
+                            val j = java.text.SimpleDateFormat("d MMM", fr.pgragnic.force.L.loc).format(java.util.Date(last[x.id]!! + 14 * DAY))
+                            val pc = Math.round(weeklyCap() * 100)
+                            reste("hausse limitée à +$pc % par semaine, ${loadTxt(x.id, nk)} au plus tard le $j", "increase capped at +$pc % a week, ${loadTxt(x.id, nk)} by $j at the latest")
+                            return@forEach }
                         if (nk > q[0]) { ups.getOrPut(e.d) { mutableListOf() }.add("↑" + t("${x.n} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}", "${tr(x.n)} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}")); q[0] = nk; h += e.d to nk; last[x.id] = e.d }
                         q[1] = 0.0
-                    }
+                    } else reste("séance réussie ${q[1].toInt()} sur ${need(x.id, st)} avant la hausse", "${q[1].toInt()} of ${need(x.id, st)} successful workouts before the increase")
                 } else if (x.done < x.target - 1) {
                     q[1] = 0.0; q[2]++
+                    if (q[2] < 2) reste("${x.done} répétitions sur ${x.target} à la série la plus dure ; si ça se répète, la charge baisse", "${x.done} of ${x.target} reps on the hardest set; if it happens again, the load goes down")
                     if (q[2] >= 2) { val nk = nextStep(x.id, q[0], -1); if (nk < q[0]) { ups.getOrPut(e.d) { mutableListOf() }.add("↓" + t("${x.n} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (répétitions manquées 2 fois)", "${tr(x.n)} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)} (reps missed twice)")); q[0] = nk }; q[2] = 0.0 }
-                } else { q[1] = 0.0; q[2] = 0.0 }
+                } else { q[1] = 0.0; q[2] = 0.0; reste("${x.done} répétitions sur ${x.target} à la série la plus dure", "${x.done} of ${x.target} reps on the hardest set") }
             }
         }
         // cran décidé avec le coach après une séance, ou charge précise demandée au coach : appliqué tant que l'exercice n'a pas été refait depuis
