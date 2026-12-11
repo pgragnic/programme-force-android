@@ -178,6 +178,11 @@ case " $POSES " in *" recupbadge "*)
   # avant-bras : option dans Réglages → Mon programme
   shot rb-prog --es lang fr --es theme light --ez seed true --ei tab 3 --es sub prog
   for i in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-prog-$i; done
+  # Historique : séance ouverte (date, ressenti, charge et objectif, réserve, raison quand la charge ne monte pas)
+  shot rb-hist --es lang fr --es theme light --ez seed true --ei tab 2 --es sub 2
+  for i in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 300; sleep 1; done; tapt "Historique"; sleep 1.5
+  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*40/100)) 400; sleep 1.5; cap rb-hist-1
+  adb shell input tap $((W/2)) $((H*30/100)); sleep 1.5; cap rb-hist-2; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*45/100)) 400; sleep 1.5; cap rb-hist-3
   # carte « Repos aujourd'hui » (aucun exercice aux muscles prêts), puis « M'entraîner quand même »
   adb shell pm clear fr.pgragnic.force; shot rb-repos --es lang fr --es theme light --ez seed true --ez repos true --ei tab 0
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*60/100)) 400; sleep 1.5; tapt "M.{1,6}entraîner quand même"; sleep 2; cap rb-repos-2; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 1.5; cap rb-repos-3
