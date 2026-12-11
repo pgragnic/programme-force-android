@@ -44,8 +44,23 @@ jobs:
             if ! printf '%s\n' "$files" | sed '/^$/d' | grep -qvE '^(distribution/whatsnew/|docs/|app/src/main/assets/nouveautes-(fr|en)\.txt$)'; then ok=true; echo "Même code que $sha, seuls changent : $(echo $files)"; break; fi
           done
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      # Paquet déjà construit par « APK » sur ce même commit, avec la même version et le même code : repris tel quel
+      # (Philippe, 11 décembre 2026 14 h 13 : « Oui ») ; sinon tests et construction comme avant.
+      - name: Paquet préparé à l'avance ?
+        id: prepare
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ok=false
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&status=success&head_sha=$GITHUB_SHA&per_page=1" -q '.workflow_runs[0].id' 2>/dev/null)
+          if [ -n "$run" ] && gh run download "$run" -R "$GITHUB_REPOSITORY" -n paquet-play -D paquet 2>/dev/null; then
+            read sha v c < paquet/version.txt || true
+            if [ "$sha" = "$GITHUB_SHA" ] && [ "$v" = "$VERSION_NAME" ] && [ "$c" = "$((1000 + GITHUB_RUN_NUMBER))" ] && [ -f "paquet/ProgrammeForce-$v.aab" ]; then
+              cp "paquet/ProgrammeForce-$v.aab" . && ok=true && echo "Paquet préparé repris : $v (code $c), construction $run"
+            else echo "Paquet préparé différent ($sha $v $c) : reconstruction"; fi
+          else echo "Pas de paquet préparé pour ce commit : construction"; fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
       - name: Tests de la logique
-        if: steps.dejateste.outputs.ok != 'true'
+        if: steps.dejateste.outputs.ok != 'true' && steps.prepare.outputs.ok != 'true'
         run: gradle :app:testDebugUnitTest --stacktrace
       # Numéro de version contrôlé avant tout usage (audit de sécurité du 22 novembre 2026, point 7) : il est repris dans des noms de fichiers.
       - name: Numéro de version Google Play
@@ -53,11 +68,13 @@ jobs:
           [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version attendue au format 1.2.3 : $VERSION_NAME"; exit 1; }
           echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Déchiffrer la clé de publication
+        if: steps.prepare.outputs.ok != 'true'
         env: { UPLOAD_PASS: "${{ secrets.UPLOAD_PASS }}" }
         run: |
           test -n "$UPLOAD_PASS" || { echo "Secret UPLOAD_PASS manquant (Settings → Secrets and variables → Actions)"; exit 1; }
           gpg --batch --pinentry-mode loopback --passphrase "$UPLOAD_PASS" -d -o "$RUNNER_TEMP/upload.jks" keystore/upload.jks.gpg
       - name: Paquet Google Play (AAB)
+        if: steps.prepare.outputs.ok != 'true'
         env: { UPLOAD_PASS: "${{ secrets.UPLOAD_PASS }}", UPLOAD_KS: "${{ runner.temp }}/upload.jks" }
         run: gradle :app:bundleRelease --stacktrace && cp app/build/outputs/bundle/release/app-release.aab "ProgrammeForce-$VERSION_NAME.aab"
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2

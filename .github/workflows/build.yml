@@ -8,6 +8,7 @@ on:
 # APK installable par-dessus. L'APK reste disponible dans les artefacts de chaque build (captures, essais).
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,10 +26,43 @@ jobs:
       - name: Compilation
         run: gradle :app:assembleDebug --stacktrace
       - name: Contrôle R8 du paquet de publication (taille du DEX)
+        if: github.ref != 'refs/heads/main'
         run: |
           gradle :app:assembleRelease --stacktrace
           a=$(ls app/build/outputs/apk/release/*.apk | head -1)
           unzip -l "$a" | awk '/classes[0-9]*\.dex$/ {s+=$1} END {printf "DEX : %.1f Mo\n", s/1e6}' | tee -a $GITHUB_STEP_SUMMARY
+      # Paquet Google Play construit à l'avance à chaque envoi sur main, avec le numéro de version suivant : à « Publication »,
+      # play.yml le reprend tel quel s'il correspond au même code et à la même version, sinon il le reconstruit
+      # (Philippe, 11 décembre 2026 14 h 13 : « Oui », clé de publication utilisée à chaque envoi sur main).
+      - name: Numéro de la prochaine version Google Play
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -q '[.[].tag_name|select(startswith("play-"))][0]')
+          v=$(echo "$tag" | sed -E 's/^play-([0-9]+\.[0-9]+\.)([0-9]+)-[0-9]+$/\1\2/')
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Dernière étiquette illisible : $tag"; exit 1; }
+          next="${v%.*}.$(( ${v##*.} + 1 ))"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play.yml/runs?per_page=1" -q '.workflow_runs[0].run_number')
+          echo "VERSION_NAME=$next" >> "$GITHUB_ENV"; echo "VERSION_CODE=$((1000 + n + 1))" >> "$GITHUB_ENV"
+          echo "Paquet préparé : $next (code $((1000 + n + 1)))" | tee -a $GITHUB_STEP_SUMMARY
+      - name: Déchiffrer la clé de publication
+        if: github.ref == 'refs/heads/main'
+        env: { UPLOAD_PASS: "${{ secrets.UPLOAD_PASS }}" }
+        run: |
+          test -n "$UPLOAD_PASS" || { echo "Secret UPLOAD_PASS manquant"; exit 1; }
+          gpg --batch --pinentry-mode loopback --passphrase "$UPLOAD_PASS" -d -o "$RUNNER_TEMP/upload.jks" keystore/upload.jks.gpg
+      - name: Paquet Google Play préparé (AAB)
+        if: github.ref == 'refs/heads/main'
+        env: { UPLOAD_PASS: "${{ secrets.UPLOAD_PASS }}", UPLOAD_KS: "${{ runner.temp }}/upload.jks" }
+        run: |
+          gradle :app:bundleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/upload.jks"
+          mkdir -p paquet && cp app/build/outputs/bundle/release/app-release.aab "paquet/ProgrammeForce-$VERSION_NAME.aab"
+          printf '%s %s %s\n' "$GITHUB_SHA" "$VERSION_NAME" "$VERSION_CODE" > paquet/version.txt
+          unzip -l paquet/*.aab | awk '/classes[0-9]*\.dex$/ {s+=$1} END {printf "DEX : %.1f Mo\n", s/1e6}' | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.ref == 'refs/heads/main'
+        with: { name: paquet-play, path: paquet, retention-days: 7 }
       - name: Renommer
         run: cp app/build/outputs/apk/debug/app-debug.apk ProgrammeForce.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
