@@ -243,6 +243,14 @@ class BilansTest {
         Recup.refresh()
     }
 
+    @Test fun remplacantIsolationApresLesGrosExercices() {
+        // séance du 11 décembre : le curl marteau remplace le rowing, en tête de séance
+        val l = listOf("hammer", "sldl", "floor", "kbgoblet", "press", "plank")
+        assertEquals(listOf("sldl", "floor", "kbgoblet", "press", "hammer", "plank"), Recup.range(l, setOf("hammer")))
+        assertEquals(l, Recup.range(l, emptySet()))
+        assertEquals(listOf("hammer", "plank"), Recup.range(listOf("hammer", "plank"), setOf("hammer")))
+    }
+
     @Test fun avantBrasDouziemeMuscleEtFinition() {
         assertEquals(12, Recovery.MUS.size); assertTrue(Finition.IDS.all { it in Prog.EX && Prog.raw["POSES3"]!!.jsonObject.containsKey(it) })
         Store.log.value = emptyList(); GearStore.g.value = base; Recup.refresh()

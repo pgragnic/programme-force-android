@@ -189,7 +189,15 @@ object Recup {
     /** ordre de la séance après remplacements et retraits */
     fun apply(c: Int, ex: List<String>): List<String> {
         val p = plan(c, ex); if (p.isEmpty()) return ex
-        return ex.mapNotNull { id -> val ch = p.firstOrNull { it.id == id }; when (ch?.kind) { "swap" -> ch.to; "drop" -> null; else -> id } }.distinct()
+        val l = ex.mapNotNull { id -> val ch = p.firstOrNull { it.id == id }; when (ch?.kind) { "swap" -> ch.to; "drop" -> null; else -> id } }.distinct()
+        return range(l, p.filter { it.kind == "swap" && it.to in Prog.PAUSE_45 && Prog.gros(it.id) }.mapNotNull { it.to }.toSet())
+    }
+    /** Remplaçant d'isolation (curl, élévations, extensions…) d'un gros exercice : placé après le dernier gros exercice, avant le gainage
+     *  (Philippe, 11 décembre 2026 8 h 00, curl marteau en tête de séance avant le soulevé de terre jambes tendues ; « Ok » au déplacement). */
+    fun range(l: List<String>, iso: Set<String>): List<String> {
+        val reste = l.filter { it !in iso }; val m = l.filter { it in iso }; if (m.isEmpty()) return l
+        val i = reste.indexOfLast { Prog.gros(it) } + 1
+        return reste.take(i) + m + reste.drop(i)
     }
     /** séries en moins pour l'exercice (dans la séance [ex] d'origine) */
     fun less(c: Int, ex: List<String>, id: String) = if (plan(c, ex).any { it.id == id && it.kind == "less" }) 1 else 0
