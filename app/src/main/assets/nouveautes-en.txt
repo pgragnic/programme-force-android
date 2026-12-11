@@ -1,3 +1,6 @@
+1.2.38 · December 11, 2026
+• Coach: more natural explanations, no workout letters
+
 1.2.36 · December 11, 2026
 • Weekly volume: both dumbbells counted
 • Loads: reason for drops, coach mention

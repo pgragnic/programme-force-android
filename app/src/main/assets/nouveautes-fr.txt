@@ -1,3 +1,6 @@
+1.2.38 · 11 décembre 2026
+• Coach : explications plus naturelles, sans lettres de séance
+
 1.2.36 · 11 décembre 2026
 • Volume par semaine : les deux haltères comptés
 • Charges : raison des baisses, mention du coach
