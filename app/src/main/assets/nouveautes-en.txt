@@ -1,3 +1,6 @@
+1.2.34 · December 11, 2026
+• Adjusted workout: isolation exercise placed after the big lifts
+
 1.2.33 · December 10, 2026
 • Forearms: 12th tracked muscle, optional finisher
 • "Rest today" when your muscles are recovering

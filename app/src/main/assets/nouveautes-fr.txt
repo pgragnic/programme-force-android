@@ -1,3 +1,6 @@
+1.2.34 · 11 décembre 2026
+• Séance adaptée : exercice d'isolation ajouté après les gros exercices
+
 1.2.33 · 10 décembre 2026
 • Avant-bras : 12e muscle suivi, finition en option
 • « Repos aujourd'hui » quand tes muscles récupèrent
