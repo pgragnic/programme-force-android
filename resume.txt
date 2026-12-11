@@ -1,0 +1,2 @@
+56 poses sans remarque sur 77 ; poses modifiées : press
+Aucune régression.
