@@ -1,3 +1,8 @@
+1.2.35 · 11 décembre 2026
+• Pause : +15 s / −15 s pendant le repos
+• Historique plus clair, avec la raison quand une charge ne monte pas
+• Développé militaire : animation corrigée
+
 1.2.34 · 11 décembre 2026
 • Séance adaptée : exercice d'isolation ajouté après les gros exercices
 
