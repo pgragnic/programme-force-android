@@ -20,7 +20,8 @@ class ChargesTest {
         assertEquals(25.0, l[0].pct, 1e-6)
         assertEquals(now - 2 * 86_400_000L, l[0].derniereHausse)
         assertNull(l[1].derniereHausse)
-        assertEquals(2.5 + 0.0 - 1.0, Charges.gain4(l), 1e-6)
+        assertEquals(2, l[0].hausses); assertEquals(0, l[1].hausses); assertEquals(0, l[2].hausses)
+        assertEquals(2, Charges.hausses4(l))
     }
 
     @Test fun sansChargeOuEnSecondesIgnores() {
@@ -40,11 +41,13 @@ class ChargesTest {
 
     @Test fun oiseauBaisseVoulueNouveauDepart() {
         val l = un(iso(20, 5.8, 10, 10), iso(12, 5.8, 10, 10), iso(3, 3.8, 12, 12))
-        assertEquals(Charges.Etat.DEPART, l.etat); assertEquals(3.8, l.depart, 1e-6); assertEquals(0.0, Charges.gain4(listOf(l)), 1e-6)
+        assertEquals(Charges.Etat.DEPART, l.etat); assertEquals(3.8, l.depart, 1e-6); assertEquals(0, Charges.hausses4(listOf(l)))
     }
     @Test fun oiseauRepetitionsEnPlusProgression() {
         val l = un(iso(20, 5.8, 10, 10), iso(12, 3.8, 12, 12), iso(6, 3.8, 13, 13), iso(1, 3.8, 14, 14))
         assertEquals(Charges.Etat.HAUSSE, l.etat); assertEquals(2, l.iso!!.gain); assertEquals(now - 86_400_000L, l.derniereHausse)
+        // une répétition de plus à charge égale compte comme une hausse (Philippe, 12 décembre 2026 13 h 16) ; nouveau départ exclu
+        assertEquals(2, l.hausses)
         assertTrue(l.iso!!.niveau.zipWithNext().all { (a, b) -> b > a })
         // charge montée, retour à 12 répétitions : toujours une progression
         val m = un(iso(12, 3.8, 15, 15), iso(1, 4.8, 12, 12))
@@ -69,5 +72,38 @@ class ChargesTest {
         val l = Charges.lignes(listOf(e(20, "a" to 4.8), e(10, "a" to 3.8), e(1, "a" to 4.8), e(1, "b" to 5.0)), now)
         assertNull(l.first { it.id == "a" }.derniereHausse)
         assertEquals(Charges.Etat.DEPART, l.first { it.id == "b" }.etat)
+    }
+
+    // ---------- Revue du 12 décembre 2026 : décharge (D1) et nombre de hausses (D9) ----------
+    private fun dl(day: Long, vararg x: Pair<String, Double>) = e(day, *x).copy(w = 7)
+
+    @Test fun dechargeIgnoreeDansLeTableauDeBord() {
+        // en pleine décharge : pas de « Baisse »
+        val pendant = Charges.lignes(listOf(e(40, "a" to 10.0), e(20, "a" to 10.0), dl(3, "a" to 8.0)), now).single()
+        assertEquals(Charges.Etat.PLATEAU, pendant.etat); assertEquals(10.0, pendant.actuelle, 1e-6); assertEquals(0, pendant.hausses)
+        // 4 semaines après : la décharge n'est pas le point de comparaison, pas de « Progression » à tort
+        val apres = Charges.lignes(listOf(e(40, "a" to 10.0), dl(33, "a" to 8.0), e(20, "a" to 10.0), e(5, "a" to 10.0)), now).single()
+        assertEquals(Charges.Etat.PLATEAU, apres.etat); assertEquals(10.0, apres.il4, 1e-6); assertNull(apres.derniereHausse); assertEquals(0, apres.hausses)
+        // exercice fait seulement en décharge : gardé
+        assertEquals(1, Charges.lignes(listOf(dl(3, "b" to 4.0)), now).size)
+    }
+
+    @Test fun nombreDeHaussesSurQuatreSemaines() {
+        // hausse d'avant la fenêtre non comptée, retour à une charge déjà atteinte non compté
+        val l = Charges.lignes(listOf(e(50, "a" to 9.0), e(40, "a" to 10.0), e(20, "a" to 11.0), e(15, "a" to 10.0), e(10, "a" to 11.0), e(5, "a" to 12.0)), now).single()
+        assertEquals(2, l.hausses)
+        // isolation : la décharge ne compte pas, la charge qui monte non plus deux fois
+        val m = un(iso(20, 3.8, 12, 12), iso(12, 3.8, 13, 13), Entry(d = now - 8 * 86_400_000L, w = 7, s = "A", ex = listOf(ExRec("revfly", "Oiseau", 2.8, 10, done = 10))), iso(3, 4.8, 12, 12))
+        assertEquals(2, m.hausses)
+    }
+
+    @Test fun texteDesHausses() {
+        val en = L.en
+        try {
+            L.en = false
+            assertEquals("0 hausse en 4 semaines", Charges.hausses4Txt(0)); assertEquals("1 hausse en 4 semaines", Charges.hausses4Txt(1)); assertEquals("3 hausses en 4 semaines", Charges.hausses4Txt(3))
+            L.en = true
+            assertEquals("0 increases in 4 weeks", Charges.hausses4Txt(0)); assertEquals("1 increase in 4 weeks", Charges.hausses4Txt(1)); assertEquals("3 increases in 4 weeks", Charges.hausses4Txt(3))
+        } finally { L.en = en }
     }
 }

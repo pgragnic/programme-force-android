@@ -35,12 +35,17 @@ object Reeval {
     private fun hist(log: List<Entry>, id: String, since: Long = 0L): List<ExRec> =
         log.filter { it.d >= since }.sortedByDescending { it.d }.mapNotNull { e -> e.ex.firstOrNull { it.id == id } }
 
-    fun failed(log: List<Entry>, id: String): Boolean { val h = hist(log, id).take(FAIL_RUN); return h.size == FAIL_RUN && h.all { it.done < it.target } }
+    /** Raté : une répétition manquée est tolérée, comme dans la progression des charges (Prog.computeLoads, isoStep) ;
+     *  raté = au moins 2 répétitions de moins que l'objectif à la série la plus dure (revue du 12 décembre 2026, D3). */
+    fun failed(log: List<Entry>, id: String): Boolean { val h = hist(log, id).take(FAIL_RUN); return h.size == FAIL_RUN && h.all { it.done < it.target - 1 } }
 
+    /** Plateau : même charge sur 4 séances réussies, semaines de décharge ignorées ; en isolation (double progression, 12 à 15 répétitions),
+     *  des répétitions gagnées à charge égale sont une progression, pas un plateau (revue du 12 décembre 2026, D2). */
     fun plateau(log: List<Entry>, id: String, now: Long): Boolean {
         if (!Prog.hasDb(id)) return false
-        val h = hist(log, id, now - DAYS * DAY)
-        return h.size >= PLATEAU_N && h.all { it.done >= it.target && it.kg > 0 } && h.map { it.kg }.toSet().size == 1
+        val h = hist(log.filter { !Prog.isDl(it.w) }, id, now - DAYS * DAY)
+        if (h.size < PLATEAU_N || !h.all { it.done >= it.target && it.kg > 0 } || h.map { it.kg }.toSet().size != 1) return false
+        return id !in Prog.ISO_DP || h.first().done <= h.last().done   // h : du plus récent au plus ancien
     }
 
     /** Séances des 4 dernières semaines où l'exercice était prévu mais pas fait (séance presque complète), sauté ou remplacé. */

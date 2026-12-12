@@ -34,7 +34,12 @@ fun ChargesScreen() {
     val log by Store.log.collectAsState(); val st by Store.st.collectAsState()
     val now = remember(log) { System.currentTimeMillis() }
     val L = remember(log) { Charges.lignes(log, now) }
-    val next = remember(log, st) { Prog.computeLoads(log, st); L.associate { it.id to Prog.loads[it.id]?.get(0) } }
+    // semaine de décharge : « prochaine fois » montre la charge et les répétitions de la séance allégée (revue du 12 décembre 2026, D4)
+    val dl = Prog.isDl(st.w)
+    val next = remember(log, st) { Prog.computeLoads(log, st)
+        L.associate { l -> l.id to Prog.loads[l.id]?.let { if (dl) Prog.kgOf(l.id, st.w, st) else it[0] }?.let { kg ->
+            val reps = if (dl || l.iso != null) runCatching { Prog.work(l.id, st.w).reps }.getOrNull() ?: (if (l.iso != null) Prog.isoReps(l.id) else null) else null
+            Prochaine(kg, reps, dl) } } }
     var open by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (L.isEmpty()) Panel { Text(t("Le tableau de bord apparaîtra après ta première séance avec des charges.", "The dashboard will appear after your first workout with weights."), color = C.muted, fontSize = 14.sp) }
@@ -46,8 +51,8 @@ fun ChargesScreen() {
                     Tuile(L.count { it.etat == Charges.Etat.PLATEAU }, t("en plateau", "plateau"), C.warm)
                     Tuile(L.count { it.etat == Charges.Etat.BAISSE }, t("en baisse", "lower"), C.danger)
                 }
-                val g = Charges.gain4(L)
-                Text((if (g >= 0) "+" else "−") + Prog.fk(kotlin.math.abs(g)) + t(" kg cumulés sur tes exercices", " kg in total across your exercises"),
+                // nombre de hausses à la place des « kg cumulés » (Philippe, 12 décembre 2026 13 h 16 : « Oui »)
+                Text(Charges.hausses4Txt(Charges.hausses4(L)),
                     color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
             }
             Panel {
@@ -62,6 +67,9 @@ fun ChargesScreen() {
     }
 }
 
+/** Prochaine séance d'un exercice : charge (kg ou niveau d'élastique), répétitions si utiles, semaine de décharge. */
+private class Prochaine(val kg: Double, val reps: Int?, val decharge: Boolean)
+
 @Composable
 private fun RowScope.Tuile(n: Int, label: String, col: Color) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
     Text("$n", color = col, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -71,8 +79,8 @@ private fun RowScope.Tuile(n: Int, label: String, col: Color) = Column(Modifier.
 private fun couleur(e: Charges.Etat) = when (e) { Charges.Etat.HAUSSE -> C.effort; Charges.Etat.PLATEAU -> C.warm; Charges.Etat.BAISSE -> C.danger; Charges.Etat.DEPART -> C.muted }
 
 @Composable
-private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClick: () -> Unit) {
-    val fmt = remember { DateTimeFormatter.ofPattern("d MMM", if (fr.pgragnic.force.L.en) Locale.ENGLISH else Locale.FRENCH) }
+private fun LigneCharge(l: Charges.Ligne, next: Prochaine?, ouvert: Boolean, onClick: () -> Unit) {
+    val fmt = remember(fr.pgragnic.force.L.en) { DateTimeFormatter.ofPattern("d MMM", if (fr.pgragnic.force.L.en) Locale.ENGLISH else Locale.FRENCH) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -86,6 +94,11 @@ private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClic
                         (if (kg) (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)"
                         else (if (iso.gain >= 0) "+" else "−") + kotlin.math.abs(iso.gain).let { n -> t("$n répétition${if (n > 1) "s" else ""}", "$n rep${if (n > 1) "s" else ""}") }),
                         color = C.ink, fontSize = 13.sp)
+                } else if (Charges.bande(l.id)) {
+                    // élastique : niveaux de résistance, jamais des kg ni un pourcentage (revue du 12 décembre 2026, D5)
+                    val n = kotlin.math.abs(l.gain).roundToInt()
+                    Text(Prog.loadTxt(l.id, l.depart) + " → " + Prog.loadTxt(l.id, l.actuelle) + if (n == 0) "" else " · " + (if (l.gain >= 0) "+" else "−") +
+                        t("$n niveau${if (n > 1) "x" else ""}", "$n level${if (n > 1) "s" else ""}"), color = C.ink, fontSize = 13.sp)
                 } else Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
                     color = C.ink, fontSize = 13.sp)
                 fun jour(d: Long) = Instant.ofEpochMilli(d).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt)
@@ -97,8 +110,10 @@ private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClic
                     b != null -> t("Baissée le ${jour(b.first)}", "Lowered on ${jour(b.first)}") + (if (b.second.isNotEmpty()) " : ${b.second}".let { if (fr.pgragnic.force.L.en) it.drop(1) else it } else "")
                     h != null -> t("Dernière hausse : $h", "Last increase: $h")
                     else -> t("Pas encore de hausse", "No increase yet") }
-                Text(debut + (next?.let { val r = if (l.iso != null) " × ${Prog.isoReps(l.id)}" else ""
-                        t(" · prochaine fois ${Prog.fk(it)} kg$r", " · next time ${Prog.fk(it)} kg$r") + if (l.id in Prog.parCoach) t(" (fixé avec le coach)", " (set with the coach)") else "" } ?: ""),
+                Text(debut + (next?.let { val r = it.reps?.let { n -> " × $n" } ?: ""
+                        t(" · prochaine fois ${Prog.loadTxt(l.id, it.kg)}$r", " · next time ${Prog.loadTxt(l.id, it.kg)}$r") +
+                        (if (it.decharge) t(" (semaine de décharge)", " (deload week)") else "") +
+                        if (l.id in Prog.parCoach) t(" (fixé avec le coach)", " (set with the coach)") else "" } ?: ""),
                     color = C.muted, fontSize = 12.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -107,7 +122,7 @@ private fun LigneCharge(l: Charges.Ligne, next: Double?, ouvert: Boolean, onClic
                     color = couleur(l.etat), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
-        if (ouvert) LineChart(l.pts.map { Pt(it.first, it.second) }.let { p -> if (next != null) p + Pt(System.currentTimeMillis(), next) else p },
+        if (ouvert) LineChart(l.pts.map { Pt(it.first, it.second) }.let { p -> if (next != null) p + Pt(System.currentTimeMillis(), next.kg) else p },
             t("La courbe apparaîtra après deux séances avec cet exercice.", "The chart will appear after two workouts with this exercise."), step = true)
     }
 }

@@ -10,30 +10,41 @@ object Charges {
      *  compte des deux (Philippe, 10 décembre 2026 21 h 19 : « Ok » à : répétitions affichées, une répétition de plus = progression à
      *  charge égale, nouveau départ après une baisse voulue, sans rouge). */
     data class Iso(val depart: Int, val actuelles: Int, val niveau: List<Double>) { val gain get() = actuelles - depart }
-    /** pts : (date, charge) de chaque séance avec l'exercice, dans l'ordre. */
+    /** pts : (date, charge) de chaque séance avec l'exercice, dans l'ordre ; hausses : nombre de hausses sur les 4 dernières semaines
+     *  (charge jamais atteinte avant, niveau d'élastique en plus, ou en isolation une répétition de plus à charge égale). */
     data class Ligne(val id: String, val pts: List<Pair<Long, Double>>, val depart: Double, val actuelle: Double, val il4: Double,
-                     val derniereHausse: Long?, val etat: Etat, val iso: Iso? = null) {
+                     val derniereHausse: Long?, val etat: Etat, val iso: Iso? = null, val hausses: Int = 0) {
         val gain get() = actuelle - depart
         val pct get() = if (depart > 0) gain / depart * 100 else 0.0
     }
     const val FENETRE = 28L * 86_400_000L
 
+    /** Exercice à élastique : la « charge » est un niveau de résistance (1, 2, 3…), pas des kg. */
+    fun bande(id: String) = Prog.EX[id]?.lt == "band"
+
     fun lignes(log: List<Entry>, now: Long = System.currentTimeMillis()): List<Ligne> {
-        val pts = LinkedHashMap<String, MutableList<Pair<Long, Double>>>()
-        log.filter { it.d <= now }.sortedBy { it.d }.forEach { e -> e.ex.forEach { x -> if (x.kg > 0 && x.unit != "s") pts.getOrPut(x.id) { ArrayList() } += e.d to x.kg } }
         val tri = log.filter { it.d <= now }.sortedBy { it.d }
-        return pts.map { (id, p) ->
+        fun pts(l: List<Entry>): LinkedHashMap<String, MutableList<Pair<Long, Double>>> {
+            val m = LinkedHashMap<String, MutableList<Pair<Long, Double>>>()
+            l.forEach { e -> e.ex.forEach { x -> if (x.kg > 0 && x.unit != "s") m.getOrPut(x.id) { ArrayList() } += e.d to x.kg } }
+            return m
+        }
+        // semaines de décharge ignorées, comme pour l'isolation : une charge allégée exprès n'est ni une baisse, ni le point de comparaison
+        // d'une « Progression » 4 semaines plus tard (revue du 12 décembre 2026, D1) ; exercice fait seulement en décharge : gardé tel quel
+        val tout = pts(tri); val hors = pts(tri.filter { !Prog.isDl(it.w) })
+        return tout.keys.map { id ->
             if (id in Prog.ISO_DP) ligneIso(id, tri, now)?.let { return@map it }
+            val p = hors[id] ?: tout[id]!!
             val depart = p.first().second; val actuelle = p.last().second
             // charge il y a 4 semaines : dernière séance avant la fenêtre, sinon la première
             val il4 = p.lastOrNull { it.first < now - FENETRE }?.second ?: depart
             // hausse = charge jamais atteinte avant : revenir à sa charge après une baisse n'en est pas une
             // (Philippe, 11 décembre 2026 13 h 54 : développé militaire 4,8 → 3,8 → 4,8 kg affiché « Dernière hausse : 11 déc. »)
-            var hausse: Long? = null; var max = p[0].second
-            for (i in 1 until p.size) if (p[i].second > max + 1e-6) { hausse = p[i].first; max = p[i].second }
+            var hausse: Long? = null; var max = p[0].second; var n = 0
+            for (i in 1 until p.size) if (p[i].second > max + 1e-6) { hausse = p[i].first; max = p[i].second; if (p[i].first >= now - FENETRE) n++ }
             // une seule séance : rien à comparer, « Première séance » (même jour : l'extension triceps couché était en « Plateau »)
             val etat = when { p.size == 1 -> Etat.DEPART; actuelle > il4 + 1e-6 -> Etat.HAUSSE; actuelle < il4 - 1e-6 -> Etat.BAISSE; else -> Etat.PLATEAU }
-            Ligne(id, p, depart, actuelle, il4, hausse, etat)
+            Ligne(id, p, depart, actuelle, il4, hausse, etat, hausses = n)
         }.sortedWith(compareByDescending<Ligne> { it.pct }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
     }
 
@@ -51,11 +62,10 @@ object Charges {
         }
         val q = p.drop(ref); val dep = q.first(); val act = q.last()
         val il4 = q.lastOrNull { it.d < now - FENETRE } ?: dep
-        var hausse: Long? = null; var max = dep.reps
+        var hausse: Long? = null; var max = dep.reps; var n = 0
         for (i in 1 until q.size) {
-            if (q[i].kg > q[i - 1].kg + 1e-6) { hausse = q[i].d; max = q[i].reps }
-            else if (q[i].kg < q[i - 1].kg - 1e-6) max = q[i].reps
-            else if (q[i].reps > max) { hausse = q[i].d; max = q[i].reps }
+            val up = if (q[i].kg > q[i - 1].kg + 1e-6) true else if (q[i].kg < q[i - 1].kg - 1e-6) { max = q[i].reps; false } else q[i].reps > max
+            if (up) { hausse = q[i].d; max = q[i].reps; if (q[i].d >= now - FENETRE) n++ }
         }
         val etat = when {
             q.size == 1 -> Etat.DEPART
@@ -65,9 +75,14 @@ object Charges {
             else -> Etat.PLATEAU }
         // hauteur de la mini-courbe : la charge, plus un quart de kg par répétition au-dessus de 12 (toujours moins qu'un cran de charge)
         val niveau = q.map { it.kg + (it.reps - Prog.ISO_MIN).coerceIn(0, Prog.ISO_MAX - Prog.ISO_MIN) * .25 }
-        return Ligne(id, p.map { it.d to it.kg }, dep.kg, act.kg, il4.kg, hausse, etat, Iso(dep.reps, act.reps, niveau))
+        return Ligne(id, p.map { it.d to it.kg }, dep.kg, act.kg, il4.kg, hausse, etat, Iso(dep.reps, act.reps, niveau), n)
     }
 
-    /** Gain cumulé sur 4 semaines (somme des écarts de charge de chaque exercice). */
-    fun gain4(l: List<Ligne>) = l.sumOf { it.actuelle - it.il4 }
+    /** Nombre de hausses sur les 4 dernières semaines, tous exercices confondus, à la place des « kg cumulés » qui additionnaient kg par haltère,
+     *  kg de barre et niveaux d'élastique (Philippe, 12 décembre 2026 13 h 16 : « Oui » à « N hausses en 4 semaines », isolation comprise).
+     *  Semaines de décharge et nouveau départ après une baisse voulue exclus. */
+    fun hausses4(l: List<Ligne>) = l.sumOf { it.hausses }
+
+    /** « 3 hausses en 4 semaines » / « 1 increase in 4 weeks ». */
+    fun hausses4Txt(n: Int) = t("$n hausse${if (n > 1) "s" else ""} en 4 semaines", "$n increase${if (n == 1) "" else "s"} in 4 weeks")
 }
