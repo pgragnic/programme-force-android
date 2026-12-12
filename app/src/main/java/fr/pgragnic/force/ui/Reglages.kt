@@ -32,6 +32,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.pgragnic.force.*
@@ -74,7 +81,7 @@ fun ReglagesScreen() {
                     NewsPanel(); LegalPanel()
                     Panel {
                         Text("Comment ça marche", color = C.ink, fontWeight = FontWeight.Bold)
-                        Text(t("Un programme sans fin, 4 séances (A, B, C, D) à répartir dans la semaine, adaptées à ton matériel. Toutes les 4 semaines, un bilan change les exercices seulement si besoin. Pendant chaque pause, note les répétitions faites et combien tu aurais encore pu en faire : la charge monte quand c'est réussi plusieurs fois, et baisse après deux échecs.", "A program that never ends, 4 sessions (A, B, C, D) spread over the week, adapted to your equipment. Every 4 weeks, a review changes exercises only if needed. During each rest, log the reps you did and how many more you could have done: the load goes up after several successes and down after two misses."), color = C.muted)
+                        Text(t("Un programme sans fin, de 3 à 6 séances par semaine selon ton choix, adaptées à ton matériel et à la récupération de tes muscles : chaque jour, l'appli propose la séance qui les ménage le mieux. Toutes les 4 semaines, un bilan change les exercices seulement si besoin. Pendant chaque pause, note les répétitions faites et combien tu aurais encore pu en faire : la charge monte quand c'est réussi plusieurs fois, et baisse après deux échecs.", "A program that never ends, 3 to 6 workouts a week as you choose, adapted to your equipment and to your muscles' recovery: each day, the app suggests the workout that spares them best. Every 4 weeks, a review changes exercises only if needed. During each rest, log the reps you did and how many more you could have done: the load goes up after several successes and down after two misses."), color = C.muted)
                         Text(t("Version ${BuildConfig.VERSION_NAME}. Personnage : MakeHuman (domaine public, CC0). Muscles : atlas BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 JP).", "Version ${BuildConfig.VERSION_NAME}. Character: MakeHuman (public domain, CC0). Muscles: BodyParts3D atlas, © The Database Center for Life Science (CC BY-SA 2.1 JP)."), color = C.muted, fontSize = 12.sp)
                     }
                 }
@@ -158,10 +165,10 @@ fun ProgrammePage() {
     }
     Panel {
         Text(t("Séances par semaine", "Workouts per week"), color = C.ink, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(3, 4, 5, 6).forEach { n -> val on = g.perWeek == n
                 Text("$n", color = if (on) C.bg else C.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).clickable { GearStore.save(ctxOf(), g.copy(perWeek = n)) }.padding(vertical = 10.dp)) }
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { GearStore.save(ctxOf(), g.copy(perWeek = n)) }.padding(vertical = 10.dp)) }
         }
         Text(t("La semaine du programme avance chaque lundi. La prochaine séance est choisie pour laisser récupérer les muscles déjà travaillés.",
             "The program week moves on every Monday. Your next workout is picked to let recently worked muscles recover."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
@@ -171,11 +178,11 @@ fun ProgrammePage() {
     AvantBrasPanel()
     Panel {
         Text(t("Pause entre séries", "Rest between sets"), color = C.ink, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // pause choisie par exercice ; ce réglage la décale (Philippe, 1er décembre 2026 : « 1. B »), gardé en secondes (30, 45, 60) pour le compte
             listOf(Triple(30, "Courte", "Short"), Triple(45, "Normale", "Normal"), Triple(60, "Longue", "Long")).forEach { (r, fr, en) -> val on = Prog.restLevel(st.rest) == Prog.restLevel(r)
                 Text(t(fr, en), color = if (on) C.bg else C.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).clickable { Store.setSettings { it.rest = r } }.padding(vertical = 10.dp)) }
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { Store.setSettings { it.rest = r } }.padding(vertical = 10.dp)) }
         }
         Text(t("Chaque exercice a sa pause : 60 s pour les gros exercices, 45 s pour les exercices d'un seul muscle, 30 s pour le gainage et les abdos. Courte : 15 s de moins. Longue : 30 s de plus, 60 s au plus (90 s pour les gros exercices en prise de muscle).",
             "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most (90 s for big lifts when building muscle)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
@@ -224,11 +231,11 @@ fun ProgressionPanel(st: Settings) {
             val cur = when (k) { "leg" -> st.upLeg; "back" -> st.upBack; else -> st.upTop }
             Text(n, color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
             Text(ex, color = C.muted, fontSize = 12.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { v -> val on = cur == v
                     Text("$v", color = if (on) C.bg else C.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg)
-                            .clickable { Store.setSettings { when (k) { "leg" -> it.upLeg = v; "back" -> it.upBack = v; else -> it.upTop = v } } }.padding(vertical = 10.dp)) }
+                            .selectable(selected = on, role = Role.RadioButton) { Store.setSettings { when (k) { "leg" -> it.upLeg = v; "back" -> it.upBack = v; else -> it.upTop = v } } }.padding(vertical = 10.dp)) }
             }
         }
         Text(t("Une séance « Facile » avec l'objectif atteint compte double. Le plafond de hausse par semaine s'applique toujours.",
@@ -248,7 +255,7 @@ fun AccountPanel(welcome: Boolean = false) {
             // écran d'accueil : Google d'abord (le plus simple), puis l'e-mail
             if (welcome && user == null && Store.googleReady) {
                 val act0 = androidx.compose.ui.platform.LocalContext.current
-                Button(onClick = { scope.launch { msg = Store.signInGoogle(act0) } }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(t("Continuer avec Google", "Continue with Google"), fontWeight = FontWeight.Bold) }
+                Button(onClick = { scope.launch { msg = Store.signInGoogle(act0) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("Continuer avec Google", "Continue with Google"), fontWeight = FontWeight.Bold) }
                 Text(t("ou avec ton e-mail", "or with your email"), color = C.muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             val rec by Store.recovery.collectAsState()
@@ -343,8 +350,11 @@ fun RappelPanel() {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 t("LMMJVSD", "MTWTFSS").forEachIndexed { i, l ->
                     val on = (c.days shr i) and 1 == 1
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) C.ink else C.bg).clickable { upd(c.copy(days = c.days xor (1 shl i))) }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                        Text(l.toString(), color = if (on) C.bg else C.muted, fontWeight = FontWeight.Bold)
+                    // TalkBack : nom complet du jour et case cochée ou non, au lieu de « M », « M » (revue du 12 décembre 2026, E6)
+                    val jour = java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, L.loc)
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) C.ink else C.bg)
+                        .toggleable(value = on, role = Role.Checkbox) { upd(c.copy(days = c.days xor (1 shl i))) }.semantics { contentDescription = jour }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                        Text(l.toString(), color = if (on) C.bg else C.muted, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }
@@ -432,8 +442,9 @@ fun LegalPanel() {
         Text("Santé et confidentialité", color = C.ink, fontWeight = FontWeight.Bold)
         Text(t("UpRep n'est pas un dispositif médical. En cas de doute sur ta santé, demande l'avis d'un médecin avant de t'entraîner, et arrête en cas de douleur ou de malaise.", "UpRep is not a medical device. If in doubt about your health, ask a doctor before training, and stop if you feel pain or unwell."), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         // liens l'un sous l'autre : côte à côte, « Supprimer mon compte » était coupé (Philippe, 15 novembre 17 h 43 : « Supprimer mon compte est tronqué »)
-        TextButton(onClick = { open(SITE + "confidentialite.html") }, contentPadding = PaddingValues(0.dp)) { Text(t("Politique de confidentialité", "Privacy policy")) }
-        TextButton(onClick = { open(SITE + "suppression.html") }, contentPadding = PaddingValues(0.dp)) { Text(t("Supprimer mon compte", "Delete my account")) }
+        // pages en anglais quand l'appli est en anglais (revue du 12 décembre 2026, A6)
+        TextButton(onClick = { open(SITE + if (L.en) "privacy.html" else "confidentialite.html") }, contentPadding = PaddingValues(0.dp)) { Text(t("Politique de confidentialité", "Privacy policy")) }
+        TextButton(onClick = { open(SITE + if (L.en) "delete-account.html" else "suppression.html") }, contentPadding = PaddingValues(0.dp)) { Text(t("Supprimer mon compte", "Delete my account")) }
     }
 }
 
@@ -446,9 +457,9 @@ fun FeedbackPanel() {
     Panel {
         Text("Ton avis compte", color = C.ink, fontWeight = FontWeight.Bold)
         Text("Une idée d'amélioration, un problème, un exercice qui manque ? Écris-le ici : chaque message est lu.", color = C.muted, fontSize = 13.sp)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("idee" to "Idée", "probleme" to "Problème", "avis" to "Commentaire").forEach { (k, t) ->
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (kind == k) C.ink else C.bg).clickable { kind = k }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (kind == k) C.ink else C.bg).selectable(selected = kind == k, role = Role.RadioButton) { kind = k }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                     Text(t, color = if (kind == k) C.bg else C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
@@ -484,11 +495,11 @@ fun DureePanel() {
         Text(t("Si une séance dépasse, l'appli retire une série au gainage puis aux petits exercices, jamais en dessous de 2 séries ; les gros exercices et tes zones à travailler passent en dernier.",
             "If a workout runs over, the app drops a set from core work, then from smaller exercises, never below 2 sets; big lifts and your focus areas come last."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         val opts = listOf(30, 35, 40, 45, null)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             opts.forEach { m ->
                 val on = g.maxMin == m
-                Text(m?.let { "$it min" } ?: t("Sans limite", "No limit"), color = if (on) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(if (m == null) 1.6f else 1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).clickable { GearStore.save(ctx, g.copy(maxMin = m)) }.padding(vertical = 9.dp))
+                Text(m?.let { "$it min" } ?: t("Sans limite", "No limit"), color = if (on) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
+                    modifier = Modifier.weight(if (m == null) 1.6f else 1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { GearStore.save(ctx, g.copy(maxMin = m)) }.wrapContentHeight().padding(vertical = 9.dp))
             }
         }
     }

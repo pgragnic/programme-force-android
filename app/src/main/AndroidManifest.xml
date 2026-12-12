@@ -18,6 +18,9 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Force">
+        <!-- Android 16 ignore le blocage en portrait sur les grands écrans (tablettes, pliables) : on garde le portrait tant que l'appli
+             n'est pas pensée pour le paysage (revue du 12 décembre 2026, E7). Option valable pour Android 16 (cible 36). -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

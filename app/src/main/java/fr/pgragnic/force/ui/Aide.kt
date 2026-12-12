@@ -53,11 +53,12 @@ private class HelpItem(val h: String, val t: String, val legend: Boolean = false
 
 private fun helpOf(screen: String): Pair<String, List<HelpItem>> = when (screen) {
     "seance" -> t("Comment lire cet écran", "How to read this screen") to listOf(
-        HelpItem(t("La prochaine séance", "Your next workout"), t("L'appli propose la séance qui ménage le mieux tes muscles encore fatigués. Touche « Changer » pour en choisir une autre.", "The app suggests the workout that best spares your muscles that are still tired. You can pick another one with A, B, C, D.")),
+        // aide remise à jour (revue du 12 décembre 2026, E4) : « Changer » retiré en 1.2.23, l'alerte ne propose plus d'autre séance
+        HelpItem(t("La prochaine séance", "Your next workout"), t("Chaque jour, l'appli propose la séance qui ménage le mieux tes muscles encore fatigués et l'adapte à leur récupération ; « Séance d'origine » annule ces ajustements. Si presque aucun muscle n'est prêt, elle conseille un jour de repos, et « M'entraîner quand même » reste possible.", "Each day, the app suggests the workout that best spares your muscles that are still tired and adjusts it to their recovery; \"Original workout\" cancels these adjustments. If almost no muscle is ready, it suggests a rest day, and \"Work out anyway\" is still possible.")),
         HelpItem(t("La semaine", "The week"), t("Le programme n'a pas de fin : les semaines tournent par blocs de 4 (prise en main, volume, tempo lent, consolidation). La semaine avance chaque lundi si tu as fait au moins une séance, et un bilan toutes les 4 semaines change les exercices seulement si besoin.", "The program never ends: weeks rotate in blocks of 4 (first steps, volume, slow tempo, consolidation). The week moves on every Monday if you did at least one workout, and a review every 4 weeks changes exercises only if needed.")),
         HelpItem(t("Les exercices", "The exercises"), t("Touche un exercice pour voir le mouvement en 3D, les consignes, et le remplacer s'il ne te convient pas.", "Tap an exercise to see the move in 3D, the cues, and to replace it if it doesn't suit you.")),
         HelpItem(t("Les charges", "The loads"), t("Elles s'ajustent toutes seules : elles montent quand la série est réussie plusieurs fois, et baissent après deux échecs.", "They adjust on their own: they go up when the set is completed several times, and down after two misses.")),
-        HelpItem(t("L'alerte de récupération", "The recovery warning"), t("Si la séance sollicite surtout des muscles pas encore récupérés, l'appli te prévient avant de démarrer et propose une autre séance.", "If the workout mostly uses muscles that haven't recovered yet, the app warns you before starting and suggests another workout.")))
+        HelpItem(t("L'alerte de récupération", "The recovery warning"), t("Si la séance sollicite surtout des muscles pas encore récupérés, une ligne d'alerte s'affiche sous la séance (en rouge pour les muscles surchargés). Touche-la pour voir lesquels ; tu peux démarrer quand même.", "If the workout mostly uses muscles that haven't recovered yet, a warning line appears below the workout (in red for overloaded muscles). Tap it to see which ones; you can still start.")))
     "corps" -> t("Comment lire cet écran", "How to read this screen") to listOf(
         // explication et légende retirées de l'écran Corps au passage au style épuré, reprises ici (Philippe, 14 novembre :
         // « remettre l'explication et la légende de l'écran Corps dans le « ? » »)
@@ -73,10 +74,14 @@ private fun helpOf(screen: String): Pair<String, List<HelpItem>> = when (screen)
         HelpItem(t("Charges", "Loads"), t("Tes exercices du plus au moins progressé : charge de départ et actuelle, dernière hausse, progression, plateau ou baisse sur 4 semaines ; touche un exercice pour voir sa courbe. En bas, ton poids et le volume par semaine.", "Your exercises from most to least progress: starting and current load, last increase, progressing, plateau or lower over 4 weeks; tap an exercise to see its chart. Below, your body weight and weekly volume.")),
         HelpItem(t("Semaine", "Week"), t("Le bilan de la semaine : séances faites, volume par muscle et conseils.", "The week's summary: workouts done, volume per muscle and advice.")))
     else -> t("Comment lire cet écran", "How to read this screen") to listOf(
-        HelpItem(t("Mon programme", "My program"), t("Tout ce qui change tes séances : matériel, charges, santé, profil, nombre de séances par semaine et durée maximale.", "Everything that changes your workouts: equipment, loads, health, profile, workouts per week and maximum length.")),
+        // les 7 entrées de Réglages (revue du 12 décembre 2026, E4)
+        HelpItem(t("Mon programme", "My program"), t("Tout ce qui change tes séances : matériel et poids, santé, profil, séances par semaine, semaine du programme, durée maximale, finition avant-bras, pause entre séries et montée des charges.", "Everything that changes your workouts: equipment and weights, health, profile, workouts per week, program week, maximum length, forearm finisher, rest between sets and load increases.")),
+        HelpItem(t("Coach", "Coach"), t("Ce que sait le coach, son ton, ses rappels et les dernières données qui lui ont été envoyées. C'est aussi là que tu peux retirer ton accord.", "What the coach knows, its tone, its reminders and the last data sent to it. This is also where you can withdraw your agreement.")),
         HelpItem(t("Rappels", "Reminders"), t("Les jours et l'heure où le téléphone te rappelle ta séance.", "The days and time your phone reminds you of your workout.")),
-        HelpItem(t("Compte et sauvegarde", "Account and backup"), t("Un compte garde tes séances en ligne et les retrouve sur un autre téléphone.", "An account keeps your workouts online and restores them on another phone.")),
-        HelpItem(t("Affichage", "Display"), t("Thème clair ou sombre, et langue. Ces réglages sont propres à ce téléphone.", "Light or dark theme, and language. These settings belong to this phone.")))
+        HelpItem(t("Compte et sauvegarde", "Account and backup"), t("Un compte garde tes séances en ligne et les retrouve sur un autre téléphone. Tu peux aussi y télécharger toutes tes données ou supprimer ton compte.", "An account keeps your workouts online and restores them on another phone. You can also download all your data or delete your account there.")),
+        HelpItem(t("Affichage", "Display"), t("Thème clair ou sombre, couleurs du fond d'écran, et langue. Ces réglages sont propres à ce téléphone.", "Light or dark theme, wallpaper colors, and language. These settings belong to this phone.")),
+        HelpItem(t("Donner mon avis", "Send feedback"), t("Une idée, un problème, un exercice qui manque : ton message est lu, et la réponse s'affiche sous tes messages.", "An idea, a problem, a missing exercise: your message is read, and the reply shows below your messages.")),
+        HelpItem(t("À propos et confidentialité", "About and privacy"), t("La visite guidée à revoir, les nouveautés de chaque version, la politique de confidentialité et la suppression du compte.", "The guided tour to watch again, what's new in each version, the privacy policy and account deletion.")))
 }
 
 /** Bouton « ? » en haut d'un écran : ouvre l'explication de l'écran. */
@@ -85,7 +90,7 @@ private fun helpOf(screen: String): Pair<String, List<HelpItem>> = when (screen)
 fun HelpButton(screen: String, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier.size(40.dp).tourTarget(if (screen == "seance") "help" else null).clip(CircleShape).clickable { open = true }, contentAlignment = Alignment.Center) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.HelpOutline, fr.pgragnic.force.tr("Aide"), tint = C.muted, modifier = Modifier.size(24.dp))
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.HelpOutline, t("Aide", "Help"), tint = C.muted, modifier = Modifier.size(24.dp))
     }
     if (open) {
         val (title, items) = helpOf(screen)

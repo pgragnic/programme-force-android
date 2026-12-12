@@ -12,6 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
@@ -176,14 +178,16 @@ class MainActivity : ComponentActivity() {
                         t("Coach", "Coach") to Icons.Default.AutoAwesome, t("Progrès", "Progress") to Icons.Default.BarChart, t("Réglages", "Settings") to Icons.Default.PersonOutline)
                     val cap = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
                     Box(Modifier.fillMaxWidth().background(C.bg).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
-                        Row(Modifier.fillMaxWidth().height(64.dp).clip(cap).background(C.s.surfaceContainer).border(1.dp, C.rim, cap).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // hauteur minimale (grandes polices) ; TalkBack : rôle « onglet », onglet choisi annoncé, nom lu une seule fois (revue du 12 décembre 2026, E6 et E7)
+                        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min).clip(cap).background(C.s.surfaceContainer).border(1.dp, C.rim, cap).padding(6.dp)
+                            .then(Modifier.selectableGroup()), verticalAlignment = Alignment.CenterVertically) {
                             items.forEachIndexed { i, (lab, ic) ->
                                 val on = tab == i
                                 Column(Modifier.weight(1f).fillMaxHeight().tourTarget(if (i == 1) "corps" else null).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
-                                    .background(if (on) C.s.surfaceContainerLow else androidx.compose.ui.graphics.Color.Transparent).clickable { tab = i },
+                                    .background(if (on) C.s.surfaceContainerLow else androidx.compose.ui.graphics.Color.Transparent).selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab) { tab = i }.padding(vertical = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    Icon(ic, lab, tint = if (on) C.ink else C.muted, modifier = Modifier.size(22.dp))
-                                    Text(lab, color = if (on) C.ink else C.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                                    Icon(ic, null, tint = if (on) C.ink else C.muted, modifier = Modifier.size(22.dp))
+                                    Text(lab, color = if (on) C.ink else C.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                 }
                             }
                         }
