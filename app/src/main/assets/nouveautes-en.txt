@@ -1,4 +1,5 @@
 1.2.40 · December 12, 2026
+• Badges: full weeks in a row and workout milestones, in Progress → Badges
 • Workout resumes if the phone closes the app
 • Exercise skipped with "Next" no longer counted as done
 • Left / right now match on screen and in the voice
