@@ -37,10 +37,12 @@ object Export {
         fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
         // semaine : rang dans le bloc de 4 semaines (1 à 4), comme à l'écran, et plus le numéro interne (9, 10…) (point C12)
         val head = listOf("date", "cycle", "semaine", "seance", "exercice", "charge_kg", "objectif", "fait", "series", "ressenti", "poids_corps_kg").joinToString(";")
-        val rows = Store.log.value.sortedBy { it.d }.flatMap { e ->
+        // séance : rang dans la semaine (1, 2…) à la place de la lettre (Philippe, 12 décembre 2026 : « Rang dans la semaine »)
+        val log = Store.log.value
+        val rows = log.sortedBy { it.d }.flatMap { e ->
             val d = java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).format(f)
             e.ex.map { x ->
-                listOf(d, e.c.toString(), Prog.weekNo(e.w).toString(), e.s, q(tr(x.n)), Prog.fk(x.kg), x.target.toString(), x.done.toString(),
+                listOf(d, e.c.toString(), Prog.weekNo(e.w).toString(), Prog.rang(e, log).toString(), q(tr(x.n)), Prog.fk(x.kg), x.target.toString(), x.done.toString(),
                     q(x.sets.joinToString(" / ") { it.r.toString() }), q(tr(x.f)), e.bw?.let { Prog.fk(it) } ?: "").joinToString(";")
             }
         }
