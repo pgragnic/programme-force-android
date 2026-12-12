@@ -47,7 +47,7 @@ object Recovery {
     fun fatigueAt(t: Long, log: List<Entry>, days: List<DayRec>): Map<String, Double> {
         val F = MUS.associateWith { 0.0 }.toMutableMap()
         log.forEach { e ->
-            val h = (t - e.d) / 3.6e6; if (h < 0) return@forEach
+            val h = (t - e.d) / 3.6e6; if (h < 0 || h >= MAXRT) return@forEach
             e.ex.forEach { x ->
                 val mp = Prog.MAP[x.id] ?: return@forEach
                 val f = FEF[x.f] ?: FEF[e.f] ?: 1.0
@@ -57,7 +57,7 @@ object Recovery {
         }
         days.forEach { d ->
             val L = dayLoad(d); if (L == 0.0) return@forEach
-            val h = (t - dayTs(d)) / 3.6e6; if (h < 0) return@forEach
+            val h = (t - dayTs(d)) / 3.6e6; if (h < 0 || h >= MAXRT) return@forEach
             DMAP.forEach { (m, v) -> val r = max(0.0, 1 - h / RT[m]!!); if (r > 0) F[m] = F[m]!! + L * v * r }
         }
         return F
@@ -74,11 +74,18 @@ object Recovery {
     /** rouge vif et saturé, distinct du rouge corail de « fatigué » (Philippe, 13 novembre 20 h 40 : « Rouge vif sans la pulsation ») */
     fun overCol(@Suppress("UNUSED_PARAMETER") danger: Int = 0): Int = 0xE3141E
 
-    fun muscles(log: List<Entry>, days: List<DayRec>): State {
-        val now = System.currentTimeMillis(); val F = fatigueAt(now, log, days)
+    /** plus long délai de récupération (h) : au-delà, une séance ou une journée ne compte plus dans la fatigue */
+    private val MAXRT = RT.values.maxOrNull() ?: 72.0
+    /** Séances et journées des 72 dernières heures, les seules qui comptent dans la fatigue à partir de [now] (revue du 12 décembre 2026,
+     *  B14 : le calcul relisait tout l'historique 120 fois). */
+    fun recent(log: List<Entry>, now: Long) = log.filter { (now - it.d) / 3.6e6 < MAXRT }
+    private fun recentDays(days: List<DayRec>, now: Long) = days.filter { (now - dayTs(it)) / 3.6e6 < MAXRT }
+
+    fun muscles(log0: List<Entry>, days0: List<DayRec>): State {
+        val now = System.currentTimeMillis(); val log7 = log0; val log = recent(log0, now); val days = recentDays(days0, now); val F = fatigueAt(now, log, days)
         val R = MUS.associateWith { recOf(F, it) }
         val V = MUS.associateWith { 0.0 }.toMutableMap(); var tot = 0.0
-        log.forEach { e -> if (now - e.d > 7 * 864e5) return@forEach
+        log7.forEach { e -> if (now - e.d > 7 * 864e5) return@forEach
             e.ex.forEach { x -> Prog.MAP[x.id]?.forEach { (m, v) -> V[m] = V[m]!! + nSets(x) * v; tot += nSets(x) * v } } }
         val ready = HashMap<String, Int>()
         MUS.forEach { m ->
@@ -89,7 +96,7 @@ object Recovery {
     }
 
     /** récupération prévue à un moment donné, sans nouvelle séance d'ici là (volume et délais non calculés) */
-    fun at(t: Long, log: List<Entry>, days: List<DayRec>): State { val F = fatigueAt(t, log, days)
+    fun at(t: Long, log: List<Entry>, days: List<DayRec>): State { val F = fatigueAt(t, recent(log, minOf(t, System.currentTimeMillis())), days)
         return State(MUS.associateWith { recOf(F, it) }, emptyMap(), 0.0, emptyMap(), MUS.associateWith { max(0.0, F[it]!! - CAP) }) }
 
     /** Séance la plus adaptée : celle dont les muscles principaux sont les plus reposés. */

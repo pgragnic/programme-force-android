@@ -52,18 +52,42 @@ private fun Remplace(badge: String, col: Color, txt: String) = Row(Modifier.padd
     Text(txt, color = col, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
 }
 
-/** Carte « Repos aujourd'hui » : presque aucun muscle prêt, prochaine séance possible, et « M'entraîner quand même » pour rester libre. */
+/** Carte « Repos aujourd'hui » : presque aucun muscle prêt, prochaine séance possible, et « M'entraîner quand même » pour rester libre.
+ *  Aussi pour un « Jour de repos » accepté avec le coach (C9, [coach]). */
 @Composable
-private fun CarteRepos(MU: Recovery.State, reprise: Long?) = Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
+private fun CarteRepos(MU: Recovery.State, reprise: Long?, coach: Boolean = false) = Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
     val n = Recovery.MUS.count { (MU.R[it] ?: 100) > Recup.READY }
-    Cap(t("Récupération", "Recovery"))
+    Cap(if (coach) t("Coach", "Coach") else t("Récupération", "Recovery"))
     Text(t("Repos aujourd'hui", "Rest today"), color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
     if (reprise != null) Text(t("Prochaine séance : ", "Next workout: ") + Recup.quand(reprise), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
-    Text(t("$n muscle${if (n > 1) "s" else ""} prêt${if (n > 1) "s" else ""} sur ${Recovery.MUS.size} : pas assez pour une vraie séance. Une marche ou une activité douce, c'est parfait.",
+    else if (coach) Text(t("Prochaine séance : demain", "Next workout: tomorrow"), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(if (coach) t("Jour de repos choisi avec le coach. Une marche ou une activité douce, c'est parfait.", "Rest day agreed with the coach. A walk or some light activity is perfect.")
+        else t("$n muscle${if (n > 1) "s" else ""} prêt${if (n > 1) "s" else ""} sur ${Recovery.MUS.size} : pas assez pour une vraie séance. Une marche ou une activité douce, c'est parfait.",
         "$n of ${Recovery.MUS.size} muscles ready: not enough for a real workout. A walk or some light activity is perfect."),
         color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
     Text(t("M'entraîner quand même", "Work out anyway"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { Recup.setQuandMeme() }.padding(vertical = 8.dp))
+}
+
+/** Carte « Séance interrompue » : séance coupée par Android, à reprendre ou abandonner (B1). */
+@Composable
+private fun CarteReprise(e: Reprise.Etat, P: List<Phase>, onReprendre: () -> Unit, onAbandon: () -> Unit) = Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
+    val h = java.time.Instant.ofEpochMilli(e.debut).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+    val nex = P.count { it.k == "work" && it.set == 1 }
+    val ex = (e.pi downTo 0).firstNotNullOfOrNull { i -> P[i].ei.takeIf { it >= 0 } } ?: 0
+    Cap(t("Séance en cours", "Workout in progress"))
+    Text(t("Séance interrompue", "Workout interrupted"), color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
+    Text(if (P[e.pi].k == "end") t("Ta séance commencée à ${h.hour} h ${"%02d".format(h.minute)} est terminée mais pas encore enregistrée.", "Your workout started at ${"%d:%02d".format(h.hour, h.minute)} is finished but not saved yet.")
+        else t("Ta séance commencée à ${h.hour} h ${"%02d".format(h.minute)} s'est arrêtée (exercice ${(ex + 1).coerceAtMost(maxOf(1, nex))}/$nex). Les séries notées sont gardées.",
+            "Your workout started at ${"%d:%02d".format(h.hour, h.minute)} was stopped (exercise ${(ex + 1).coerceAtMost(maxOf(1, nex))}/$nex). Logged sets are kept."),
+        color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
+    Row(Modifier.padding(top = 14.dp).fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(C.brand).clickable { onReprendre() },
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Default.PlayArrow, null, tint = C.onBrand); Spacer(Modifier.width(6.dp))
+        Text(t("Reprendre la séance", "Resume the workout"), color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+    Text(t("Abandonner", "Discard"), color = C.muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).clickable { onAbandon() }.padding(vertical = 12.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -99,10 +123,15 @@ fun SeanceScreen(onStart: () -> Unit) {
     // alerte avant de démarrer, avec une autre séance proposée)
     val days by Store.days.collectAsState()
     val MU = remember(log, days, rv) { Recup.etat() }
-    // aucun exercice aux muscles prêts : carte « Repos aujourd'hui » à la place de la séance (sauf séance interrompue à terminer)
+    // date du jour relue à chaque rafraîchissement (au retour dans l'appli et toutes les 10 minutes) : après minuit, compte de la semaine
+    // et « Terminer la séance » de la veille recalculés (revue du 12 décembre 2026, B10)
+    val jour = java.time.LocalDate.now().toString()
+    // aucun exercice aux muscles prêts, ou jour de repos accepté avec le coach (C9) : carte « Repos aujourd'hui » à la place de la séance
+    // (sauf séance interrompue à terminer)
     val rctx = LocalContext.current
-    val repos = Recup.repos(recupCh) && !Recup.quandMeme && remember(log) { Suite.get(rctx, log) } == null
-    val reprise = remember(repos, rawOrder, MU) { if (repos) Recup.reprise(st.c, rawOrder.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, st.s) }, log, days) else null }
+    val reposCoach = remember(rv, jour) { ReposCoach.actif(rctx) }
+    val repos = (Recup.repos(recupCh) || reposCoach) && !Recup.quandMeme && remember(log, jour) { Suite.get(rctx, log) } == null
+    val reprise = remember(repos, rawOrder, MU) { if (repos && Recup.repos(recupCh)) Recup.reprise(st.c, rawOrder.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, st.s) }, log, days) else null }
     fun tired(ids: List<String>) = Prog.tired(ids, MU.R)
     val (share, sore) = remember(order, MU) { tired(order) }
     // muscles surchargés (au-delà de 0 %) travaillés en principal par cette séance : alerte franche
@@ -120,7 +149,7 @@ fun SeanceScreen(onStart: () -> Unit) {
     if (warn) AlertDialog(onDismissRequest = { warn = false }, containerColor = C.surface,
         title = { Text(t("Muscles pas encore récupérés", "Muscles not recovered yet"), color = C.ink, fontWeight = FontWeight.Bold) },
         text = { Text((if (over.isNotEmpty()) t("Surchargés : ", "Overloaded: ") + over.joinToString(", ") { mus(it) } + t(". Les retravailler maintenant freine leur récupération ; mieux vaut du repos. ", ". Working them now slows their recovery; better rest. ") else "") +
-            (if (sore.isNotEmpty()) t("Cette séance sollicite surtout ", "This workout mostly works ") + sore.joinToString(", ") { "${tr(it)} (${MU.R[it]} %)" } + ". " else "") +
+            (if (sore.isNotEmpty()) t("Cette séance sollicite surtout ", "This workout mostly works ") + sore.joinToString(", ") { "${mus(it)} (${MU.R[it]} %)" } + ". " else "") +
             t("Un jour de repos ou une activité douce leur ferait du bien.", "A rest day or light activity would help them."),
             color = C.muted) },
         confirmButton = { Column(horizontalAlignment = Alignment.End) {
@@ -130,7 +159,7 @@ fun SeanceScreen(onStart: () -> Unit) {
     // muscles les plus sollicités par la séance
     val mus = remember(order) { val m = HashMap<String, Double>(); order.forEach { id -> Prog.MAP[id]?.forEach { (k, v) -> m[k] = (m[k] ?: 0.0) + v } }; m.entries.sortedByDescending { it.value }.take(4).map { it.key } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        val nWk = remember(log) { val m = Prog.mondayOf(System.currentTimeMillis()); log.count { it.d >= m } }
+        val nWk = remember(log, jour) { val m = Prog.mondayOf(System.currentTimeMillis()); log.count { it.d >= m } }
         // style épuré (Philippe, 14 novembre : « Mon sentiment cest que l'application est trop chargée », « Partons sur le bleu vif ») :
         // titre, une carte « Prochaine séance » avec un seul bouton, puis des tuiles à un seul chiffre
         Row(verticalAlignment = Alignment.CenterVertically) { H1(t("Séance", "Workout"), Modifier.weight(1f)); HelpButton("seance") }
@@ -173,7 +202,12 @@ fun SeanceScreen(onStart: () -> Unit) {
             Box(Modifier.size(36.dp).clip(CircleShape).background(C.chip).clickable { coach = "libre" }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.Chat, t("Parler au coach", "Talk to the coach"), tint = C.ink, modifier = Modifier.size(18.dp)) }
         }
-        if (repos) CarteRepos(MU, reprise) else
+        // séance coupée par Android (appli fermée en pleine séance) : la reprendre là où elle en était, le jour même (B1)
+        var sauvee by remember(rv, jour) { mutableStateOf(if (Live.ses == null) Reprise.get(rctx) else null) }
+        sauvee?.let { (e, PP) -> CarteReprise(e, PP,
+            onReprendre = { Live.begin(rctx, Reprise.session(e, PP, Live.voice(rctx))); sauvee = null },
+            onAbandon = { Reprise.clear(rctx); sauvee = null }) }
+        if (repos) CarteRepos(MU, reprise, coach = reposCoach && !Recup.repos(recupCh)) else
         Column(Modifier.fillMaxWidth().glam().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Cap(t("Prochaine séance", "Next workout"), Modifier.weight(1f))
@@ -231,14 +265,15 @@ fun SeanceScreen(onStart: () -> Unit) {
                 Icon(Icons.Default.ChevronRight, null, tint = C.muted, modifier = Modifier.size(18.dp))
             }
             // suite d'une séance interrompue aujourd'hui (Suite) : terminer les exercices restants
-            val suite = remember(log) { Suite.get(cctx0, log) }
+            val suite = remember(log, jour) { Suite.get(cctx0, log) }
             if (suite != null) Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
                 val h = java.time.Instant.ofEpochMilli(suite.d).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
                 Text(t("Séance interrompue à ${h.hour} h ${"%02d".format(h.minute)} : ${suite.reste.size} exercice${if (suite.reste.size > 1) "s" else ""} restant${if (suite.reste.size > 1) "s" else ""}",
                     "Workout stopped at ${"%d:%02d".format(h.hour, h.minute)}: ${suite.reste.size} exercise${if (suite.reste.size > 1) "s" else ""} left"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(suite.reste.joinToString(", ") { tr(Prog.EX[it]?.n ?: it) }, color = C.muted, fontSize = 12.sp, lineHeight = 16.sp)
                 Text(t("Terminer la séance", "Finish the workout"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { Suite.armed = true; onStart() }.padding(vertical = 4.dp))
+                    // suite d'hier (appli restée ouverte après minuit) : rien à lancer, l'écran se met à jour (B10)
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { if (Suite.get(cctx0, Store.log.value) != null) { Suite.armed = true; onStart() } else Store.ver.value++ }.padding(vertical = 4.dp))
             }
             Row(Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp).tourTarget("start").clip(RoundedCornerShape(26.dp)).background(C.brand)
                 .clickable { if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

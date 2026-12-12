@@ -50,6 +50,8 @@ object Reminder {
         runCatching { L.load(ctx); Prog.load(ctx); GearStore.load(ctx); Store.init(ctx); Adapt.load(ctx); Recup.load(ctx); CoachState.load(ctx) }
         val t0 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         if (Store.log.value.any { it.d >= t0 }) return // déjà faite aujourd'hui
+        // séance en cours, commencée avant l'heure (revue du 12 décembre 2026, B9), ou gardée pour être reprise (Reprise)
+        if (Live.ses?.done == false || runCatching { Reprise.get(ctx) }.getOrNull() != null) return
         val st = Store.st.value
         // jour de repos (aucun exercice aux muscles prêts) : pas de rappel (Philippe, 10 décembre 2026 21 h 36 : « B », ne rien envoyer)
         if (runCatching { Recup.jourDeRepos(st, Store.log.value, Store.days.value) }.getOrDefault(false)) return
@@ -58,15 +60,19 @@ object Reminder {
         val open = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val title = Recup.titre(Prog.orderEx(st.c, st.s, st.w, st))
         nm.notify(43, NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setAutoCancel(true).setContentIntent(open)
-            .setContentTitle(tr("C'est l'heure de ta séance")).setContentText("$title · ${Prog.weekLabel(st.w)}").build())
+            .setContentTitle(t("C'est l'heure de ta séance", "Time for your workout")).setContentText("$title · ${Prog.weekLabel(st.w)}").build())
     }
 }
 
-/** Redémarrage du téléphone ou mise à jour de l'appli : reprogramme le rappel. Exporté (obligatoire pour ces deux événements), il ne
+/** Redémarrage du téléphone ou mise à jour de l'appli : reprogramme le rappel et les rappels du coach. Exporté (obligatoire pour ces deux événements), il ne
  *  déclenche plus le rappel lui-même (audit de sécurité du 3 décembre 2026, point 15 : une autre appli pouvait afficher de faux rappels UpRep). */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
-        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == "android.intent.action.MY_PACKAGE_REPLACED") Reminder.schedule(ctx)
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == "android.intent.action.MY_PACKAGE_REPLACED") {
+            Reminder.schedule(ctx)
+            // bilan du lundi et rappel du coach du matin reprogrammés aussi, sans attendre l'ouverture de l'appli (revue du 12 décembre 2026, E8)
+            runCatching { L.load(ctx); CoachData.load(ctx); CoachRem.schedule(ctx) }
+        }
     }
 }
 

@@ -76,6 +76,7 @@ object CoachState {
     /** annule ce qu'un plan a mis en place pour plusieurs jours */
     fun undo(ctx: Context, p: CoachPlan) {
         s = Saved(s.bias - p.charges.map { it.id }.toSet(), p.gene?.let { s.genes - it.zone } ?: s.genes, if (p.sans_materiel_jours != null) null else s.noGear); save(ctx)
+        if (p.repos == true) ReposCoach.clear(ctx)
     }
     /** calcule [block] sans aucune décision du coach (pour repérer ce qu'il a changé dans la séance) */
     var disabled = false
@@ -136,6 +137,8 @@ object Adapt {
         CoachState.apply(ctx, p)
         saved = n
         save(ctx)
+        // « Jour de repos » accepté : carte « Repos aujourd'hui » pour la journée, sans rappel (C9, ReposCoach)
+        if (p.repos == true) ReposCoach.set(ctx)
     }
     /** Calcule [block] comme si le plan était appliqué, sans rien enregistrer. */
     fun <T> preview(p: CoachPlan, s: String, block: () -> T): T {

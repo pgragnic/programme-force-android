@@ -152,6 +152,8 @@ object Recup {
     /** jour de repos pour la séance prévue et pour celle que l'appli proposerait à sa place : même règle que la carte « Repos aujourd'hui » */
     fun jourDeRepos(st: Settings, log: List<Entry>, days: List<DayRec>): Boolean {
         if (quandMeme || off) return false
+        // jour de repos accepté avec le coach (C9)
+        if (ReposCoach.actif(app)) return true
         return listOf(st.s, Prog.nextSess(st, log, days)).distinct().all { s ->
             s in Prog.sess(st.c) && !Prog.doneIn(st.c, st.w, s) &&
                 repos(plan(st.c, without { Prog.orderEx(st.c, s, st.w, st) }.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, s) })) }
