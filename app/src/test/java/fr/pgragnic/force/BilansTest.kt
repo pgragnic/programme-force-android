@@ -377,4 +377,98 @@ class BilansTest {
         }
         Store.log.value = emptyList()
     }
+
+    // ---------- Revue du 12 décembre 2026 (D2, D3, D5, D6, D7, D8) ----------
+
+    @Test fun rateToleranceUneRepetition() {
+        val id = Prog.EX.keys.first { Prog.hasDb(it) && it !in Prog.ISO_DP }
+        fun log(done: Int) = (1..3).map { Entry(d = now - it * 2 * Prog.DAY, w = 8, s = "A", ex = listOf(ex(id, 10.0, done, 10))) }
+        assertFalse(Reeval.failed(log(9), id))    // objectif − 1 : toléré, comme la progression des charges
+        assertTrue(Reeval.failed(log(8), id))
+        // isolation : même règle
+        fun iso(done: Int) = (1..3).map { Entry(d = now - it * 2 * Prog.DAY, w = 8, s = "A", ex = listOf(ex("curl", 7.8, done, 13))) }
+        assertFalse(Reeval.failed(iso(12), "curl")); assertTrue(Reeval.failed(iso(11), "curl"))
+    }
+
+    @Test fun plateauIsolationRepetitionsGagnees() {
+        assertTrue("curl" in Prog.ISO_DP && Prog.hasDb("curl"))
+        // 12 → 15 répétitions à même charge : progression, pas plateau
+        val monte = (1..4).map { Entry(d = now - it * 5 * Prog.DAY, w = 8, s = "A", ex = listOf(ex("curl", 7.8, 16 - it, 16 - it))) }
+        assertFalse(Reeval.plateau(monte, "curl", now))
+        // bloqué à 15 répétitions, même charge : plateau
+        val bloque = (1..4).map { Entry(d = now - it * 5 * Prog.DAY, w = 8, s = "A", ex = listOf(ex("curl", 7.8, 15, 15))) }
+        assertTrue(Reeval.plateau(bloque, "curl", now))
+    }
+
+    @Test fun plateauIgnoreLaDecharge() {
+        val id = Prog.EX.keys.first { Prog.hasDb(it) && it !in Prog.ISO_DP }
+        val same = (1..4).map { Entry(d = now - it * 5 * Prog.DAY, w = 8, s = "A", ex = listOf(ex(id, 10.0, 10, 10))) }
+        val dl = Entry(d = now - 2 * Prog.DAY, w = 7, s = "A", ex = listOf(ex(id, 8.0, 8, 8)))
+        assertTrue(Reeval.plateau(same + dl, id, now))
+    }
+
+    @Test fun elastiquesEnNiveaux() {
+        assertTrue(Charges.bande("bandrow")); assertFalse(Charges.bande("curl"))
+        assertEquals("niveau 2/3", Prog.loadTxt("bandrow", 2.0))
+        val e = Entry(d = now - Prog.DAY, w = 8, s = "A", ex = listOf(ExRec("bandrow", "bandrow", 2.0, 12, sets = List(3) { SetRec(12) }, done = 12)))
+        assertEquals(0.0, fr.pgragnic.force.ui.volOf(e), 1e-6)   // pas de kg dans le volume
+        val l = Charges.lignes(listOf(e.copy(d = now - 10 * Prog.DAY, ex = listOf(e.ex[0].copy(kg = 1.0))), e), now).single()
+        assertEquals(1, l.hausses); assertEquals(Charges.Etat.HAUSSE, l.etat)
+    }
+
+    private fun sys(date: String, h: Int) = LocalDate.parse(date).atTime(h, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private fun seance(d: Long, kg: Double = 7.8, w: Int = 8) = Entry(d = d, w = w, s = "A", kcal = 100.0,
+        ex = listOf(ExRec("curl", "curl", kg, 12, sets = List(3) { SetRec(12) }, done = 12)))
+
+    @Test fun bilanSemaineComparaisonEtSemaineComplete() {
+        GearStore.g.value = base.copy(perWeek = 2)
+        val mardi = sys("2026-12-08", 20)
+        // semaine dernière : lundi, puis jeudi (après le même moment de la semaine) ; cette semaine : lundi et mardi
+        val log = listOf(seance(sys("2026-11-30", 18)), seance(sys("2026-12-03", 18)), seance(sys("2026-12-07", 18)), seance(sys("2026-12-08", 7)))
+        val b = fr.pgragnic.force.ui.Bilan.auto(log, emptyList(), st, mardi)
+        assertEquals("Semaine complète, bravo", b.title)
+        assertTrue(b.lines.joinToString(), b.lines.any { it.startsWith("Séances : 2 sur 2 cette semaine.") })
+        // 2 séances contre 1 au même moment de la semaine dernière : +100 %, pas −50 %
+        assertTrue(b.lines.joinToString(), b.lines.any { it.contains("(+100 %") })
+        // plus de lettres de séance
+        assertTrue(b.lines.none { it.contains("(A") || it.contains(": A ") })
+        GearStore.g.value = base.copy(perWeek = 4)
+        assertEquals("Bonne semaine en cours", fr.pgragnic.force.ui.Bilan.auto(log, emptyList(), st, mardi).title)
+    }
+
+    @Test fun bilanSemaineApresDechargePasDeHausse() {
+        val mardi = sys("2026-12-08", 20)
+        val log = listOf(seance(sys("2026-11-23", 18)), seance(sys("2026-12-01", 18), 6.8, w = 7), seance(sys("2026-12-07", 18)))
+        val b = fr.pgragnic.force.ui.Bilan.auto(log, emptyList(), st, mardi)
+        assertTrue(b.lines.joinToString(), b.lines.none { it.startsWith("Charges en hausse") })
+        // une vraie hausse reste signalée
+        val up = fr.pgragnic.force.ui.Bilan.auto(log + seance(sys("2026-12-08", 7), 8.8), emptyList(), st, mardi)
+        assertTrue(up.lines.joinToString(), up.lines.any { it.startsWith("Charges en hausse") && it.contains("7,8 → 8,8 kg") })
+    }
+
+    @Test fun depensePoidsDuProfil() {
+        assertEquals(80.0, fr.pgragnic.force.ui.Kcal.bwNow(emptyList()), 1e-6)   // poids du profil, plus 74 kg d'office
+        assertEquals(70.0, fr.pgragnic.force.ui.Kcal.bwNow(listOf(seance(now - Prog.DAY).copy(bw = 70.0))), 1e-6)
+        GearStore.g.value = base.copy(bw = null)
+        assertEquals(74.0, fr.pgragnic.force.ui.Kcal.bwNow(emptyList()), 1e-6)
+        GearStore.g.value = base
+        val d = DayRec(LocalDate.now().toString(), steps = 10000)
+        assertEquals(10000 * base.stride() / 1000 * 0.5 * 80, fr.pgragnic.force.ui.Kcal.day(d, emptyList()).toDouble(), 1.0)
+        assertEquals("≈ 30 kcal", fr.pgragnic.force.ui.Kcal.kr(30.0).replace('\u202f', ' ').replace('\u00a0', ' '))
+    }
+
+    @Test fun equilibrePaireEtPriseDeMuscle() {
+        val pousse = Prog.MAP.entries.first { (id, r) -> id in Prog.EX && (r["Pectoraux"] ?: 0.0) >= .7 && (r["Dos"] ?: 0.0) == 0.0 && (r["Biceps"] ?: 0.0) == 0.0 }.key
+        val log = (1..6).map { Entry(d = now - it * 2 * Prog.DAY, w = 8, s = "A", ex = listOf(ExRec(pousse, pousse, 10.0, 10, sets = List(3) { SetRec(10) }, done = 10))) }
+        val r = Balance.compute(log, 28, now)
+        val pp = r.pairs.first { it.id == "pp" }
+        assertEquals(1, pp.state); assertTrue("Dos" in pp.lag)   // tirage en retard
+        // prise de muscle : grands muscles sous 10 séries par semaine rattrapés, avec 2 semaines d'historique seulement
+        val m = Prog.mondayOf(now); val vieux = log + Entry(d = m - 20 * Prog.DAY, w = 8, s = "A", ex = listOf(ExRec(pousse, pousse, 10.0, 10, done = 10)))
+        val r2 = Balance.compute(vieux, 14, m)
+        assertEquals(Balance.GRANDS.filter { (r2.sets[it] ?: 0.0) < Balance.VOLUME_MUSCLE }, Balance.grandsEnRetard(vieux, m, "muscle", r2))
+        assertTrue(Balance.grandsEnRetard(vieux, m, "muscle", r2).isNotEmpty())
+        assertTrue(Balance.grandsEnRetard(vieux, m, "force", r2).isEmpty())
+        assertTrue(Balance.grandsEnRetard(log.filter { it.d >= m - 14 * Prog.DAY }, m, "muscle", r2).isEmpty())
+    }
 }

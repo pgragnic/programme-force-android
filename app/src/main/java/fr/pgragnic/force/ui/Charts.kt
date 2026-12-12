@@ -36,7 +36,6 @@ private fun niceTicks(mn0: Double, mx0: Double, n: Int): List<Double> {
     val t = ArrayList<Double>(); var v = a; while (v <= b + 1e-9) { t += (v * 100).roundToInt() / 100.0; v += st }
     return t
 }
-private val dfm = SimpleDateFormat("d MMM", fr.pgragnic.force.L.loc)
 
 /** Courbe (ou escalier) avec axe, objectif facultatif et dernier point mis en valeur. */
 @Composable
@@ -44,6 +43,8 @@ fun LineChart(pts: List<Pt>, empty: String, target: Double? = null, step: Boolea
     if (pts.size < 2) { Text(empty, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp)); return }
     val tm = rememberTextMeasurer(); val st = TextStyle(color = C.muted, fontSize = 10.sp)
     val line = C.effort; val grid = C.line; val warm = C.warm
+    // dates dans la langue courante, pas celle du démarrage de l'appli (revue du 12 décembre 2026, E3)
+    val dfm = remember(fr.pgragnic.force.L.en) { SimpleDateFormat("d MMM", fr.pgragnic.force.L.loc) }
     Canvas(Modifier.fillMaxWidth().height(170.dp)) {
         val L = 40.dp.toPx(); val R = 10.dp.toPx(); val T = 12.dp.toPx(); val B = 22.dp.toPx()
         var ys = pts.map { it.y }; if (target != null) ys = ys + target
@@ -106,4 +107,5 @@ fun monday(t: Long): Long = Calendar.getInstance().apply {
  *  (Philippe, 11 décembre 2026 13 h 39 : « oui » au volume en kg réellement soulevés). */
 fun nbCharges(id: String) = if (Prog.EX[id]?.l?.startsWith("2 ") == true) 2 else 1
 
-fun volOf(e: Entry) = e.ex.sumOf { x -> if (x.kg > 0 && x.unit != "s") (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * x.kg * nbCharges(x.id) else 0.0 }
+/** Volume en kg soulevés : les élastiques (niveaux de résistance, pas des kg) n'y comptent pas (revue du 12 décembre 2026, D5). */
+fun volOf(e: Entry) = e.ex.sumOf { x -> if (x.kg > 0 && x.unit != "s" && !Charges.bande(x.id)) (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * x.kg * nbCharges(x.id) else 0.0 }

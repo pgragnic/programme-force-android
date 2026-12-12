@@ -51,10 +51,10 @@ fun SuiviScreen(inProgres: Boolean = false) {
     var edit by remember { mutableStateOf<Long?>(null) }
     var arm by remember { mutableStateOf<Long?>(null) }
     val histOpen = rememberFold("historique")
-    val df = remember { SimpleDateFormat("EEE d MMM", fr.pgragnic.force.L.loc) }
+    val df = remember(fr.pgragnic.force.L.en) { SimpleDateFormat("EEE d MMM", fr.pgragnic.force.L.loc) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            if (!inProgres) H1("Suivi")
+            if (!inProgres) H1(t("Suivi", "History"))
             val wk = log.count { it.d > System.currentTimeMillis() - 7 * 86400000L }
             Text(t("${log.size} séances au total · $wk ces 7 derniers jours", "${log.size} sessions in total · $wk in the last 7 days"), color = C.muted, modifier = Modifier.padding(bottom = 6.dp))
         }
@@ -85,8 +85,8 @@ fun SuiviScreen(inProgres: Boolean = false) {
                         val rows = remember(e.d) { e.ex.map { x -> val ss = mutableStateListOf<SetRec>().apply { addAll(if (x.sets.isNotEmpty()) x.sets else List(Prog.W(e.w).s) { SetRec(x.done) }) }; EdRow(x.id, x.n, x.target, x.unit, x.kg, ss, mutableStateOf(x.f)) } }
                         SetsEditor(rows)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { val ex = recsOf(rows); Store.update(e.copy(ex = ex, f = overall(ex))); edit = null }) { Text("Enregistrer") }
-                            OutlinedButton(onClick = { edit = null }) { Text("Annuler") }
+                            Button(onClick = { val ex = recsOf(rows); Store.update(e.copy(ex = ex, f = overall(ex))); edit = null }) { Text(t("Enregistrer", "Save")) }
+                            OutlinedButton(onClick = { edit = null }) { Text(t("Annuler", "Cancel")) }
                         }
                     } else {
                         e.ex.forEach { x ->
@@ -102,11 +102,11 @@ fun SuiviScreen(inProgres: Boolean = false) {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            if (e.ex.isNotEmpty()) OutlinedButton(onClick = { edit = e.d }) { Text("Modifier") }
+                            if (e.ex.isNotEmpty()) OutlinedButton(onClick = { edit = e.d }) { Text(t("Modifier", "Edit")) }
                             val armed = arm == e.d
                             Button(onClick = { if (armed) { Store.delete(e); arm = null } else arm = e.d },
                                 colors = ButtonDefaults.buttonColors(containerColor = if (armed) C.danger else C.surface, contentColor = if (armed) Color.White else C.danger)) {
-                                Text(if (armed) "Confirmer la suppression" else "Supprimer")
+                                Text(if (armed) t("Confirmer la suppression", "Confirm deletion") else t("Supprimer", "Delete"))
                             }
                         }
                     }

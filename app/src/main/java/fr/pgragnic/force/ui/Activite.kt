@@ -38,7 +38,8 @@ import kotlin.math.roundToInt
 
 /** Dépenses estimées (mêmes formules que la page web). */
 object Kcal {
-    fun bwNow(log: List<Entry>, t: Long? = null): Double { var b = 74.0; log.sortedBy { it.d }.forEach { e -> if (e.bw != null && (t == null || e.d <= t)) b = e.bw }; return b }
+    /** Poids du corps : dernier poids noté en fin de séance, sinon celui du profil, sinon 74 kg (revue du 12 décembre 2026, D7). */
+    fun bwNow(log: List<Entry>, t: Long? = null): Double { var b = GearStore.g.value.bw?.takeIf { it > 0 } ?: 74.0; log.sortedBy { it.d }.forEach { e -> if (e.bw != null && (t == null || e.d <= t)) b = e.bw }; return b }
     fun day(d: DayRec, log: List<Entry>): Int {
         val bw = bwNow(log, Recovery.dayTs(d)); val load = bw + (d.pack ?: 0.0); val steps = (d.steps ?: 0).toDouble()
         if (d.rsteps != null && d.act == "Marche lestée") {   // le sac seulement sur les pas faits avec
@@ -63,6 +64,8 @@ object Kcal {
 }
 
 private val ACTS = listOf("Aucune", "Marche lestée", "Randonnée", "Trail")
+/** Nom affiché d'une activité (valeur enregistrée en français). */
+fun actNom(a: String) = when (a) { "Aucune" -> t("Aucune", "None"); "Marche lestée" -> t("Marche lestée", "Weighted walk"); "Randonnée" -> t("Randonnée", "Hike"); else -> a }
 
 @Composable
 fun ActiviteScreen(inProgres: Boolean = false) {
@@ -80,21 +83,22 @@ fun ActiviteScreen(inProgres: Boolean = false) {
     var rsteps by remember(sel, cur) { mutableStateOf(cur?.rsteps?.toString() ?: "") }
     var dplus by remember(sel, cur) { mutableStateOf(cur?.dplus?.toString() ?: "") }
     // le message de bilan ne vaut que pour le jour affiché : il revient au conseil par défaut quand on change de jour
-    var msg by remember(sel) { mutableStateOf("Au-delà de 8 000 pas, la marche compte dans la récupération des jambes. Le sac et le dénivelé augmentent la fatigue.") }
+    var msg by remember(sel, fr.pgragnic.force.L.en) { mutableStateOf(t("Au-delà de 8 000 pas, la marche compte dans la récupération des jambes. Le sac et le dénivelé augmentent la fatigue.",
+        "Above 8,000 steps, walking counts towards leg recovery. A backpack and elevation gain add fatigue.")) }
 
     val last14 = (13 downTo 0).map { today.minusDays(it.toLong()) }
     val last7 = last14.drop(7).mapNotNull { byD[it.toString()]?.steps?.takeIf { s -> s > 0 } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
-            if (!inProgres) H1("Pas & activités")
-            Text(if (last7.isNotEmpty()) t("Moyenne sur 7 jours : ", "7-day average: ") + String.format(fr.pgragnic.force.L.loc, "%,d", last7.average().roundToInt()) + t(" pas par jour", " steps per day") else "Aucune journée saisie", color = C.muted, fontSize = 13.sp)
+            if (!inProgres) H1(t("Pas & activités", "Steps & activities"))
+            Text(if (last7.isNotEmpty()) t("Moyenne sur 7 jours : ", "7-day average: ") + String.format(fr.pgragnic.force.L.loc, "%,d", last7.average().roundToInt()) + t(" pas par jour", " steps per day") else t("Aucune journée saisie", "No day entered"), color = C.muted, fontSize = 13.sp)
         }
 
         // 14 jours
         val mx = max(10000, last14.maxOf { byD[it.toString()]?.steps ?: 0 })
         Panel {
-            Text("14 derniers jours · touche un jour pour le modifier", color = C.muted, fontSize = 12.sp)
+            Text(t("14 derniers jours · touche un jour pour le modifier", "Last 14 days · tap a day to edit it"), color = C.muted, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                 last14.forEach { d ->
                     val r = byD[d.toString()]; val v = r?.steps ?: 0; val on = d == sel
@@ -111,7 +115,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 }
             }
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("Pas" to C.rest, "Aujourd'hui" to C.effort, "Avec activité" to C.warm).forEach { (t, c) ->
+                listOf(t("Pas", "Steps") to C.rest, t("Aujourd'hui", "Today") to C.effort, t("Avec activité", "With activity") to C.warm).forEach { (t, c) ->
                     Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(c)); Text(" $t", color = C.muted, fontSize = 11.sp) }
                 }
             }
@@ -126,16 +130,16 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 IconButton(onClick = { if (sel < today) sel = sel.plusDays(1) }, enabled = sel < today) { Icon(Icons.Default.ChevronRight, fr.pgragnic.force.tr("Jour suivant"), tint = if (sel < today) C.ink else C.line) }
             }
             val num = KeyboardOptions(keyboardType = KeyboardType.Number); val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            OutlinedTextField(steps, { steps = it.filter { c -> c.isDigit() } }, label = { Text("Pas") }, placeholder = { Text("ex. 7000") }, singleLine = true, keyboardOptions = num, modifier = Modifier.fillMaxWidth())
-            Text("Activité", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ACTS.forEach { a -> Box(Modifier.weight(1f)) { ActChip(a, act == a) { act = a } } } }
+            OutlinedTextField(steps, { steps = it.filter { c -> c.isDigit() } }, label = { Text(t("Pas", "Steps")) }, placeholder = { Text(t("ex. 7000", "e.g. 7000")) }, singleLine = true, keyboardOptions = num, modifier = Modifier.fillMaxWidth())
+            Text(t("Activité", "Activity"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ACTS.forEach { a -> Box(Modifier.weight(1f)) { ActChip(actNom(a), act == a) { act = a } } } }
             if (act != "Aucune") {
                 // marche lestée : nombre de pas faits avec le sac dans la journée, à la place de la durée
                 if (act == "Marche lestée") OutlinedTextField(rsteps, { rsteps = it.filter { c -> c.isDigit() } }, label = { Text(t("Pas faits avec le sac", "Steps with the pack")) },
                     placeholder = { Text(t("ex. 6000", "e.g. 6000")) }, singleLine = true, keyboardOptions = num, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    OutlinedTextField(pack, { pack = it }, label = { Text("Sac (kg)") }, singleLine = true, keyboardOptions = dec, modifier = Modifier.weight(1f))
-                    if (act != "Marche lestée") OutlinedTextField(dur, { dur = it.filter { c -> c.isDigit() } }, label = { Text("Durée (min)") }, singleLine = true, keyboardOptions = num, modifier = Modifier.weight(1f))
+                    OutlinedTextField(pack, { pack = it }, label = { Text(t("Sac (kg)", "Pack (kg)")) }, singleLine = true, keyboardOptions = dec, modifier = Modifier.weight(1f))
+                    if (act != "Marche lestée") OutlinedTextField(dur, { dur = it.filter { c -> c.isDigit() } }, label = { Text(t("Durée (min)", "Duration (min)")) }, singleLine = true, keyboardOptions = num, modifier = Modifier.weight(1f))
                     OutlinedTextField(dplus, { dplus = it.filter { c -> c.isDigit() } }, label = { Text("D+ (m)") }, singleLine = true, keyboardOptions = num, modifier = Modifier.weight(1f))
                 }
             }
@@ -147,7 +151,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                     rsteps = if (a == "Marche lestée") rsteps.toIntOrNull()?.takeIf { it > 0 } else null)
                 Store.saveDay(d)
                 msg = t("Journée enregistrée.", "Day saved.")
-            }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Enregistrer la journée") }
+            }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(t("Enregistrer la journée", "Save the day")) }
             // suppression d'une journée
             if (cur != null) {
                 var arm by remember(sel) { mutableStateOf(false) }
@@ -171,7 +175,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
         val kd = days.filter { Recovery.dayTs(it) >= t0 }.sumOf { Kcal.day(it, log) }.toDouble()
         val tot = ks + kd
         Panel {
-            Text("Dépense estimée · 7 jours", color = C.muted, fontSize = 12.sp)
+            Text(t("Dépense estimée · 7 jours", "Estimated burn · 7 days"), color = C.muted, fontSize = 12.sp)
             Text(Kcal.kr(tot), color = C.ink, fontSize = 28.sp, fontWeight = FontWeight.Normal)
             Text(t("Estimation à ± 25 %", "Estimate, ± 25%"), color = C.muted, fontSize = 12.sp)
             Row(Modifier.padding(top = 10.dp)) {
@@ -180,7 +184,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                     Text(t("${if (tot > 0) (100 * ks / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * ks / tot).roundToInt() else 0}% of total"), color = C.muted, fontSize = 12.sp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Pas & activités", color = C.muted, fontSize = 12.sp); Text(Kcal.kr(kd), color = C.rest, fontWeight = FontWeight.Bold)
+                    Text(t("Pas & activités", "Steps & activities"), color = C.muted, fontSize = 12.sp); Text(Kcal.kr(kd), color = C.rest, fontWeight = FontWeight.Bold)
                     Text(t("${if (tot > 0) (100 * kd / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * kd / tot).roundToInt() else 0}% of total"), color = C.muted, fontSize = 12.sp)
                 }
             }
@@ -188,7 +192,8 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 if (ks > 0) Box(Modifier.weight(ks.toFloat()).fillMaxHeight().background(C.effort))
                 if (kd > 0) Box(Modifier.weight(kd.toFloat()).fillMaxHeight().background(C.rest))
             }
-            Text("Estimation à ± 25 % de la dépense pendant l'activité, d'après ton poids du jour, la durée des séances, les pas, le sac et le dénivelé.", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(t("Estimation à ± 25 % de la dépense pendant l'activité, d'après ton poids du jour, la durée des séances, les pas, le sac et le dénivelé.",
+                "Estimate (± 25%) of energy burned during activity, based on your body weight, workout length, steps, backpack and elevation gain."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             val gr by GearStore.g.collectAsState()
             val rest = gr.bmr(if (log.any { it.bw != null }) Kcal.bwNow(log) else gr.bw)
             HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp))

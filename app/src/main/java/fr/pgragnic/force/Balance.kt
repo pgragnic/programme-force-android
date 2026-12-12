@@ -56,15 +56,18 @@ object Balance {
     fun weekRes(): Res {
         val log = Store.log.value; val m = Prog.mondayOf(System.currentTimeMillis()); val obj = GearStore.g.value.obj
         val k = "$m|${log.size}|${log.maxOfOrNull { it.d }}|$obj"
-        if (k != key) { key = k; val r = compute(log, 14, m); week = r; lagM = r.pairs.flatMap { it.lag }.toSet() + r.low +
-            // prise de muscle : environ 10 séries par semaine pour chaque grand muscle ; en dessous, une série de plus (Philippe, 4 décembre 2026, point 3),
-            // seulement avec au moins 2 semaines d'historique
-            (if (obj == "muscle" && log.any { it.d < m - 14 * 864e5.toLong() }) GRANDS.filter { (r.sets[it] ?: 0.0) < VOLUME_MUSCLE } else emptyList())
+        if (k != key) { key = k; val r = compute(log, 14, m); week = r; grands = grandsEnRetard(log, m, obj, r); lagM = r.pairs.flatMap { it.lag }.toSet() + r.low + grands
             // travail déjà fait depuis lundi, par muscle (séries pondérées)
             doneM = Recovery.MUS.associateWith { mu -> log.filter { it.d >= m }.sumOf { e -> e.ex.sumOf { x -> (if (x.sets.isNotEmpty()) x.sets.size else 3) * (Prog.MAP[x.id]?.get(mu) ?: 0.0) } } } }
         return week!!
     }
     private var doneM: Map<String, Double> = emptyMap()
+    /** Grands muscles rattrapés d'une série cette semaine en prise de muscle (affichés dans Équilibre des muscles, revue du 12 décembre 2026, D8). */
+    var grands: List<String> = emptyList(); private set
+    /** Prise de muscle : environ 10 séries par semaine pour chaque grand muscle ; en dessous, une série de plus (Philippe, 4 décembre 2026, point 3),
+     *  seulement avec au moins 2 semaines d'historique. r : bilan des 2 semaines avant le lundi m. */
+    fun grandsEnRetard(log: List<Entry>, m: Long, obj: String?, r: Res): List<String> =
+        if (obj == "muscle" && log.any { it.d < m - 14 * 864e5.toLong() }) GRANDS.filter { (r.sets[it] ?: 0.0) < VOLUME_MUSCLE } else emptyList()
     /** grands muscles suivis en prise de muscle, et séries (pondérées) visées par semaine */
     val GRANDS = listOf("Pectoraux", "Dos", "Épaules", "Quadriceps", "Fessiers", "Ischios")
     const val VOLUME_MUSCLE = 10.0

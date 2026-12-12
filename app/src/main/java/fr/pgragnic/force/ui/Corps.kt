@@ -126,6 +126,13 @@ fun CorpsScreen() {
 /** Couleurs de la scène 3D selon le thème. */
 fun BodyState.th() = copy(bg = C.rgb(C.stage), ground = C.rgb(C.stage2), mat = C.rgb(C.stage3), db = C.rgb(C.effort), base = C.rgb(C.mrest), acc = C.rgb(C.mhot))
 
+/** « (séance 2/4) » ou « (séance en plus) » : numéro de la séance dans sa semaine, comme dans l'Historique, sans la lettre
+ *  (revue du 12 décembre 2026, C8). Anciens cycles de 8 semaines : même calcul. */
+private fun seanceTxt(e: Entry, log: List<Entry>): String {
+    val n = Prog.rang(e, log); val per = GearStore.g.value.perWeek
+    return if (n > per) t(" (séance en plus)", " (extra workout)") else t(" (séance $n/$per)", " (workout $n/$per)")
+}
+
 /** Détail d'un muscle : dernier travail, exercices des 7 derniers jours, exercices prévus cette semaine. */
 @Composable
 private fun MuscleDetail(m: String, log: List<Entry>, st: Settings, gear: Gear, v: Double, tot: Double) {
@@ -137,14 +144,14 @@ private fun MuscleDetail(m: String, log: List<Entry>, st: Settings, gear: Gear, 
         if (v > 0) Text(t("${Prog.fk(v)} séries ces 7 derniers jours · ${(100 * v / tot).roundToInt()} % du volume", "${Prog.fk(v)} sets in the last 7 days · ${(100 * v / tot).roundToInt()}% of volume"), color = C.muted, fontSize = 12.sp)
         // jours du calendrier, pas tranches de 24 h (Philippe, 2 décembre 2026 : séance C de la veille au soir affichée « aujourd'hui »)
         Text(last?.let { e -> val z = java.time.ZoneId.systemDefault()
-            val d = java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.ofEpochMilli(e.d).atZone(z).toLocalDate(), java.time.LocalDate.now(z)).toInt(); t("Dernier travail : ", "Last worked: ") + (if (d == 0) t("aujourd'hui", "today") else if (d == 1) t("hier", "yesterday") else t("il y a $d jours", "$d days ago")) + t(" (séance ${e.s})", " (workout ${e.s})") }
+            val d = java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.ofEpochMilli(e.d).atZone(z).toLocalDate(), java.time.LocalDate.now(z)).toInt(); t("Dernier travail : ", "Last worked: ") + (if (d == 0) t("aujourd'hui", "today") else if (d == 1) t("hier", "yesterday") else t("il y a $d jours", "$d days ago")) + seanceTxt(e, log) }
             ?: t("Pas encore travaillé.", "Not worked yet."), color = C.ink, fontSize = 13.sp)
         if (recent.isNotEmpty()) {
             Text(t("7 derniers jours", "Last 7 days"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             recent.forEach { (e, x) ->
                 val n = if (x.sets.isNotEmpty()) x.sets.size else 3
                 val d = java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(fmt)
-                Text("$d · ${fr.pgragnic.force.tr(Prog.EX[x.id]?.n ?: x.n)} · $n × ${x.done}" + (if (x.kg > 0) " · ${Prog.fk(x.kg)} kg" else "") +
+                Text("$d · ${fr.pgragnic.force.tr(Prog.EX[x.id]?.n ?: x.n)} · $n × ${x.done}" + (if (x.kg > 0) " · ${Prog.loadTxt(x.id, x.kg)}" else "") +
                     (if (role(x.id) >= .7) "" else t(" · secondaire", " · secondary")), color = C.ink, fontSize = 13.sp)
             }
         }
