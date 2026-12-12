@@ -1,3 +1,12 @@
+1.2.40 · 12 décembre 2026
+• Séance reprise si le téléphone ferme l'appli
+• Exercice passé avec « Suivant » plus compté comme fait
+• Gauche / droite identiques à l'écran et à la voix
+• Coach : discussion sans blocage, décisions sur tous tes téléphones, accord à retirer dans Réglages
+• Jour de repos accepté avec le coach : pas de rappel
+• Progrès : décharge plus comptée en baisse, hausses en 4 semaines
+• Premier lancement sans matériel coché ; thème clair plus lisible
+
 1.2.39 · 11 décembre 2026
 • Exercices allongés : tête et dos posés au sol
 
