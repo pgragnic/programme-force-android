@@ -106,4 +106,12 @@ class ChargesTest {
             assertEquals("0 increases in 4 weeks", Charges.hausses4Txt(0)); assertEquals("1 increase in 4 weeks", Charges.hausses4Txt(1)); assertEquals("3 increases in 4 weeks", Charges.hausses4Txt(3))
         } finally { L.en = en }
     }
+
+    /** Élastique : un niveau compte comme +20 % dans le classement (option B du 12 décembre 2026) */
+    @Test fun elastiqueClasseCommeVingtPourCent() {
+        val log = listOf(e(40, "bandrow" to 1.0, "rdl" to 10.0, "curl" to 10.0), e(2, "bandrow" to 2.0, "rdl" to 13.0, "curl" to 11.0))
+        val l = Charges.lignes(log, now)
+        assertEquals(listOf("rdl", "bandrow", "curl"), l.map { it.id })   // +30 %, 1 niveau = +20 %, +10 %
+        assertEquals(20.0, l[1].tri, 1e-6)
+    }
 }

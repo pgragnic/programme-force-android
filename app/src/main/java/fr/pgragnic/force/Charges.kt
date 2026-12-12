@@ -16,8 +16,11 @@ object Charges {
                      val derniereHausse: Long?, val etat: Etat, val iso: Iso? = null, val hausses: Int = 0) {
         val gain get() = actuelle - depart
         val pct get() = if (depart > 0) gain / depart * 100 else 0.0
+        /** classement « Du plus au moins progressé » : un niveau d'élastique compte comme +20 % (Philippe, 12 décembre 2026 : « Pour les élastiques, option B ») */
+        val tri get() = if (Charges.bande(id)) gain * NIVEAU_PCT else pct
     }
     const val FENETRE = 28L * 86_400_000L
+    const val NIVEAU_PCT = 20.0
 
     /** Exercice à élastique : la « charge » est un niveau de résistance (1, 2, 3…), pas des kg. */
     fun bande(id: String) = Prog.EX[id]?.lt == "band"
@@ -45,7 +48,7 @@ object Charges {
             // une seule séance : rien à comparer, « Première séance » (même jour : l'extension triceps couché était en « Plateau »)
             val etat = when { p.size == 1 -> Etat.DEPART; actuelle > il4 + 1e-6 -> Etat.HAUSSE; actuelle < il4 - 1e-6 -> Etat.BAISSE; else -> Etat.PLATEAU }
             Ligne(id, p, depart, actuelle, il4, hausse, etat, hausses = n)
-        }.sortedWith(compareByDescending<Ligne> { it.pct }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
+        }.sortedWith(compareByDescending<Ligne> { it.tri }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
     }
 
     private class P(val d: Long, val kg: Double, val reps: Int, val target: Int)
