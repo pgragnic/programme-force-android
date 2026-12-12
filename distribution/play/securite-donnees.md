@@ -46,3 +46,5 @@ Ajouté le 12 décembre 2026 (revue de l'appli, A2 ; Philippe : « Ok pour le to
 - Public cible et contenu : **16 ans et plus** uniquement (l'appli le dit au premier lancement et la politique aussi ; la roulette d'année de naissance commence à 16 ans depuis le 12 décembre 2026).
 
 Ajouté le 12 décembre 2026 (Philippe, 14 h 05 : « 2. Oui ») : rapports de plantage effacés automatiquement au bout de 90 jours (supabase/plantages-90j.sql) ; phrase ajoutée à la politique FR et EN.
+
+Ajouté le 12 décembre 2026 (Philippe, 14 h 06 : « A ») : le lien vers la photo de profil Google (avatar_url, picture) est effacé du compte à chaque connexion (supabase/photo-google.sql) : rien à déclarer dans « Photos » ; mention retirée de la politique.
