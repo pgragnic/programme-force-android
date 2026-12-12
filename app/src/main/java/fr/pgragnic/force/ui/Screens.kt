@@ -32,6 +32,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.pgragnic.force.*
@@ -50,12 +53,13 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 /** Sélecteur segmenté façon Apple Fitness : piste pleine, segment choisi en pastille plus claire (check gardé pour compatibilité, sans effet). */
 @Composable
 fun Seg(items: List<Pair<String, Boolean>>, modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") check: Boolean = true, small: Boolean = false, onClick: (Int) -> Unit) {
-    Row(modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(C.chip).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    // hauteur minimale au lieu de fixe, 2 lignes possibles (grandes polices) ; TalkBack annonce le segment choisi (revue du 12 décembre 2026, E6 et E7)
+    Row(modifier.heightIn(min = 38.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(19.dp)).background(C.chip).padding(3.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEachIndexed { i, (lab, on) ->
             // largeur selon la longueur du libellé (« Comme le téléphone » plus large que « Clair »)
-            Box(Modifier.weight(maxOf(1f, lab.length / 7f)).fillMaxHeight().clip(RoundedCornerShape(16.dp)).then(if (on) Modifier.background(C.segOn) else Modifier).clickable { onClick(i) }.padding(horizontal = 4.dp),
+            Box(Modifier.weight(maxOf(1f, lab.length / 7f)).fillMaxHeight().heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp)).then(if (on) Modifier.background(C.segOn) else Modifier).selectable(selected = on, role = Role.RadioButton) { onClick(i) }.padding(horizontal = 4.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center) {
-                Text(lab, color = if (on) C.ink else C.muted, fontWeight = FontWeight.SemiBold, fontSize = if (small) 12.sp else 14.sp, maxLines = 1, softWrap = false)
+                Text(lab, color = if (on) C.ink else C.muted, fontWeight = FontWeight.SemiBold, fontSize = if (small) 12.sp else 14.sp, maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -97,7 +101,7 @@ fun Eyebrow(t: String) = Text(fr.pgragnic.force.tr(t).uppercase(), color = C.mut
 @Composable
 fun PChip(label: String, on: Boolean, sub: String? = null, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) C.sel else Color.Transparent).border(1.dp, if (on) C.sel else C.line, RoundedCornerShape(8.dp))
-        .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .selectable(selected = on, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = if (on) C.onSel else C.ink, fontWeight = FontWeight.Medium)
         if (sub != null) Text(sub, color = if (on) C.onSel else C.brand, fontSize = 10.sp, letterSpacing = 1.sp)
     }
@@ -107,7 +111,7 @@ fun PChip(label: String, on: Boolean, sub: String? = null, onClick: () -> Unit) 
 @Composable
 fun WeekChip(w: Int, n: Int, on: Boolean, modifier: Modifier, total: Int = 4, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(8.dp)).background(if (on) C.sel else Color.Transparent).border(1.dp, if (on) C.sel else C.line, RoundedCornerShape(8.dp))
-        .clickable(onClick = onClick).padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .selectable(selected = on, role = Role.RadioButton, onClick = onClick).padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(t("S${w + 1}", "W${w + 1}"), color = if (on) C.onSel else C.ink, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1, softWrap = false)
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (total > 4) 1.5.dp else 2.dp)) {
             val c = if (on) C.onSel else C.brand

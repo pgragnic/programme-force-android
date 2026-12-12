@@ -52,7 +52,9 @@ object C {
                 onSurface = Color(0xFFF2F2F0), onSurfaceVariant = Color(0xFF8E8E8A))
             else it.copy(background = Color(0xFFF7F6F2), surface = Color(0xFFF7F6F2), surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF1F0EC),
                 surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFEDECE7), outlineVariant = Color(0xFFEDECE7),
-                onSurface = Color(0xFF111111), onSurfaceVariant = Color(0xFF8A8A86))
+                // gris secondaire foncé de #8A8A86 (3,2:1) à #6B6B67 : 4,95:1 sur le fond #F7F6F2, 5,35:1 sur les tuiles blanches, 4,52:1 sur les pastilles #EDECE7
+                // (rapport de pré-lancement Google ; revue du 12 décembre 2026, E5)
+                onSurface = Color(0xFF111111), onSurfaceVariant = Color(0xFF6B6B67))
         }
         cache = Triple(d, y, cs); return cs
     }
@@ -61,7 +63,11 @@ object C {
     val bg get() = s.surface; val surface get() = s.surfaceContainerHigh; val ink get() = s.onSurface
     val muted get() = s.onSurfaceVariant; val line get() = s.outlineVariant
     /** or rose (sombre) / cuivre (clair) ; avec Material You, la couleur du fond d'écran */
-    val brand get() = if (dyn && dynOk) s.primary else Color(0xFF1E88FF); val onBrand get() = if (dyn && dynOk) s.onPrimary else Color.White
+    // Bleu de marque légèrement foncé en thème clair (Philippe, 12 décembre 2026 13 h 13, « 6. Oui ») : #1E88FF donnait 3,5:1 avec le texte blanc.
+    // #006EDC est le bleu le plus proche de #1E88FF (écart de couleur CIELAB ΔE 10,6) qui atteint 4,5:1 à la fois pour le texte blanc posé dessus
+    // (4,93:1) et pour ce bleu utilisé comme couleur de texte sur le fond clair #F7F6F2 (4,55:1). En thème sombre, #1E88FF reste : en texte sur le fond
+    // noir il donne 5,5:1, et un bleu plus foncé y descendrait sous 4,5:1 (aucun bleu ne passe 4,5:1 dans les deux usages sur fond noir).
+    val brand get() = if (dyn && dynOk) s.primary else Color(if (dark) 0xFF1E88FF else 0xFF006EDC); val onBrand get() = if (dyn && dynOk) s.onPrimary else Color.White
     /** dégradé or rose des boutons principaux et du segment choisi, texte foncé dessus */
     val gold1 get() = brand; val gold2 get() = brand; val onGold get() = onBrand
     /** cartes : léger dégradé et filet cuivré */
