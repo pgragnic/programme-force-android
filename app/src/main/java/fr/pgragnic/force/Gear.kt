@@ -129,6 +129,13 @@ object GearStore {
         Store.pushGear()
     }
 
+    /** Profil et matériel effacés du téléphone (suppression du compte, revue du 12 décembre 2026, point A5) : retour aux valeurs
+     *  d'une nouvelle installation, premier lancement à refaire. Rien n'est envoyé en ligne. */
+    fun reset(ctx: Context) {
+        g.value = Gear()
+        ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().remove("gear").apply()
+    }
+
     /** Version envoyée en ligne : sans les restrictions de santé si l'utilisateur ne l'a pas accepté. */
     fun online(n: Gear): JsonElement = json.encodeToJsonElement(Gear.serializer(), if (n.limitsOnline) n else n.copy(limits = emptySet()))
 

@@ -271,6 +271,8 @@ object Store {
         if (sb == null || user.value == null) return
         val pending = sPend.isNotEmpty() || sDel.isNotEmpty() || dPending.isNotEmpty() || dDel.isNotEmpty()
         if (force || pending || System.currentTimeMillis() - lastPull > 60_000) pull()
+        // données du coach relues au retour dans l'appli (revue du 12 décembre 2026, point C4 : deux téléphones s'écrasaient)
+        CoachData.autoPull()
     }
 
     /** Lien de confirmation d'e-mail ou de connexion reçu par l'appli. */
@@ -391,11 +393,14 @@ object Store {
                     bilan.value = c.from("bilans").select { order("created_at", io.github.jan.supabase.postgrest.query.Order.DESCENDING); limit(1) }.decodeList<BilanRow>().firstOrNull()?.data
                     bilan.value?.let { prefs.edit().putString("bilan", it.toString()).apply() }
                 }
+                // journées : ajouts et suppressions faits hors ligne envoyés d'abord ; une journée supprimée sur le téléphone et pas encore
+                // supprimée en ligne ne revient plus, une journée pas encore envoyée garde la version du téléphone
+                // (revue du 12 décembre 2026, point D12 : une journée supprimée hors ligne réapparaissait au retour du réseau)
                 runCatching {
-                    val todo = days.value.filter { it.date in dPending }
-                    if (todo.isNotEmpty()) { c.from("days").upsert(todo.map { DayRow(it.date, json.encodeToJsonElement(it).jsonObject) }) { onConflict = "user_id,date" }; dPending.clear() }
+                    runCatching { pushDaysNow(c) }
                     val dr = c.from("days").select().decodeList<DayRow>()
-                    days.value = dr.mapNotNull { r -> runCatching { json.decodeFromJsonElement<DayRec>(r.data).copy(date = r.date) }.getOrNull() }.sortedBy { it.date }
+                    val server = dr.mapNotNull { r -> runCatching { json.decodeFromJsonElement<DayRec>(r.data).copy(date = r.date) }.getOrNull() }
+                    days.value = mergeDays(days.value, server, dPending, dDel)
                 }
                 saveLocal()
                 val left = sPend.size + sDel.size
@@ -406,6 +411,12 @@ object Store {
             }
             }
         }
+    }
+
+    /** Fusion des journées : celles du compte, sauf celles supprimées ici, et la version du téléphone pour celles pas encore envoyées. */
+    internal fun mergeDays(local: List<DayRec>, server: List<DayRec>, pend: Set<String>, del: Set<String>): List<DayRec> {
+        val mine = local.filter { it.date in pend }
+        return (server.filter { it.date !in del && mine.none { m -> m.date == it.date } } + mine).sortedBy { it.date }
     }
 
     fun add(e0: Entry) {
@@ -424,21 +435,51 @@ object Store {
         log.value = log.value.filter { it.d != e.d }; sPend -= e.d; if (id != null) sDel += id; saveLocal(); push()
     }
 
+    private fun noBase() = t("Base en ligne non configurée.", "Online database not configured.")
+
+    /** Erreur de connexion, de mot de passe ou de suppression du compte, traduite et compréhensible (revue du 12 décembre 2026, point A7 :
+     *  « Invalid login credentials », « Unable to resolve host »… s'affichaient tels quels, en anglais). */
+    fun authMsg(e: Throwable): String = authMsg(e.message, e is java.io.IOException || generateSequence(e.cause) { it.cause }.any { it is java.io.IOException }
+        || e.javaClass.name.contains("HttpRequest") || e.javaClass.name.contains("Timeout"))
+    internal fun authMsg(msg: String?, network: Boolean): String {
+        val m = msg.orEmpty().lowercase()
+        return when {
+            network || "unable to resolve host" in m || "failed to connect" in m || "timeout" in m || "timed out" in m || "network" in m || "connection" in m ->
+                t("Pas de connexion internet : vérifie le réseau et réessaie.", "No internet connection: check your network and try again.")
+            "invalid login credentials" in m || "invalid_credentials" in m || "invalid grant" in m ->
+                t("E-mail ou mot de passe incorrect.", "Wrong e-mail or password.")
+            "already registered" in m || "already been registered" in m || "user_already_exists" in m || "email_exists" in m ->
+                t("Cette adresse e-mail a déjà un compte : connecte-toi, ou touche « Mot de passe oublié ».", "This e-mail already has an account: sign in, or tap “Forgot password”.")
+            "email not confirmed" in m || "email_not_confirmed" in m ->
+                t("Adresse pas encore confirmée : ouvre l'e-mail reçu sur ce téléphone et touche le lien.", "E-mail not confirmed yet: open the e-mail on this phone and tap the link.")
+            "should be different" in m || "same_password" in m -> t("Choisis un mot de passe différent de l'ancien.", "Choose a password different from the old one.")
+            "password" in m && ("at least" in m || "weak" in m || "short" in m || "characters" in m) ->
+                t("Mot de passe trop faible : choisis-en un plus long, avec des lettres et des chiffres.", "Password too weak: choose a longer one, with letters and numbers.")
+            "invalid" in m && "email" in m || "email_address_invalid" in m -> t("Adresse e-mail invalide.", "Invalid e-mail address.")
+            "rate limit" in m || "too many" in m || "for security purposes" in m || "over_email_send_rate_limit" in m ->
+                t("Trop de tentatives : patiente quelques minutes puis réessaie.", "Too many attempts: wait a few minutes and try again.")
+            "jwt" in m || "session" in m || "not authenticated" in m || "non connecté" in m ->
+                t("Ta connexion a expiré : déconnecte-toi puis reconnecte-toi, et réessaie.", "Your sign-in has expired: sign out, sign in again and retry.")
+            "signups not allowed" in m || "signup_disabled" in m -> t("Les inscriptions sont fermées pour l'instant.", "Sign-ups are closed for now.")
+            else -> t("Une erreur est survenue. Réessaie dans un moment.", "Something went wrong. Try again in a moment.")
+        }
+    }
+
     suspend fun signIn(email: String, pw: String, create: Boolean): String? {
-        val c = sb ?: return "Base non configurée"
+        val c = sb ?: return noBase()
         return try {
             if (create) c.auth.signUpWith(Email, redirectUrl = "fr.pgragnic.force://login") { this.email = email; password = pw }
             else c.auth.signInWith(Email) { this.email = email; password = pw }
             user.value = c.auth.currentUserOrNull()?.email
-            if (user.value == null) "Compte créé : ouvre l'e-mail reçu sur ce téléphone et touche le lien, l'appli s'ouvrira connectée."
+            if (user.value == null) t("Compte créé : ouvre l'e-mail reçu sur ce téléphone et touche le lien, l'appli s'ouvrira connectée.", "Account created: open the e-mail on this phone and tap the link, the app will open signed in.")
             else { pull(); CoachData.pull(); null }
-        } catch (t: Throwable) { t.message ?: "Erreur de connexion" }
+        } catch (t: Throwable) { authMsg(t) }
     }
 
     /** Connexion avec le compte Google du téléphone (bouton visible seulement si l'identifiant Google est configuré). */
     val googleReady get() = BuildConfig.GOOGLE_CLIENT_ID.isNotBlank() && sb != null
     suspend fun signInGoogle(activity: Context): String? {
-        val c = sb ?: return "Base non configurée"
+        val c = sb ?: return noBase()
         return try {
             // nonce (audit de sécurité du 22 novembre 2026, point 11) : Google l'inscrit haché dans le jeton, Supabase le vérifie
             // avec la valeur d'origine ; un jeton Google intercepté ne peut donc pas être rejoué pour ouvrir une session.
@@ -451,19 +492,20 @@ object Store {
             c.auth.signInWith(io.github.jan.supabase.auth.providers.builtin.IDToken) { idToken = cred.idToken; provider = io.github.jan.supabase.auth.providers.Google; this.nonce = nonce }
             user.value = c.auth.currentUserOrNull()?.email; pull(); CoachData.pull(); null
         } catch (t: androidx.credentials.exceptions.GetCredentialCancellationException) { null }
-        catch (t: Throwable) { t("Connexion Google impossible : ", "Google sign-in failed: ") + (t.message ?: "") }
+        catch (t: androidx.credentials.exceptions.NoCredentialException) { t("Connexion Google impossible : aucun compte Google sur ce téléphone.", "Google sign-in failed: no Google account on this phone.") }
+        catch (t: Throwable) { t("Connexion Google impossible. ", "Google sign-in failed. ") + authMsg(t) }
     }
 
     /** Mot de passe oublié : e-mail avec un lien qui ouvre l'appli pour choisir un nouveau mot de passe. */
     val recovery = MutableStateFlow(false)
     suspend fun resetPassword(email: String): String {
-        val c = sb ?: return "Base non configurée"
+        val c = sb ?: return noBase()
         return try { c.auth.resetPasswordForEmail(email, redirectUrl = "fr.pgragnic.force://login?type=recovery"); t("E-mail envoyé : touche le lien sur ce téléphone pour choisir un nouveau mot de passe.", "Email sent: tap the link on this phone to choose a new password.") }
-        catch (t: Throwable) { t("Envoi impossible : ", "Couldn't send: ") + (t.message ?: "") }
+        catch (t: Throwable) { t("Envoi impossible. ", "Couldn't send. ") + authMsg(t) }
     }
     suspend fun newPassword(pw: String): String? {
-        val c = sb ?: return "Base non configurée"
-        return try { c.auth.updateUser { password = pw }; recovery.value = false; null } catch (t: Throwable) { t.message ?: "Erreur" }
+        val c = sb ?: return noBase()
+        return try { c.auth.updateUser { password = pw }; recovery.value = false; null } catch (t: Throwable) { authMsg(t) }
     }
 
     suspend fun signOut() { runCatching { sb?.auth?.signOut() }; user.value = null; setSigned(false) }
@@ -490,16 +532,29 @@ object Store {
 
     /** Supprime définitivement le compte et toutes ses données en ligne, puis les données du téléphone. */
     suspend fun deleteAccount(): String? {
-        val c = sb ?: return "Base non configurée"
+        val c = sb ?: return noBase()
         return try {
             c.postgrest.rpc("supprimer_mon_compte")
             runCatching { c.auth.signOut() }
-            user.value = null; setSigned(false)
-            log.value = emptyList(); days.value = emptyList(); bilan.value = null; dPending.clear(); dDel.clear(); sPend.clear(); sDel.clear(); st.value = Settings()
-            prefs.edit().remove("log").remove("days").remove("dpend").remove("ddel").remove("spend").remove("sdel").remove("bilan").remove("st").apply()
-            ver.value++
-            sync.value = "Compte supprimé"
+            withContext(Dispatchers.Main) {
+                user.value = null; setSigned(false)
+                log.value = emptyList(); days.value = emptyList(); bilan.value = null; dPending.clear(); dDel.clear(); sPend.clear(); sDel.clear(); st.value = Settings()
+                prefs.edit().remove("log").remove("days").remove("dpend").remove("ddel").remove("spend").remove("sdel").remove("bilan").remove("st").apply()
+                // tout le reste du compte sur ce téléphone (revue du 12 décembre 2026, point A5) : coach (discussion, mémoire, objectifs,
+                // décisions, bilans, données envoyées, accord, suggestion, adaptation du jour), profil et matériel ; rien ne reste ni ne
+                // peut être versé dans un autre compte qui se connecterait ensuite
+                app?.let { a ->
+                    runCatching { CoachRem.cancelAll(a) }
+                    CoachData.reset(a); CoachState.reset(a); Adapt.clear(a); GearStore.reset(a)
+                }
+                prefs.edit().remove("coach_ok").remove("coachsug").remove("coachdebrief").remove("bilan_auto_essai").remove("owner").remove("state_uid").remove("devdirty").apply()
+                stateReady = false
+                // retour à l'écran d'accueil (ni connecté, ni « sans compte ») puis au premier lancement (profil vide)
+                setGuest(false)
+                ver.value++
+                sync.value = t("Compte supprimé", "Account deleted")
+            }
             null
-        } catch (t: Throwable) { "Suppression impossible : " + (t.message ?: "base injoignable") }
+        } catch (t: Throwable) { t("Suppression impossible. ", "Couldn't delete. ") + authMsg(t) }
     }
 }
