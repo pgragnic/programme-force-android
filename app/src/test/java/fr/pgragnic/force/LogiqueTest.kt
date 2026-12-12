@@ -306,8 +306,8 @@ class LogiqueTest {
     // B2 : série passée avec « Suivant » sans avoir tourné ni pré-remplie ni enregistrée
     @Test fun seriePasseeNonEnregistree() {
         assertFalse(fr.pgragnic.force.ui.Session.ranEnough(1.0, 40.0)); assertFalse(fr.pgragnic.force.ui.Session.ranEnough(10.0, 40.0))
-        assertTrue(fr.pgragnic.force.ui.Session.ranEnough(14.0, 40.0)); assertTrue(fr.pgragnic.force.ui.Session.ranEnough(40.0, 40.0))
-        assertTrue(fr.pgragnic.force.ui.Session.ranEnough(3.0, 6.0)); assertFalse(fr.pgragnic.force.ui.Session.ranEnough(2.0, 6.0))
+        assertFalse(fr.pgragnic.force.ui.Session.ranEnough(14.0, 40.0)); assertFalse(fr.pgragnic.force.ui.Session.ranEnough(39.0, 40.0)); assertTrue(fr.pgragnic.force.ui.Session.ranEnough(40.0, 40.0))
+        assertFalse(fr.pgragnic.force.ui.Session.ranEnough(3.0, 6.0)); assertTrue(fr.pgragnic.force.ui.Session.ranEnough(6.0, 6.0))
         val got = listOf(SetRec(10, 2), SetRec(9, 0))
         assertEquals(listOf(SetRec(10, 2), SetRec(12)), fr.pgragnic.force.ui.setsFaits(3, got, { it != 2 }, 12))
         assertTrue(fr.pgragnic.force.ui.setsFaits(3, emptyList(), { false }, 12).isEmpty())

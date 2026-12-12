@@ -79,7 +79,7 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
         if (P[pi].k == "end") done = true
     }
 
-    /** fin de l'étape en cours : une série qui a vraiment tourné est notée (objectif pré-rempli), sinon rien (B2) */
+    /** fin de l'étape en cours : une série allée jusqu'au bout est notée (objectif pré-rempli), sinon rien (B2) */
     fun leave() {
         val p = P.getOrNull(pi) ?: return
         if (p.k != "work" || p.ex == null || !ranEnough(pt, p.dur)) return
@@ -192,7 +192,7 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
 
     companion object {
         /** une série a vraiment tourné si au moins un tiers de sa durée (3 s au moins) est passé (B2) */
-        fun ranEnough(pt: Double, dur: Double) = pt >= minOf(dur, maxOf(3.0, dur / 3))
+        fun ranEnough(pt: Double, dur: Double) = pt >= dur - 0.05 // série écourtée avec « Suivant » jamais comptée (Philippe, 12 décembre 2026 : « On ne la compte pas »)
     }
 
     fun repTxt(): String {
