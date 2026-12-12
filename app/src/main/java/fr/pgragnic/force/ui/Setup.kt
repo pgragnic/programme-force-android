@@ -17,6 +17,10 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -42,7 +46,10 @@ val setupOpen = MutableStateFlow(false)
 
 @Composable
 private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean = true, radio: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // TalkBack : case à cocher ou bouton radio, état coché annoncé (revue du 12 décembre 2026, E6)
+    val sel = if (radio) Modifier.selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        else Modifier.toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(sel).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(t, color = if (enabled) C.ink else C.muted, fontSize = 16.sp)
             if (sub != null) Text(sub, color = C.muted, fontSize = 12.sp)
@@ -59,10 +66,10 @@ private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean 
 
 @Composable
 private fun Seg(opts: List<String>, sel: Int, onSel: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         opts.forEachIndexed { i, t ->
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (i == sel) C.brand else C.chip).clickable { onSel(i) }.padding(vertical = 10.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                Text(t, color = if (i == sel) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+            Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (i == sel) C.brand else C.chip).selectable(selected = i == sel, role = Role.RadioButton) { onSel(i) }.padding(vertical = 10.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Text(t, color = if (i == sel) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -76,6 +83,7 @@ fun SetupScreen(onDone: () -> Unit) {
     var g by remember { mutableStateOf(cur) }
     var step by remember { mutableIntStateOf(Demo.setupStep) }
     var consent by remember { mutableStateOf(cur.limits.isNotEmpty()) }
+    var warn by remember { mutableStateOf(false) }
     val eqList = remember { Prog.raw["EQ"]?.jsonArray?.map { s -> s.jsonArray[0].jsonPrimitive.content to s.jsonArray[1].jsonArray.map { it.jsonArray } } ?: emptyList() }
     // onglet « Tes charges » fusionné dans « Mon matériel » : l'étape 1 est toujours sautée
     val needDetail = false
@@ -103,13 +111,13 @@ fun SetupScreen(onDone: () -> Unit) {
                 IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = C.ink) }
                 Text(t("Matériel et profil", "Equipment and profile"), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 tabNames.forEachIndexed { i, n ->
                     if (i == 1 && !needDetail) return@forEachIndexed
                     val on = step == i
                     Text(n, color = if (on) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, lineHeight = 14.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) C.brand else C.surface).clickable { step = i }
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) C.brand else C.surface).selectable(selected = on, role = Role.Tab) { step = i }
                             .heightIn(min = 44.dp).wrapContentHeight().padding(horizontal = 4.dp, vertical = 6.dp))
                 }
             }
@@ -118,13 +126,15 @@ fun SetupScreen(onDone: () -> Unit) {
             Text(tr(steps[step]), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
             Text("${if (step == 0) 1 else step}/3", color = C.muted)
             // premier lancement plus court : on peut commencer tout de suite et compléter plus tard dans Infos → Matériel et profil
-            if (!cur.done && okStep1(g)) TextButton(onClick = { step = 3; go(1) }) { Text(t("Passer", "Skip"), fontWeight = FontWeight.Bold) }
+            // poids manquants (haltères fixes, kettlebell) : « Passer » ramène à « Ton matériel » avec le message (revue du 12 décembre 2026, E2)
+            if (!cur.done) TextButton(onClick = { if (okStep1(g)) { step = 3; go(1) } else { step = 0; warn = true } }) { Text(t("Passer", "Skip"), fontWeight = FontWeight.Bold) }
             else Spacer(Modifier.width(8.dp))
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (step) {
                 0 -> {
                     Text("Coche ce que tu as sous la main. Les séances sont composées avec ce matériel, et le poids du corps est toujours disponible.", color = C.muted)
+                    if (g.items.isEmpty()) Text(t("Rien de coché : tes séances seront au poids du corps.", "Nothing ticked: your workouts will use your bodyweight."), color = C.muted, fontSize = 13.sp)
                     eqList.forEach { (cat, items) ->
                         Eyebrow(cat)
                         Panel {
@@ -183,15 +193,15 @@ fun SetupScreen(onDone: () -> Unit) {
                     Panel {
                         // roulettes (demande de Philippe : « Peux tu prévoir des roulettes pour l'année se naissance et la taille ? ») ; « — » = non renseigné
                         val hv = remember { listOf<Int?>(null) + (140..210).toList() }
-                        val yv = remember { val y = java.time.LocalDate.now().year; listOf<Int?>(null) + (y - 12 downTo 1930).toList() }
+                        val yv = remember { val y = java.time.LocalDate.now().year; listOf<Int?>(null) + (y - 16 downTo 1930).toList() }   // 16 ans et plus (public cible Play, revue du 12 décembre 2026, A3)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(t("Ta taille", "Your height"), color = C.muted, fontSize = 13.sp)
-                                Wheel(hv.map { it?.let { v -> "$v cm" } ?: "—" }, hv.indexOf(g.height).coerceAtLeast(0)) { g = g.copy(height = hv[it]) }
+                                Wheel(hv.map { it?.let { v -> "$v cm" } ?: "—" }, hv.indexOf(g.height).coerceAtLeast(0), t("Ta taille", "Your height")) { g = g.copy(height = hv[it]) }
                             }
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(t("Ton année de naissance", "Your year of birth"), color = C.muted, fontSize = 13.sp)
-                                Wheel(yv.map { it?.toString() ?: "—" }, yv.indexOf(g.born).coerceAtLeast(0)) { g = g.copy(born = yv[it]) }
+                                Wheel(yv.map { it?.toString() ?: "—" }, yv.indexOf(g.born).coerceAtLeast(0), t("Ton année de naissance", "Your year of birth")) { g = g.copy(born = yv[it]) }
                                 Text(g.age()?.let { a -> t("$a ans", "$a years old") } ?: " ", color = C.muted, fontSize = 12.sp)
                             }
                         }
@@ -204,7 +214,10 @@ fun SetupScreen(onDone: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
         }
-        val okNext = if (tabs) okStep1(g) else when (step) { 1 -> okStep1(g); else -> true }
+        // les poids du matériel coché sont demandés à l'étape « Ton matériel » (l'ancienne étape 1 est toujours sautée) : revue du 12 décembre 2026, E2
+        val okNext = if (tabs) okStep1(g) else when (step) { 0, 1 -> okStep1(g); else -> true }
+        if (!okStep1(g) && (tabs || step == 0 || warn)) Text(manque(g), color = C.danger, fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         Button(onClick = { if (tabs) save() else go(1) }, enabled = okNext, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp)) {
             Text(if (tabs || step == 3) "Enregistrer" else "Continuer", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
@@ -215,6 +228,19 @@ fun SetupScreen(onDone: () -> Unit) {
 
 /** Les charges disponibles sont renseignées pour le matériel coché (haltères fixes, kettlebells). */
 private fun okStep1(g: Gear) = !("db" in g.items && g.dbMode == "fixed" && g.fixed.isEmpty()) && !("kb" in g.items && g.kbs.isEmpty())
+
+/** Message quand un poids manque : sans lui, les exercices de ce matériel disparaîtraient sans explication (revue du 12 décembre 2026, E2). */
+private fun manque(g: Gear): String {
+    val db = "db" in g.items && g.dbMode == "fixed" && g.fixed.isEmpty(); val kb = "kb" in g.items && g.kbs.isEmpty()
+    return when {
+        db && kb -> t("Touche le poids de tes haltères et de ta ou tes kettlebells (ou décoche-les) pour continuer : sans poids, leurs exercices ne peuvent pas être proposés.",
+            "Tap the weight of your dumbbells and of your kettlebell(s) (or untick them) to continue: without a weight, their exercises can't be suggested.")
+        db -> t("Touche le poids de tes haltères (ou décoche « Haltères ») pour continuer : sans poids, leurs exercices ne peuvent pas être proposés.",
+            "Tap the weight of your dumbbells (or untick \"Dumbbells\") to continue: without a weight, their exercises can't be suggested.")
+        else -> t("Touche le poids de ta ou tes kettlebells (ou décoche « Kettlebell ») pour continuer : sans poids, leurs exercices ne peuvent pas être proposés.",
+            "Tap the weight of your kettlebell(s) (or untick \"Kettlebell\") to continue: without a weight, their exercises can't be suggested.")
+    }
+}
 
 /** Résumé du matériel dans l'onglet Infos. */
 @Composable
@@ -237,18 +263,25 @@ fun GearPanel() {
 
 /** Roulette verticale : 5 lignes visibles, la ligne du milieu est la valeur choisie. */
 @Composable
-fun Wheel(items: List<String>, index: Int, onChange: (Int) -> Unit) {
+fun Wheel(items: List<String>, index: Int, label: String = "", onChange: (Int) -> Unit) {
     val rowH = 40.dp; val st = rememberLazyListState(initialFirstVisibleItemIndex = index)
     val half = with(LocalDensity.current) { rowH.toPx() / 2 }; val scope = rememberCoroutineScope()
     val center by remember { derivedStateOf { (st.firstVisibleItemIndex + if (st.firstVisibleItemScrollOffset > half) 1 else 0).coerceIn(0, items.size - 1) } }
     LaunchedEffect(st.isScrollInProgress) { if (!st.isScrollInProgress && center != index) onChange(center) }
-    Box(Modifier.fillMaxWidth().height(rowH * 5).padding(top = 4.dp)) {
+    // TalkBack : la roulette se règle comme un curseur (balayer vers le haut ou le bas), valeur lue à voix haute (revue du 12 décembre 2026, E6)
+    val none = t("non renseigné", "not set")
+    Box(Modifier.fillMaxWidth().height(rowH * 5).padding(top = 4.dp).semantics(mergeDescendants = true) {
+        if (label.isNotEmpty()) contentDescription = label
+        stateDescription = items.getOrNull(center)?.takeIf { it != "—" } ?: none
+        progressBarRangeInfo = ProgressBarRangeInfo(center.toFloat(), 0f..(items.size - 1).coerceAtLeast(1).toFloat(), (items.size - 2).coerceAtLeast(0))
+        setProgress { v -> val i = kotlin.math.round(v).toInt().coerceIn(0, items.size - 1); scope.launch { st.scrollToItem(i) }; onChange(i); true }
+    }) {
         Box(Modifier.align(Alignment.Center).fillMaxWidth().height(rowH).clip(RoundedCornerShape(10.dp)).background(C.bg))
         LazyColumn(state = st, flingBehavior = rememberSnapFlingBehavior(st), contentPadding = PaddingValues(vertical = rowH * 2), modifier = Modifier.fillMaxSize()) {
             itemsIndexed(items) { i, s ->
                 val d = kotlin.math.abs(i - center)
                 Text(s, color = if (d == 0) C.ink else C.muted, fontSize = if (d == 0) 20.sp else 16.sp, fontWeight = if (d == 0) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(rowH).wrapContentHeight().clickable { scope.launch { st.animateScrollToItem(i) } }.alpha(if (d > 1) .45f else 1f))
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(rowH).wrapContentHeight().clickable { scope.launch { st.animateScrollToItem(i) } }.alpha(if (d > 1) .45f else 1f).clearAndSetSemantics { })
             }
         }
     }
@@ -264,7 +297,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
             "db" -> {
                         Seg(listOf("Réglables", "Poids fixes"), if (g.dbMode == "fixed") 1 else 0) { set(g.copy(dbMode = if (it == 1) "fixed" else "adj")) }
                         if (g.dbMode == "fixed") {
-                            Text("Poids de tes haltères (kg)", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            Text(t("Poids de tes haltères (kg)", "Weight of your dumbbells (kg)"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                             Poids(listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0), g.fixed) { set(g.copy(fixed = it)) }
                         } else {
                             var bar by remember { mutableStateOf(Prog.fk(g.bar)) }
@@ -286,7 +319,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                     
             }
             "kb" -> {
-                        Text("Poids de ta ou tes kettlebells (kg)", color = C.muted, fontSize = 13.sp)
+                        Text(t("Poids de ta ou tes kettlebells (kg)", "Weight of your kettlebell(s) (kg)"), color = C.muted, fontSize = 13.sp)
                         Poids(listOf(4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0, 24.0, 28.0, 32.0), g.kbs) { set(g.copy(kbs = it)) }
                     
             }
