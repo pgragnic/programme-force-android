@@ -96,12 +96,27 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
         list.animateScrollToItem(max0(msgs.size - 1 + if (busy) 1 else 0))
     }
 
+    // contexte figé à l'ouverture de l'écran (revue du 12 décembre 2026, point C5) : échanges pris jusqu'à l'ouverture (la discussion en
+    // cours part dans les messages), recalculé seulement quand un plan accepté change la séance ou les décisions ; sinon identique
+    // d'un message à l'autre, il est relu dans le cache (10 % du prix) au lieu d'être réécrit
+    val openedAt = remember { System.currentTimeMillis() }
+    var frozen by remember { mutableStateOf<Pair<String, kotlinx.serialization.json.JsonObject>?>(null) }
+    suspend fun frozenContext(): kotlinx.serialization.json.JsonObject? {
+        val k = "${Adapt.v}/${CoachState.v}/${CoachData.d.journal.size}/${Store.log.value.size}"
+        frozen?.takeIf { it.first == k }?.let { return it.second }
+        val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { CoachApi.context(openedAt) }.getOrNull() }
+        return c?.also { frozen = k to it }
+    }
     fun ask() {
         busy = true
         scope.launch {
-            val r = CoachApi.ask(norm(hist.toList()), if (mode == "affiner") "avant" else mode)
+            val mo = if (mode == "affiner") "avant" else mode
+            val r0 = CoachApi.ask(norm(hist.toList()), mo, frozenContext())
             busy = false
-            if (r.erreur != null) { msgs += Msg(true, CoachApi.errText(r.erreur)); hist.removeAt(hist.size - 1); return@launch }
+            if (r0.erreur != null) { msgs += Msg(true, CoachApi.errText(r0.erreur)); hist.removeAt(hist.size - 1); return@launch }
+            // debrief : pas de cran +1 / −1 pour l'isolation en double progression (point C6), l'appli monte les répétitions elle-même
+            val r = if (mo == "apres" && r0.plan != null) r0.copy(plan = r0.plan.copy(charges = r0.plan.charges.filterNot { it.kg == null && it.id in Prog.ISO_DP })
+                .takeIf { p -> p.charges.isNotEmpty() || p.today || p.repos == true }) else r0
             hist += "assistant" to (r.texte + (r.plan?.explications?.takeIf { it.isNotEmpty() }?.let { "\n" + t("Plan proposé : ", "Proposed plan: ") + it.joinToString(" ; ") } ?: ""))
             val m = Msg(true, r.texte, r.choix, r.plan); msgs += m; log(m, r.plan)
             // debrief fait dès que le coach a répondu, plan ou pas : sinon « Bravo pour ta séance ! C'était comment ? » revenait
@@ -223,7 +238,7 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
             title = { Text(t("Le coach UpRep", "The UpRep coach"), color = C.ink, fontWeight = FontWeight.Bold) },
             text = { Text(t("Le coach utilise Claude, l'IA d'Anthropic. Pour adapter tes séances, l'appli lui envoie tes réponses, ton profil, ton matériel, tes restrictions de santé, tes dernières séances, la récupération de tes muscles et tes pas. Le coach ne remplace pas un avis médical.",
                 "The coach uses Claude, Anthropic's AI. To adapt your workouts, the app sends it your answers, profile, equipment, health restrictions, recent workouts, muscle recovery and steps. The coach does not replace medical advice."), color = C.muted) },
-            confirmButton = { TextButton(onClick = { prefs.edit().putBoolean("coach_ok", true).apply(); consent = true }) { Text(t("J'accepte", "I agree"), color = C.brand, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton(onClick = { prefs.edit().putBoolean("coach_ok", true).apply(); consent = true; CoachRem.schedule(ctx) }) { Text(t("J'accepte", "I agree"), color = C.brand, fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton(onClick = onClose) { Text(t("Plus tard", "Later"), color = C.muted) } })
     }
 }

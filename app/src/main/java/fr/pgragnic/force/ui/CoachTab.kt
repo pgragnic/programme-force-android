@@ -293,7 +293,27 @@ fun CoachSettingsPage() {
             o?.let { SentReadable(it) }
             Text(t("Jamais envoyé : ton nom, ton e-mail, ta position, tes contacts.", "Never sent: your name, e-mail, location, contacts."), color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
             Text(t("Les échanges passent par Anthropic (Claude), qui ne s'en sert pas pour entraîner ses modèles.", "Messages go through Anthropic (Claude), which does not use them to train its models."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            // jetons du dernier échange, pour vérifier la mise en cache (revue du 12 décembre 2026, point C5)
+            CoachData.usage?.let { Text(t("Dernier échange (jetons) : ", "Last exchange (tokens): ") + it, color = C.muted, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
         }
+        // « Retirer mon accord » (Philippe, 12 décembre 2026 13 h 13, à « veux-tu un bouton dans Réglages → Coach ? » : « 5. Ok ») :
+        // coach_ok remis à faux ; suggestion du jour, bilan automatique et rappels du coach arrêtés ; l'accord sera redemandé au prochain échange
+        val prefs = remember { ctx.getSharedPreferences("force", android.content.Context.MODE_PRIVATE) }
+        var ok by remember { mutableStateOf(prefs.getBoolean("coach_ok", false)) }
+        var ask by remember { mutableStateOf(false) }
+        Cap(t("Ton accord", "Your consent"), Modifier.padding(top = 8.dp, start = 4.dp))
+        Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
+            Text(if (ok) t("Tu as accepté que le coach envoie tes données à Anthropic (Claude) pour te répondre.", "You agreed that the coach sends your data to Anthropic (Claude) to answer you.")
+                else t("Accord non donné : le coach te le demandera au prochain échange. Rien n'est envoyé d'ici là.", "No consent given: the coach will ask at the next chat. Nothing is sent until then."), color = C.muted, fontSize = 13.sp)
+            if (ok) Text(t("Retirer mon accord", "Withdraw my consent"), color = C.warm, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { ask = true }.padding(vertical = 6.dp, horizontal = 2.dp))
+        }
+        if (ask) AlertDialog(onDismissRequest = { ask = false }, containerColor = C.card1,
+            title = { Text(t("Retirer ton accord ?", "Withdraw your consent?"), color = C.ink, fontWeight = FontWeight.Bold) },
+            text = { Text(t("Plus rien ne sera envoyé au coach : ni suggestion du jour, ni bilan du lundi, ni rappels du coach. Ta discussion et ses décisions restent sur ce téléphone. Le coach te redemandera ton accord au prochain échange.",
+                "Nothing more will be sent to the coach: no daily suggestion, no Monday review, no coach reminders. Your chat and its decisions stay on this phone. The coach will ask for your consent again at the next chat."), color = C.muted) },
+            confirmButton = { TextButton(onClick = { CoachRem.withdraw(ctx); ok = false; ask = false }) { Text(t("Retirer", "Withdraw"), color = C.warm, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(t("Annuler", "Cancel"), color = C.muted) } })
     }
 }
 
@@ -310,10 +330,12 @@ private fun SentReadable(o: kotlinx.serialization.json.JsonObject) {
         add(t("Ton profil", "Your profile") to listOfNotNull(st(pr, "objectif")?.let { t("objectif ", "goal ") + it }, st(pr, "niveau")?.let { t("niveau ", "level ") + it },
             if (rest == 0) t("aucune restriction de santé", "no health restriction") else t("$rest restriction(s) de santé", "$rest health restriction(s)")).joinToString(" · "))
         add(t("Ton matériel", "Your equipment") to t("${ar("materiel").size} élément(s) coché(s)", "${ar("materiel").size} item(s) selected"))
-        if (pg != null) add(t("Ton programme", "Your program") to listOfNotNull(t("cycle ${st(pg, "cycle")}, semaine ${st(pg, "semaine")}/8", "cycle ${st(pg, "cycle")}, week ${st(pg, "semaine")}/8"),
-            st(o, "seance_proposee")?.let { t("prochaine séance $it", "next workout $it") }, st(pg, "duree_max_habituelle")?.let { t("$it min au maximum", "$it min max") }).joinToString(" · "))
-        if (wk != null) add(t("Ta semaine", "Your week") to (t("faites : ", "done: ") + ar("seances_faites", wk).joinToString(", ") { val e = it as kotlinx.serialization.json.JsonObject; "${st(e, "seance")} (${dm(st(e, "date"))})" }.ifBlank { "—" }
-            + t(" · restantes : ", " · left: ") + ar("seances_restantes", wk).joinToString(", ") { (it as kotlinx.serialization.json.JsonPrimitive).content }.ifBlank { "—" }))
+        // sans lettre de séance ni « semaine N/8 » (revue du 12 décembre 2026, point C8) : semaine du bloc de 4, séance par ses muscles
+        val prochaine = st(o, "seance_proposee")?.let { k -> ar("seances").firstNotNullOfOrNull { (it as? kotlinx.serialization.json.JsonObject)?.takeIf { e -> st(e, "lettre") == k }?.let { e -> st(e, "titre") } } }
+        if (pg != null) add(t("Ton programme", "Your program") to listOfNotNull(st(pg, "semaine")?.let { w -> t("semaine $w sur ${st(pg, "semaines") ?: 4}", "week $w of ${st(pg, "semaines") ?: 4}") },
+            prochaine?.let { t("prochaine séance : $it", "next workout: $it") }, st(pg, "duree_max_habituelle")?.let { t("$it min au maximum", "$it min max") }).joinToString(" · "))
+        if (wk != null) add(t("Ta semaine", "Your week") to (t("faites : ", "done: ") + ar("seances_faites", wk).joinToString(", ") { val e = it as kotlinx.serialization.json.JsonObject; dm(st(e, "date")) }.ifBlank { "—" }
+            + t(" · restantes : ", " · left: ") + ar("seances_restantes", wk).size))
         ar("dernieres_seances").let { add(t("Tes dernières séances", "Your last workouts") to t("${it.size} séance(s) : exercices, charges, répétitions, ressenti", "${it.size} workout(s): exercises, loads, reps, how it felt")) }
         add(t("Ton corps", "Your body") to t("récupération de chaque muscle, équilibre des 4 dernières semaines", "recovery of each muscle, balance over the last 4 weeks"))
         ar("activite_3_jours").takeIf { it.isNotEmpty() }?.let { add(t("Ton activité", "Your activity") to t("pas des ${it.size} derniers jours", "steps over the last ${it.size} days")) }

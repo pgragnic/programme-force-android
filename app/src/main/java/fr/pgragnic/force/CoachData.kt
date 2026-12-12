@@ -10,6 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +42,8 @@ import kotlinx.serialization.json.jsonObject
     val msgs: List<CMsg> = emptyList(), val journal: List<CDecision> = emptyList(), val bilans: Map<String, String> = emptyMap(),
     val goals: List<CGoal> = emptyList(), val memo: List<CMemo> = emptyList(), val ton: String = "neutre",
     val remDebrief: Boolean = true, val remMorning: Boolean = false, val removed: List<Long> = emptyList(), val upd: Long = 0,
+    /** décisions du coach qui durent (copie de CoachState, pour un autre téléphone ; revue du 12 décembre 2026, point C3) */
+    val st: CoachSt? = null,
 )
 
 @Serializable private data class CoachRow(val data: JsonObject)
@@ -52,8 +57,11 @@ object CoachData {
     var v by mutableIntStateOf(0)
     /** dernier contexte envoyé à Anthropic, en clair (« Données envoyées ») */
     var lastSent: String? = null
-    /** messages restants aujourd'hui (renvoyé par la fonction), avec le jour */
+    /** messages restants aujourd'hui (renvoyé par la fonction), avec le jour (UTC, comme le compteur du serveur : point C10) */
     var left: Pair<String, Int>? = null
+    /** jetons du dernier échange (lus en cache, écrits en cache, hors cache, produits), pour vérifier la mise en cache (point C5) */
+    var usage: String? = null
+    private fun utcDay() = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
 
     fun load(ctx: Context) {
         app = ctx.applicationContext
@@ -61,6 +69,7 @@ object CoachData {
         d = runCatching { json.decodeFromString<CoachSaved>(p.getString("coachdata", null) ?: return) }.getOrDefault(CoachSaved())
         lastSent = p.getString("coachsent", null)
         p.getString("coachleft", null)?.split("|")?.let { if (it.size == 2) left = it[0] to (it[1].toIntOrNull() ?: 0) }
+        usage = p.getString("coachusage", null)
         // mots du coach déjà gardés avant l'onglet : versés dans les archives
         p.getString("coachbilan", null)?.let { val k = it.substringBefore("|"); if (k !in d.bilans) d = d.copy(bilans = d.bilans + (k to it.substringAfter("|"))) }
     }
@@ -74,9 +83,27 @@ object CoachData {
     fun update(push: Boolean = true, f: (CoachSaved) -> CoachSaved) { d = f(d); save(push) }
 
     fun setSent(s: String) { lastSent = s; app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("coachsent", s)?.apply() }
-    fun setLeft(n: Int) { val k = java.time.LocalDate.now().toString(); left = k to n; app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("coachleft", "$k|$n")?.apply(); v++ }
-    /** messages restants aujourd'hui (40 si aucun échange connu aujourd'hui) */
-    fun leftToday(): Int = left?.takeIf { it.first == java.time.LocalDate.now().toString() }?.second ?: 40
+    fun setLeft(n: Int) { val k = utcDay(); left = k to n; app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("coachleft", "$k|$n")?.apply(); v++ }
+    /** messages restants aujourd'hui (40 si aucun échange connu aujourd'hui ; jour UTC, remis à 40 en même temps que le serveur) */
+    fun leftToday(): Int = left?.takeIf { it.first == utcDay() }?.second ?: 40
+    fun setUsage(mode: String, u: JsonObject) {
+        fun n(k: String) = (u[k] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toLong() ?: 0L
+        val z = java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("d/MM HH:mm"))
+        val s = "$z · $mode · " + t("lus en cache ${n("cache_read_input_tokens")}, écrits en cache ${n("cache_creation_input_tokens")}, hors cache ${n("input_tokens")}, réponse ${n("output_tokens")}",
+            "cache read ${n("cache_read_input_tokens")}, cache write ${n("cache_creation_input_tokens")}, uncached ${n("input_tokens")}, output ${n("output_tokens")}")
+        usage = s; app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("coachusage", s)?.apply()
+    }
+
+    /** Efface tout le coach du téléphone : discussion, mémoire, objectifs, décisions, bilans, données envoyées, compteur
+     *  (suppression du compte, revue du 12 décembre 2026, point A5). Rien n'est envoyé en ligne. */
+    fun reset(ctx: Context) {
+        d = CoachSaved(); lastSent = null; left = null; usage = null; lastSync = 0
+        ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().remove("coachdata").remove("coachsent").remove("coachleft").remove("coachusage").remove("coachbilan").apply()
+        v++
+    }
+
+    /** CoachState a changé : copie mise dans les données du coach et envoyée avec le compte. */
+    fun stChanged() = update { it.copy(st = CoachState.snap) }
 
     fun addMsg(m: CMsg) = update { it.copy(msgs = (it.msgs + m).takeLast(400)) }
 
@@ -107,31 +134,49 @@ object CoachData {
     }
 
     // ---------- sauvegarde avec le compte (table coach_data, supabase/coach-data.sql) ----------
-    private fun push() {
-        val c = Store.sb ?: return; if (Store.user.value == null) return
-        val snap = d
-        scope.launch { runCatching { c.from("coach_data").upsert(CoachRow(json.encodeToJsonElement(CoachSaved.serializer(), snap).jsonObject)) } }
-    }
+    // Deux téléphones ne s'écrasent plus (revue du 12 décembre 2026, point C4) : avant chaque envoi, la copie du compte est relue et
+    // fusionnée ; elle est aussi relue au retour dans l'appli (Store.autoSync). Un seul échange à la fois.
+    private val lock = Mutex()
+    private var lastSync = 0L
+    private fun push() { if (Store.sb == null || Store.user.value == null) return; scope.launch { syncNow() } }
 
     /** Récupère la copie du compte et la fusionne (messages, décisions, bilans réunis ; réglages : le plus récent gagne). */
-    fun pull() {
+    fun pull() { if (Store.sb == null) return; scope.launch { syncNow() } }
+    /** au retour dans l'appli : au plus une fois par minute */
+    fun autoPull() { if (System.currentTimeMillis() - lastSync > 60_000) pull() }
+
+    private suspend fun syncNow() {
         val c = Store.sb ?: return
-        scope.launch {
-            runCatching {
-                if (c.auth.currentUserOrNull() == null) return@launch
-                val r = c.from("coach_data").select().decodeList<CoachRow>().firstOrNull() ?: run { push(); return@launch }
-                val o = json.decodeFromJsonElement(CoachSaved.serializer(), r.data)
-                val gone = (d.removed + o.removed).toSet()
-                val newer = if (o.upd > d.upd) o else d
-                val m = CoachSaved(
-                    msgs = (d.msgs + o.msgs).distinctBy { it.t to it.coach }.sortedBy { it.t }.takeLast(400),
-                    journal = (d.journal + o.journal).groupBy { it.id }.map { (_, l) -> l.firstOrNull { it.undone } ?: l.first() }.sortedByDescending { it.id }.take(200),
-                    bilans = o.bilans + d.bilans,
-                    goals = (d.goals + o.goals).distinctBy { it.id }.filter { it.id !in gone },
-                    memo = (d.memo + o.memo).distinctBy { it.id }.filter { it.id !in gone },
-                    ton = newer.ton, remDebrief = newer.remDebrief, remMorning = newer.remMorning, removed = gone.toList().takeLast(300), upd = maxOf(d.upd, o.upd))
-                kotlinx.coroutines.withContext(Dispatchers.Main) { d = m; save(true); app?.let { CoachRem.schedule(it) } }
+        lock.withLock { runCatching {
+            if (c.auth.currentUserOrNull() == null) return@runCatching
+            lastSync = System.currentTimeMillis()
+            val o = c.from("coach_data").select().decodeList<CoachRow>().firstOrNull()?.let { json.decodeFromJsonElement(CoachSaved.serializer(), it.data) }
+            val snap = withContext(Dispatchers.Main) {
+                val before = d
+                val m = merge(d.copy(st = CoachState.snap), o)
+                m.st?.let { st -> app?.let { CoachState.fromAccount(it, st) } }
+                if (m != before) {
+                    d = m; app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("coachdata", json.encodeToString(CoachSaved.serializer(), d))?.apply(); v++
+                    if (o != null && (m.remMorning != before.remMorning)) app?.let { CoachRem.schedule(it) }
+                }
+                d
             }
-        }
+            if (o == null || snap != o) c.from("coach_data").upsert(CoachRow(json.encodeToJsonElement(CoachSaved.serializer(), snap).jsonObject))
+        } }
+    }
+
+    /** Fusion de la copie du téléphone et de celle du compte (o). */
+    internal fun merge(d: CoachSaved, o: CoachSaved?): CoachSaved {
+        if (o == null) return d
+        val gone = (d.removed + o.removed).toSet()
+        val newer = if (o.upd > d.upd) o else d
+        val st = listOfNotNull(d.st, o.st).maxByOrNull { it.t }
+        return CoachSaved(
+            msgs = (d.msgs + o.msgs).distinctBy { it.t to it.coach }.sortedBy { it.t }.takeLast(400),
+            journal = (d.journal + o.journal).groupBy { it.id }.map { (_, l) -> l.firstOrNull { it.undone } ?: l.first() }.sortedByDescending { it.id }.take(200),
+            bilans = o.bilans + d.bilans,
+            goals = (d.goals + o.goals).distinctBy { it.id }.filter { it.id !in gone },
+            memo = (d.memo + o.memo).distinctBy { it.id }.filter { it.id !in gone },
+            ton = newer.ton, remDebrief = newer.remDebrief, remMorning = newer.remMorning, removed = gone.toList().takeLast(300), upd = maxOf(d.upd, o.upd), st = st)
     }
 }
