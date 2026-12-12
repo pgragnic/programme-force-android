@@ -1,3 +1,6 @@
+1.2.41 · 12 décembre 2026
+• Badges : semaine complète dès 3 séances
+
 1.2.40 · 12 décembre 2026
 • Badges : semaines complètes d'affilée et paliers de séances, dans Progrès → Badges
 • Séance reprise si le téléphone ferme l'appli
