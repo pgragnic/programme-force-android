@@ -1,3 +1,6 @@
+1.2.42 · December 12, 2026
+• Extra workout: adjusted to your muscles' recovery
+
 1.2.41 · December 12, 2026
 • Badges: a full week from 3 workouts
 
