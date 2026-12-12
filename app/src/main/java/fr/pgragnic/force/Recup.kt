@@ -155,7 +155,8 @@ object Recup {
         // jour de repos accepté avec le coach (C9)
         if (ReposCoach.actif(app)) return true
         return listOf(st.s, Prog.nextSess(st, log, days)).distinct().all { s ->
-            s in Prog.sess(st.c) && !Prog.doneIn(st.c, st.w, s) &&
+            s in Prog.sess(st.c) && // adaptée aussi quand la séance est déjà faite cette semaine (« Séance en plus ») (Philippe, 12 décembre 2026 21 h 52 : « Ok »)
+
                 repos(plan(st.c, without { Prog.orderEx(st.c, s, st.w, st) }.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, s) })) }
     }
     /** « M'entraîner quand même » choisi aujourd'hui */

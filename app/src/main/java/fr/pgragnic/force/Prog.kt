@@ -631,7 +631,7 @@ object Prog {
         // remplacements du jour décidés avec le coach (Adapt)
         // puis ajustements selon la récupération des muscles (Recup : remplacé, retiré ou une série de moins)
         val base0 = (best ?: ex).map { Adapt.swap(it) }.distinct()
-        val base = if (doneIn(c, w, s)) base0 else Recup.apply(c, base0)
+        val base = Recup.apply(c, base0) // adaptée aussi quand la séance est déjà faite cette semaine (« Séance en plus ») (Philippe, 12 décembre 2026 21 h 52 : « Ok »)
         // muscle peu travaillé les 2 semaines passées : petit exercice ajouté en fin de séance (Balance.extras)
         return base + (Balance.extras(base) + Finition.pour(base, w)).filter { it !in base }
     }
@@ -667,7 +667,8 @@ object Prog {
         computeLoads(log, st)
         // suite d'une séance interrompue : exactement les exercices restants, dans leur ordre (Suite)
         val exo = Suite.only ?: orderEx(c, s, w, st); val sim = simDb(exo, w, st)
-        val pre = if (doneIn(c, w, s)) emptyList() else Recup.without { orderEx(c, s, w, st) }.filter { it !in Balance.extraIds || it in sessEx(c, s) }
+        val pre = Recup.without { // adaptée aussi quand la séance est déjà faite cette semaine (« Séance en plus ») (Philippe, 12 décembre 2026 21 h 52 : « Ok »)
+             orderEx(c, s, w, st) }.filter { it !in Balance.extraIds || it in sessEx(c, s) }
         val first = exo.firstOrNull { kgOf(it, w, st) > 0 && toolOf(it) == "db" }
         val adj = gear.dbMode != "fixed"
         val need = exo.mapNotNull { EX[it]?.eq }.flatten().flatMap { it.split("|").take(1) }.toSet()
