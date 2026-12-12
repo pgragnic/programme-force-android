@@ -280,6 +280,11 @@ object CoachApi {
                 put("date", dd(e.id)); put("decision", e.title); put("pourquoi", e.why.take(200)); put("annulee", e.undone) } } }
             putJsonArray("objectifs") { CoachData.d.goals.forEach { g -> addJsonObject { put("objectif", g.text); put("date", g.date) } } }
             putJsonArray("ce_que_tu_sais_de_l_utilisateur") { CoachData.d.memo.forEach { add(it.text) } }
+            // badges gagnés depuis 7 jours (Philippe, 12 décembre 2026, coach : « Oui, en passant ») ; absent s'il n'y en a pas.
+            // Calculé d'après l'historique et la date du jour : identique d'un message à l'autre (contexte figé, point C5)
+            runCatching { val now = System.currentTimeMillis(); Badges.recents(Badges.calcul(log, g.perWeek, now), now) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { bs ->
+                putJsonArray("badges_recents") { bs.forEach { b -> addJsonObject { put("badge", Badges.nom(b)); put("date", java.time.Instant.ofEpochMilli(b.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()) } } }
+            }
             putJsonArray("activite_3_jours") { days.sortedByDescending { it.date }.take(3).forEach { d -> addJsonObject { put("date", d.date); put("pas", d.steps); put("activite", d.act); put("pas_avec_sac", d.rsteps) } } }
         }
     }

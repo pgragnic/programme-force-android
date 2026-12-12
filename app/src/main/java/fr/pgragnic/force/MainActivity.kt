@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG) intent = sansOptionsDeControle(intent)
         enableEdgeToEdge()
         L.load(this); Prog.load(this); GearStore.load(this); Store.init(this)
+        // badges : au premier lancement de cette version, ceux déjà acquis sont marqués annoncés en silence (pas de célébration en rafale)
+        Badges.init(this)
         C.load(this); Adapt.load(this); Recup.load(this); CoachState.load(this); CoachData.load(this); CoachRem.schedule(this); SessionService.channels(this); Reminder.schedule(this)
         Store.handleLink(intent)
         Crash.sendPending(this)

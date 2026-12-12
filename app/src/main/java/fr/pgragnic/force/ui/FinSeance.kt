@@ -28,6 +28,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -106,6 +107,9 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
         text = { Text(t("Sans enregistrement, la séance en cours est perdue.", "Unless you save it, the workout in progress is lost."), color = C.muted) },
         confirmButton = { TextButton(onClick = { quitter = false; onDone() }) { Text(t("Quitter", "Quit"), color = C.ink) } },
         dismissButton = { TextButton(onClick = { quitter = false }) { Text(t("Annuler", "Cancel"), color = C.muted) } })
+    // badges gagnés par cette séance : carte sobre après « Enregistrer la séance » (Philippe, 12 décembre 2026 : « Fin de séance (Recommandé) », « Sobre (Recommandé) »)
+    var nouveaux by remember { mutableStateOf<List<Badges.Badge>>(emptyList()) }
+    if (nouveaux.isNotEmpty()) { NouveauxBadges(nouveaux, onDone); return }
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
@@ -117,6 +121,8 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             val ex = recsOf(rows); val b = bw.replace(',', '.').toDoubleOrNull()
             // dépense du temps réellement passé (séance interrompue ou étapes passées : B7)
             val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
+            val per = GearStore.g.value.perWeek
+            val avant = runCatching { Badges.calcul(Store.log.value, per, e.d).gagnes }.getOrNull()
             val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
             // exercices restants d'une séance interrompue : « Terminer la séance » plus tard dans la journée (Suite) ; séance allée jusqu'au bout,
             // même avec des exercices passés avec « Suivant » : pas de suite (Philippe, 12 décembre 2026 : « 4. Non »)
@@ -129,9 +135,32 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             // prochaine séance : celle qui ménage le mieux les muscles qui viennent de travailler ; la semaine avance au calendrier (Store.rollWeek)
             val nx = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value)
             Store.setSettings { it.s = nx }
-            onDone()
+            // badges gagnés grâce à cette séance et jamais annoncés (les séances passées ne sont pas célébrées en rafale)
+            val nb = runCatching { if (avant == null || ctx0 == null) emptyList() else Badges.annoncer(ctx0, avant, Badges.calcul(Store.log.value, per, e.d).gagnes) }.getOrDefault(emptyList())
+            if (nb.isEmpty()) onDone() else nouveaux = nb
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text("Enregistrer la séance", fontWeight = FontWeight.Medium, fontSize = 16.sp) }
         Spacer(Modifier.height(40.dp))
         TextButton(onClick = { quitter = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Quitter sans enregistrer", "Quit without saving"), color = C.muted) }
+    }
+}
+
+/** Carte « Nouveau badge » après l'enregistrement de la séance : sobre, dans le style de l'appli. */
+@Composable
+fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit) {
+    androidx.activity.compose.BackHandler { onDone() }
+    Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Eyebrow(t("Séance enregistrée", "Workout saved"))
+        bs.forEach { b ->
+            Panel {
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = C.brand, modifier = Modifier.size(28.dp))
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(t("Nouveau badge : ", "New badge: ") + Badges.nom(b), color = C.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Text(t("Tes badges sont dans Progrès → Badges.", "Your badges are in Progress → Badges."), color = C.muted, fontSize = 13.sp)
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text(t("Continuer", "Continue"), fontWeight = FontWeight.Medium, fontSize = 16.sp) }
     }
 }
