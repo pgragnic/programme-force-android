@@ -457,6 +457,7 @@ object Prog {
                             reste("hausse limitée à +$pc % par semaine, ${loadTxt(x.id, nk)} au plus tard le $j", "increase capped at +$pc % a week, ${loadTxt(x.id, nk)} by $j at the latest")
                             return@forEach }
                         if (nk > q[0]) { ups.getOrPut(e.d) { mutableListOf() }.add("↑" + t("${x.n} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}", "${tr(x.n)} ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}")); q[0] = nk; h += e.d to nk; last[x.id] = e.d }
+                        else reste("charge la plus lourde atteinte", "heaviest load reached")
                         q[1] = 0.0
                     } else reste("séance réussie ${q[1].toInt()} sur ${need(x.id, st)} avant la hausse", "${q[1].toInt()} of ${need(x.id, st)} successful workouts before the increase")
                 } else if (x.done < x.target - 1) {
@@ -518,6 +519,12 @@ object Prog {
             if (nk > q[0] && capOk(x.id, nk, d, h, last[x.id]!!)) {
                 ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN répétitions", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN reps"))
                 q[0] = nk; q[3] = ISO_MIN.toDouble(); h += d to nk; last[x.id] = d
+            } else {
+                // à 15 répétitions, la charge ne monte pas : la raison dans l'Historique (revue du 12 décembre 2026, D11)
+                val kg = loadTxt(x.id, q[0])
+                ups.getOrPut(d) { mutableListOf() }.add("=" + if (nk <= q[0]) t("$nm reste à $kg : $ISO_MAX répétitions atteintes, pas de charge plus lourde", "$nm stays at $kg: $ISO_MAX reps reached, no heavier load")
+                    else { val j = java.text.SimpleDateFormat("d MMM", fr.pgragnic.force.L.loc).format(java.util.Date(last[x.id]!! + 14 * DAY)); val pc = Math.round(weeklyCap() * 100)
+                        t("$nm reste à $kg : hausse limitée à +$pc % par semaine, ${loadTxt(x.id, nk)} au plus tard le $j", "$nm stays at $kg: increase capped at +$pc % a week, ${loadTxt(x.id, nk)} by $j at the latest") })
             }
         } else if (x.done < min(r, x.target) - 1) {   // manquée par rapport à ce qui était demandé (anciennes séances à 10 : pas un échec)
             q[2]++
@@ -536,21 +543,25 @@ object Prog {
     fun platesFor(kg: Double, st: Settings): String {
         val g = gear
         if (g.dbMode == "fixed") return t("haltères de ${fk(kg)} kg", "${fk(kg)} kg dumbbells")
-        var rem = r1((kg - g.bar) / 2); if (rem <= 0) return "barre seule"
+        return montage(r1((kg - g.bar) / 2), g.plates.map { it.kg to it.n })
+    }
+
+    /** Disques de chaque côté pour [rem] kg par côté avec les disques [plates] (poids, nombre total) ; « (incomplet) » si le compte n'y est pas,
+     *  « barre seule » sans disque (revue du 12 décembre 2026, D11 et E3). */
+    fun montage(rem0: Double, plates: List<Pair<Double, Int>>): String {
+        var rem = rem0; if (rem <= 0) return t("barre seule", "bar only")
         val parts = ArrayList<String>()
-        g.plates.sortedByDescending { it.kg }.forEach { p ->
-            val n = min(p.n / 2, floor(rem / p.kg + 1e-6).toInt())
-            if (n > 0) { parts += (if (n > 1) "$n × " else "") + fk(p.kg) + " kg"; rem = r1(rem - n * p.kg) }
+        plates.sortedByDescending { it.first }.forEach { (kg, nb) ->
+            val n = min(nb / 2, floor(rem / kg + 1e-6).toInt())
+            if (n > 0) { parts += (if (n > 1) "$n × " else "") + fk(kg) + " kg"; rem = r1(rem - n * kg) }
         }
-        return (parts.joinToString(" + ").ifEmpty { "barre seule" }) + " par côté" + (if (rem > 0) " (incomplet)" else "")
+        val inc = if (rem > 0) t(" (incomplet)", " (incomplete)") else ""
+        return if (parts.isEmpty()) t("barre seule", "bar only") + inc else parts.joinToString(" + ") + t(" par côté", " per side") + inc
     }
 
     /** Disques de chaque côté de la barre longue. */
     fun bbPlates(kg: Double): String {
-        val g = gear; var rem = r1((kg - g.bbBar) / 2); if (rem <= 0) return "barre seule"
-        val parts = ArrayList<String>()
-        g.bbPlates.sortedByDescending { it.kg }.forEach { p -> val n = min(p.n / 2, floor(rem / p.kg + 1e-6).toInt()); if (n > 0) { parts += (if (n > 1) "$n × " else "") + fk(p.kg) + " kg"; rem = r1(rem - n * p.kg) } }
-        return parts.joinToString(" + ") + " par côté"
+        val g = gear; return montage(r1((kg - g.bbBar) / 2), g.bbPlates.map { it.kg to it.n })
     }
 
     fun nDb(id: String) = if (EX[id]!!.l.startsWith("1")) 1 else 2
@@ -561,7 +572,7 @@ object Prog {
         return when (e.tool) {
             "kb" -> if (L.en) tr(e.l) + " · $kg kg" else e.l.replace("1 kettlebell", "1 kettlebell de $kg kg")
             "bb" -> t("barre chargée à $kg kg", "barbell loaded to $kg kg")
-            "band", "mini" -> e.l + " · résistance " + loadTxt(id, v)
+            "band", "mini" -> tr(e.l) + t(" · résistance ", " · resistance ") + loadTxt(id, v)
             else -> if (e.l.startsWith("1")) (if (L.en) tr(e.l) + " · $kg kg" else e.l.replace("1 haltère", "1 haltère de $kg kg")) else "2 × $kg kg"
         }
     }
@@ -660,13 +671,13 @@ object Prog {
         val first = exo.firstOrNull { kgOf(it, w, st) > 0 && toolOf(it) == "db" }
         val adj = gear.dbMode != "fixed"
         val need = exo.mapNotNull { EX[it]?.eq }.flatten().flatMap { it.split("|").take(1) }.toSet()
-        val tools = listOfNotNull(if ("kb" in need) "ta kettlebell" else null, if ("band" in need) "ta bande à poignées" else null, if ("mini" in need) "ta mini-bande" else null,
-            if (exo.any { EX[it]?.eq?.any { q -> "chair" in q } == true }) "une chaise stable" else null, if ("bench" in need || "incbench" in need) "ton banc" else null,
-            exo.firstOrNull { toolOf(it) == "bb" }?.let { t("la barre à ${fk(kgOf(it, w, st))} kg (${bbPlates(kgOf(it, w, st))})", "the barbell at ${fk(kgOf(it, w, st))} kg (${tr(bbPlates(kgOf(it, w, st)))})") },
-            if ("abwheel" in need) "ta roue abdominale" else null)
+        val tools = listOfNotNull(if ("kb" in need) t("ta kettlebell", "your kettlebell") else null, if ("band" in need) t("ta bande à poignées", "your handle band") else null, if ("mini" in need) t("ta mini-bande", "your mini band") else null,
+            if (exo.any { EX[it]?.eq?.any { q -> "chair" in q } == true }) t("une chaise stable", "a sturdy chair") else null, if ("bench" in need || "incbench" in need) t("ton banc", "your bench") else null,
+            exo.firstOrNull { toolOf(it) == "bb" }?.let { t("la barre à ${fk(kgOf(it, w, st))} kg (${bbPlates(kgOf(it, w, st))})", "the barbell at ${fk(kgOf(it, w, st))} kg (${bbPlates(kgOf(it, w, st))})") },
+            if ("abwheel" in need) t("ta roue abdominale", "your ab wheel") else null)
         P += Phase("prep", blk = "Préparation", n = "Prépare ton matériel",
-            tip = (if (first != null) (if (adj) t("Règle les 2 haltères à ${fk(kgOf(first, w, st))} kg : ${platesFor(kgOf(first, w, st), st)}", "Set both dumbbells to ${fk(kgOf(first, w, st))} kg: ${tr(platesFor(kgOf(first, w, st), st))}") else t("Prends les haltères de ${fk(kgOf(first, w, st))} kg", "Take the ${fk(kgOf(first, w, st))} kg dumbbells")) else "Un tapis au sol") +
-                (if (tools.isNotEmpty()) " · Prévois aussi " + tools.joinToString(", ") else ""),
+            tip = (if (first != null) (if (adj) t("Règle les 2 haltères à ${fk(kgOf(first, w, st))} kg : ${platesFor(kgOf(first, w, st), st)}", "Set both dumbbells to ${fk(kgOf(first, w, st))} kg: ${platesFor(kgOf(first, w, st), st)}") else t("Prends les haltères de ${fk(kgOf(first, w, st))} kg", "Take the ${fk(kgOf(first, w, st))} kg dumbbells")) else "Un tapis au sol") +
+                (if (tools.isNotEmpty()) t(" · Prévois aussi ", " · Also have ") + tools.joinToString(", ") else ""),
             dur = if (first != null) 20.0 else 10.0, pose = "circle")
         // séance adaptée (récupération ou coach) : échauffement et étirements choisis d'après les exercices proposés (Echauf)
         val adaptee = Suite.only == null && exo.filter { it !in Balance.extraIds || it in sessEx(c, s) }.toSet() != sessEx(c, s).toSet()
@@ -686,7 +697,8 @@ object Prog {
                 val pr = P.last()
                 if (pr.k == "rest" || pr.k == "switch") {
                     val kg = sim.kgs[ei]
-                    pr.chg = "Change les disques : " + (if (sc[0] == 1 && sc[1] == 2) "le 2ᵉ haltère" else if (sc[0] == 1) "un haltère" else "les 2 haltères") + " à ${fk(kg)} kg : ${platesFor(kg, st)}"
+                    pr.chg = t("Change les disques : ", "Change the plates: ") + (if (sc[0] == 1 && sc[1] == 2) t("le 2ᵉ haltère", "the 2nd dumbbell") else if (sc[0] == 1) t("un haltère", "one dumbbell") else t("les 2 haltères", "both dumbbells")) +
+                        t(" à ${fk(kg)} kg : ${platesFor(kg, st)}", " to ${fk(kg)} kg: ${platesFor(kg, st)}")
                     pr.dur = max(pr.dur, 60.0)
                 }
             }
@@ -791,6 +803,12 @@ object Prog {
         return when { pt < side -> Triple(0, pt, false); pt < side + SWAP -> Triple(1, 0.0, true); else -> Triple(1, pt - side - SWAP, false) }
     }
 
+    /** Exercices alternés (bird dog, dead bug, halo) : côté annoncé à la répétition n (0 = première), celui du bras levé (décision du
+     *  13 novembre, Philippe : « Je préfère bras levé »). Pose de base : bras droit levé (W2, côté x−, comme le bras qui tire du rowing
+     *  unilatéral), donc droite aux répétitions paires, gauche (pose en miroir) aux impaires. Partagé par l'écran et la voix (revue du
+     *  12 décembre 2026, B3 : la voix disait « Gauche » quand l'écran affichait « DROITE »). */
+    fun altRight(n: Int) = n % 2 == 0
+
     /** Repère vocal à l'instant t d'une phase d'effort. */
     fun cueAt(q: Phase, t0: Double): Pair<String, String>? {
         val t = max(0.0, t0)
@@ -801,7 +819,7 @@ object Prog {
         }
         if (q.m == "alt") {
             val n = floor(t / q.rt).toInt(); val tot = q.reps * 2; if (n >= tot) return null
-            return ("a$n" to (if (n == tot - 1) "Dernière. " else "") + if (n % 2 == 1) "Droite" else "Gauche")
+            return ("a$n" to (if (n == tot - 1) t("Dernière. ", "Last one. ") else "") + if (altRight(n)) t("Droite", "Right") else t("Gauche", "Left"))
         }
         val tp = q.tp ?: return null
         val (h, lt, gap) = if (q.m == "uni") uniPos(q, t) else Triple(0, t, false)
@@ -830,4 +848,7 @@ object Prog {
 
     /** Kcal approximatives d'une séance (MET par type de phase). */
     fun sessKcal(P: List<Phase>, bw: Double) = r1(P.sumOf { (METP[it.k] ?: 0.0) * bw * it.dur / 3600 })
+    /** Kcal du temps réellement passé dans chaque type de phase (secondes par type) : séance interrompue ou étapes passées comptées
+     *  pour ce qui a été fait (revue du 12 décembre 2026, B7). */
+    fun kcalOf(secs: Map<String, Double>, bw: Double) = r1(secs.entries.sumOf { (k, s) -> (METP[k] ?: 0.0) * bw * s / 3600 })
 }

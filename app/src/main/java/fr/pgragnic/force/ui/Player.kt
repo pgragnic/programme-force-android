@@ -48,42 +48,65 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
     val nex = P.count { it.k == "work" && it.set == 1 }
     private var last = SystemClock.elapsedRealtime()
     private var lastCue: String? = null
-    var elapsed by mutableDoubleStateOf(0.0)
+    /** position dans la séance : durée des étapes avant celle-ci, plus le temps passé dans l'étape en cours (« Fin dans » et barre de la
+     *  notification justes après « Précédent », « Suivant » ou une mise en veille ; revue du 12 décembre 2026, B8) */
+    val elapsed: Double get() { var e = pt; for (i in 0 until pi) e += P[i].dur; return e }
     /** temps réellement passé en séance (lecteur en marche), pour l'Historique (Philippe, 25 novembre 13 h 47 : « Temps de chaque séance ? ») */
-    var runSec = 0.0; private set
+    var runSec = 0.0; internal set
+    /** secondes réellement passées par type d'étape (dépense de la séance, B7) */
+    val secs = HashMap<String, Double>()
+    /** séries réellement faites (« exercice#série ») : une série passée avec « Suivant » sans avoir tourné n'est ni pré-remplie ni
+     *  enregistrée (revue du 12 décembre 2026, B2) */
+    val ran = HashSet<String>()
+    fun didRun(p: Phase) = "${p.ex}#${p.set}" in ran
+    /** sauvegarde de la séance en cours (Reprise) : appelé à chaque changement d'étape ; vrai si les étapes elles-mêmes ont changé */
+    var onChange: ((Boolean) -> Unit)? = null
     var totalDur by mutableDoubleStateOf(P.sumOf { it.dur }); private set
     /** Pause allongée ou raccourcie de [d] secondes (Philippe, 11 décembre 2026 10 h 19, capture de la pause du goblet squat :
      *  « Ici je dois pouvoir avancer ou reculer le temps »). Seulement pendant une pause ; jamais moins de 5 s au total ni moins d'1 s restante. */
     fun ajuste(d: Double) {
         val p = P[pi]; if (p.k != "rest" && p.k != "switch") return
         val n = maxOf(5.0, pt + 1.0, p.dur + d); totalDur += n - p.dur; p.dur = n
+        onChange?.invoke(true)
     }
 
     var started = false; private set
     fun start() { if (started) return; started = true; last = SystemClock.elapsedRealtime(); enter(0) }
+    /** Reprise d'une séance sauvegardée (Reprise) : à l'étape [i], [t] secondes passées, en pause et sans annonce. */
+    fun resume(i: Int, t: Double) {
+        started = true; run = false; last = SystemClock.elapsedRealtime()
+        pi = i.coerceIn(0, P.size - 1); pt = t.coerceIn(0.0, P[pi].dur); lastCue = null
+        if (P[pi].k == "end") done = true
+    }
+
+    /** fin de l'étape en cours : une série qui a vraiment tourné est notée (objectif pré-rempli), sinon rien (B2) */
+    fun leave() {
+        val p = P.getOrNull(pi) ?: return
+        if (p.k != "work" || p.ex == null || !ranEnough(pt, p.dur)) return
+        ran += "${p.ex}#${p.set}"; slot(p.ex!!, p.set, tgtOf(p))
+    }
 
     fun enter(i: Int) {
         pi = i.coerceIn(0, P.size - 1); pt = 0.0
         val p = P[pi]
-        if (p.k == "end") { done = true; voice.say("Séance terminée. Bravo"); return }
+        if (p.k == "end") { done = true; voice.say(t("Séance terminée. Bravo", "Workout complete. Well done")); onChange?.invoke(false); return }
         val prev = P.getOrNull(pi - 1)
         if (run) when {
             p.k == "work" -> voice.buzz(350)
             (p.k == "rest" || p.k == "switch") && prev?.k == "work" -> voice.buzz(120, 80, 120)
         }
         when (p.k) {
-            "switch" -> { voice.beep(1); voice.say((if (p.ei == 0) "Premier exercice : " else "Exercice suivant : ") + p.n + if (p.chg != null) ". Change les disques." else "") }
+            "switch" -> { voice.beep(1); voice.say((if (p.ei == 0) t("Premier exercice : ", "First exercise: ") else t("Exercice suivant : ", "Next exercise: ")) + tr(p.n) + if (p.chg != null) t(". Change les disques.", ". Change the plates.") else "") }
             "work" -> { voice.beep(2); val c = Prog.cueAt(p, 0.0); lastCue = c?.first
                 // la série est annoncée à la fin de la pause ; au départ, seulement le premier repère (« Monte »), sinon « Go »
                 val pre = P.getOrNull(pi - 1)?.let { (it.k == "rest" || it.k == "switch") && it.dur > 8 } == true
                 voice.say(if (c != null && c.second.isNotBlank()) (if (pre) c.second else (if (p.set == 1) "Go. " else t("Série ${p.set}. ", "Set ${p.set}. ")) + c.second) else if (p.set == 1) "Go" else t("Série ${p.set}", "Set ${p.set}")) }
-            "warm" -> { voice.beep(2); voice.say((if (prev?.k == "warm") "" else "Échauffement. ") + p.n) }
-            "cool" -> { voice.beep(2); voice.say((if (prev?.k == "cool") "" else "Retour au calme. ") + p.n) }
-            "rest" -> { voice.beep(1); voice.say("Pause") }
+            "warm" -> { voice.beep(2); voice.say((if (prev?.k == "warm") "" else t("Échauffement. ", "Warm-up. ")) + tr(p.n)) }
+            "cool" -> { voice.beep(2); voice.say((if (prev?.k == "cool") "" else t("Retour au calme. ", "Cool-down. ")) + tr(p.n)) }
+            "rest" -> { voice.beep(1); voice.say(t("Pause", "Rest")) }
             else -> voice.beep(1)
         }
-        // pré-remplit la série qui vient de se terminer
-        if (prev?.k == "work" && prev.ex != null) slot(prev.ex!!, prev.set, tgtOf(prev))
+        onChange?.invoke(false)
     }
 
     fun tgtOf(p: Phase) = if (p.m == "time") p.dur.toInt() else p.reps
@@ -92,7 +115,7 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
         while (a.size < set) a += SetRec(tgt, null)
         return a[set - 1]
     }
-    fun setSlot(id: String, set: Int, v: SetRec) { slot(id, set, v.r); sets[id]!![set - 1] = v }
+    fun setSlot(id: String, set: Int, v: SetRec) { slot(id, set, v.r); sets[id]!![set - 1] = v; onChange?.invoke(false) }
 
     fun tick() {
         val now = SystemClock.elapsedRealtime()
@@ -100,47 +123,48 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
         if (!run || done) return
         runSec += dt
         if (dt > 2.5) { // rattrapage après mise en veille
-            while (dt > 0 && !done) { val p = P[pi]; val rem = p.dur - pt; if (dt < rem) { pt += dt; dt = 0.0 } else { dt -= rem; elapsed += rem; quietEnter(pi + 1) } }
+            while (dt > 0 && !done) { val p = P[pi]; val rem = max(0.0, p.dur - pt)
+                if (dt < rem) { pt += dt; secs[p.k] = (secs[p.k] ?: 0.0) + dt; dt = 0.0 } else { dt -= rem; pt = p.dur; secs[p.k] = (secs[p.k] ?: 0.0) + rem; leave(); quietEnter(pi + 1) } }
             return
         }
-        val p = P[pi]; val prev = pt; pt += dt; elapsed += dt
+        val p = P[pi]; val prev = pt; pt += dt; secs[p.k] = (secs[p.k] ?: 0.0) + dt
         for (s in 3 downTo 1) if (prev < p.dur - s && pt >= p.dur - s) { voice.beep(0); if (p.k != "work") voice.buzz(60) }
         if (p.m == "uni") { val r = (p.dur - Prog.SWAP) / 2 + Prog.SWAP
             for (s in 3 downTo 1) if (prev < r - s && pt >= r - s) voice.beep(0)
             if (prev < r && pt >= r) { voice.beep(2); voice.buzz(350) } }
         // étirements d'un seul côté : changement de côté à mi-temps (Philippe : « Étirement quadriceps n'est que d'un côté »)
         if (p.k == "cool" && Prog.sides(p.pose) && prev < p.dur / 2 && pt >= p.dur / 2) { voice.beep(2); voice.buzz(350); voice.say(t("Change de côté", "Switch sides")) }
-        if ((p.k == "rest" || p.k == "switch") && p.dur > 15 && prev < p.dur - 10 && pt >= p.dur - 10) voice.say("Dix secondes. Prépare-toi")
+        if ((p.k == "rest" || p.k == "switch") && p.dur > 15 && prev < p.dur - 10 && pt >= p.dur - 10) voice.say(t("Dix secondes. Prépare-toi", "Ten seconds. Get ready"))
         P.getOrNull(pi + 1)?.let { nx -> if ((p.k == "rest" || p.k == "switch") && nx.k == "work" && p.dur > 8 && prev < p.dur - 6 && pt >= p.dur - 6)
             voice.say((if (nx.set == 1) t("Première série", "First set") else t("Série ${nx.set}", "Set ${nx.set}")) + if (nx.m == "uni") (if (Prog.uniRight(nx.pose, 0)) t(", côté droit", ", right side") else t(", côté gauche", ", left side")) else "") }
         // repères dits 0,4 s en avance : la boucle tourne toutes les 200 ms et la voix met ~0,3 s à partir (Philippe, 18 novembre 12 h 05 :
         // « Pour le gobelet squat, le tiens est un peu tard ? » — pause d'1 s en bas, « Tiens » entendu presque au moment de remonter)
         if (p.k == "work" && pt < p.dur) { val c = Prog.cueAt(p, minOf(pt + CUE_LEAD, p.dur - 0.01)); if (c != null && c.first != lastCue) { lastCue = c.first; voice.say(c.second) } }
-        if (pt >= p.dur) enter(pi + 1)
+        if (pt >= p.dur) { leave(); enter(pi + 1) }
     }
 
     private fun quietEnter(i: Int) { val v = voice.on; voice.on = false; enter(i); voice.on = v }
 
-    fun next() { elapsed += max(0.0, P[pi].dur - pt); enter(pi + 1) }
-    fun prev() { enter(if (pt > 3 || pi == 0) pi else pi - 1) }
+    fun next() { leave(); enter(pi + 1) }
+    fun prev() { if (pt > 3 || pi == 0) enter(pi) else { leave(); enter(pi - 1) } }
     fun toggle() { run = !run; last = SystemClock.elapsedRealtime() }
 
     /** k d'animation, côté et libellé du mouvement en cours. */
     fun anim(): Triple<Double, Boolean, String> {
         val q = P[pi]
         if (q.k == "work") {
-            if (q.m == "time") return Triple(0.0, false, "TIENS")
+            if (q.m == "time") return Triple(0.0, false, t("TIENS", "HOLD"))
             val (h, lt, gap) = if (q.m == "uni") Prog.uniPos(q, pt) else Triple(0, pt, false)
             if (gap) return Triple(0.0, true, t("CHANGE DE CÔTÉ", "SWITCH SIDES"))
             val k = Prog.warp(q.pose, Prog.cycleK(lt, q.tp!!))
             val ph = lt % q.rt; val tp = q.tp
-            // côté annoncé = celui de la jambe levée, la plus visible à l'écran (Philippe, captures du bird dog : « Gauche et droite sont inversés »)
-            val mv = if (q.m == "alt") (if (floor(pt / q.rt).toInt() % 2 == 1) "GAUCHE" else "DROITE")
-            else if (ph < tp[0]) (if (q.inv) "DESCENDS" else "MONTE") else if (ph < tp[0] + tp[1]) "TIENS" else if (ph < tp[0] + tp[1] + tp[2]) (if (q.inv) "MONTE" else "DESCENDS") else ""
-            val side = if (q.m == "uni") (if (Prog.uniRight(q.pose, h)) "DROIT · " else "GAUCHE · ") else ""
+            // alterné : côté du bras levé, même règle que la voix (Prog.altRight, B3)
+            val mv = if (q.m == "alt") (if (Prog.altRight(floor(pt / q.rt).toInt())) t("DROITE", "RIGHT") else t("GAUCHE", "LEFT"))
+            else if (ph < tp[0]) (if (q.inv) t("DESCENDS", "DOWN") else t("MONTE", "UP")) else if (ph < tp[0] + tp[1]) t("TIENS", "HOLD") else if (ph < tp[0] + tp[1] + tp[2]) (if (q.inv) t("MONTE", "UP") else t("DESCENDS", "DOWN")) else ""
+            val side = if (q.m == "uni") (if (Prog.uniRight(q.pose, h)) t("DROIT · ", "RIGHT · ") else t("GAUCHE · ", "LEFT · ")) else ""
             // alterné (bird dog, dead bug, halo) : une répétition sur deux en miroir, du côté annoncé (Philippe : captures du bird dog,
             // « GAUCHE » puis « DROITE » avec le même bras levé)
-            val alt = q.m == "alt" && floor(pt / q.rt).toInt() % 2 == 1
+            val alt = q.m == "alt" && !Prog.altRight(floor(pt / q.rt).toInt())
             return Triple(k, h == 1 || alt, side + mv)
         }
         if (q.k == "warm") {
@@ -165,6 +189,11 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
     }
     /** exercice en cours (0 pour l'échauffement) */
     fun exIdx(): Int { for (i in pi downTo 0) if (P[i].ei >= 0) return P[i].ei; return 0 }
+
+    companion object {
+        /** une série a vraiment tourné si au moins un tiers de sa durée (3 s au moins) est passé (B2) */
+        fun ranEnough(pt: Double, dur: Double) = pt >= minOf(dur, maxOf(3.0, dur / 3))
+    }
 
     fun repTxt(): String {
         val q = P[pi]; if (q.k != "work" || q.m == "time") return ""
@@ -193,8 +222,8 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
                 // exercice en cours rempli au fil des répétitions et des repos (Philippe, 13 novembre : « La barre de progression en haut
                 // n'avance au fur et à mesure des répétitions d'exercice »)
                 // une part par série : la série en cours se remplit pendant l'effort, la pause garde les séries faites (« Série 2/3 terminée » = 2/3)
+                val ids = remember(ses, ex) { ses.P.indices.filter { ses.P[it].ei == ex && ses.P[it].k == "work" } }
                 val frac = run {
-                    val ids = ses.P.indices.filter { ses.P[it].ei == ex && ses.P[it].k == "work" }
                     if (ids.isEmpty()) 0f else {
                         val done = ids.count { it < ses.pi } + (if (ses.pi in ids && ses.P[ses.pi].dur > 0) min(1.0, ses.pt / ses.P[ses.pi].dur) else 0.0)
                         (done / ids.size).toFloat().coerceIn(0f, 1f)
@@ -227,12 +256,16 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
         }
         val prevW = ses.P.getOrNull(ses.pi - 1)
         val left = ceil(max(0.0, p.dur - ses.pt)).toInt()
-        if (prevW?.k == "work" && p.k in listOf("rest", "switch", "cool") && prevW.ex != null) {
+        // panneau de la série seulement pendant une pause qui suit une série faite : les étirements s'affichent normalement (B5),
+        // une série passée avec « Suivant » n'est pas à noter (B2)
+        if (prevW?.k == "work" && p.k in listOf("rest", "switch") && prevW.ex != null && ses.didRun(prevW)) {
             SetPanel(ses, prevW)
+            // changement de disques : lesquels, pas seulement la voix (B4)
+            p.chg?.let { Text(it, color = C.warm, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (p.k != "cool") Ajuste(ses, -15)
+                Ajuste(ses, -15)
                 Text(t("Reprise dans $left s", "Back in $left s"), color = col, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                if (p.k != "cool") Ajuste(ses, 15)
+                Ajuste(ses, 15)
             }
         } else {
             val rn = ses.repNum()
@@ -246,17 +279,17 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
             }
             val sub = if (mv.isNotBlank()) mv else if (rn == null && ses.repTxt().isNotBlank()) ses.repTxt() else ""
             if (sub.isNotBlank()) Text(sub, color = col, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            val tip = if (p.k == "rest") (p.chg ?: "") else p.tip
-            if (tip.isNotBlank()) Text(tip, color = if (p.chg != null && p.k != "work") C.warm else C.muted, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            val tip = if (p.k == "rest" || p.k == "switch") (p.chg ?: p.tip) else p.tip
+            if (tip.isNotBlank()) Text(tip, color = if (p.chg != null && p.k != "work") C.warm else C.muted, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
         LinearProgressIndicator(progress = { (ses.pt / max(1.0, p.dur)).toFloat().coerceIn(0f, 1f) }, color = col, trackColor = C.line, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp).height(6.dp).clip(RoundedCornerShape(3.dp)))
         Text(t("Fin dans ${Prog.fmt(ses.totalDur - ses.elapsed)}", "Ends in ${Prog.fmt(ses.totalDur - ses.elapsed)}"), color = C.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            RoundBtn(Icons.Default.SkipPrevious, "Précédent") { ses.prev() }
+            RoundBtn(Icons.Default.SkipPrevious, t("Précédent", "Previous")) { ses.prev() }
             FilledIconButton(onClick = { ses.toggle() }, modifier = Modifier.size(76.dp), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(containerColor = C.brand)) {
                 Icon(if (ses.run) Icons.Default.Pause else Icons.Default.PlayArrow, fr.pgragnic.force.tr(if (ses.run) "Pause" else "Reprendre"), tint = C.onBrand, modifier = Modifier.size(34.dp))
             }
-            RoundBtn(Icons.Default.SkipNext, "Suivant") { ses.next() }
+            RoundBtn(Icons.Default.SkipNext, t("Suivant", "Next")) { ses.next() }
         }
     }
 }
@@ -282,7 +315,7 @@ private fun SetPanel(ses: Session, pw: Phase) {
     Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
         Text(t("${Prog.EX[id]?.n} · série ${pw.set}/${ses.nsetsOf(id)}  ·  objectif $tgt", "${tr(Prog.EX[id]?.n ?: "")} · set ${pw.set}/${ses.nsetsOf(id)}  ·  goal $tgt") + if (time) " s" else " reps", color = C.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Text(if (time) "Secondes tenues" else if (Prog.EX[id]?.m == "uni") "Répétitions par côté" else "Répétitions faites", color = C.muted, modifier = Modifier.weight(1f))
+            Text(if (time) t("Secondes tenues", "Seconds held") else if (Prog.EX[id]?.m == "uni") t("Répétitions par côté", "Reps per side") else t("Répétitions faites", "Reps done"), color = C.muted, modifier = Modifier.weight(1f))
             Box(Modifier.size(44.dp).clip(CircleShape).background(C.chip).clickable { upd(cur.copy(r = max(0, cur.r - if (time) 5 else 1))) }, contentAlignment = Alignment.Center) { Text("−", color = C.ink, fontSize = 20.sp) }
             Text("${cur.r}", color = C.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp), textAlign = TextAlign.Center)
             Box(Modifier.size(44.dp).clip(CircleShape).background(C.chip).clickable { upd(cur.copy(r = min(300, cur.r + if (time) 5 else 1))) }, contentAlignment = Alignment.Center) { Text("+", color = C.ink, fontSize = 20.sp) }

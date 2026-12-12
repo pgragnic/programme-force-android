@@ -46,12 +46,18 @@ import java.util.*
 // ---------------- Fin de séance ----------------
 class EdRow(val id: String, val n: String, val target: Int, val unit: String, val kg: Double, val sets: SnapshotStateList<SetRec>, var f: MutableState<String>)
 
+/** Séries à enregistrer : seulement celles qui ont vraiment tourné (ran), avec ce qui a été noté pendant les pauses, sinon l'objectif
+ *  (revue du 12 décembre 2026, B2 : un exercice passé avec « Suivant » était enregistré comme fait, répétitions visées pré-remplies). */
+fun setsFaits(n: Int, got: List<SetRec>, ran: (Int) -> Boolean, tgt: Int): List<SetRec> = (1..n).filter(ran).map { got.getOrNull(it - 1) ?: SetRec(tgt, null) }
+
 fun rowsFor(ses: Session, st: Settings): List<EdRow> {
-    val ids = ses.P.filter { it.k == "work" && it.set == 1 }.mapNotNull { it.ex }.filter { !ses.partial || !ses.sets[it].isNullOrEmpty() }
-    return ids.map { id ->
+    if (ses.partial) ses.leave()   // série en cours au moment d'arrêter : comptée si elle a assez tourné
+    val ids = ses.P.filter { it.k == "work" && it.set == 1 }.mapNotNull { it.ex }
+    return ids.mapNotNull { id ->
         val wk = Prog.work(id, ses.w); val time = Prog.EX[id]!!.m == "time"; val tgt = if (time) wk.dur.toInt() else wk.reps
         val got = ses.sets[id] ?: mutableListOf()
-        val sets = mutableStateListOf<SetRec>().apply { (0 until (if (ses.partial) got.size else ses.nsetsOf(id))).forEach { add(got.getOrNull(it) ?: SetRec(tgt, null)) } }
+        val faits = setsFaits(ses.nsetsOf(id), got, { "$id#$it" in ses.ran }, tgt).ifEmpty { return@mapNotNull null }
+        val sets = mutableStateListOf<SetRec>().apply { addAll(faits) }
         EdRow(id, Prog.EX[id]!!.n, tgt, if (time) "s" else "reps", if (Prog.hasDb(id)) Prog.kgOf(id, ses.w, st) else 0.0, sets, mutableStateOf(Prog.feelOf(sets, tgt)))
     }
 }
@@ -62,17 +68,18 @@ fun SetsEditor(rows: List<EdRow>) {
         Panel(Modifier.padding(vertical = 4.dp)) {
             Text(r.n, color = C.ink, fontWeight = FontWeight.Bold)
             Text((if (r.kg > 0) Prog.loadTxt(r.id, r.kg) + " · " else "") + t("objectif ${r.target} ${if (r.unit == "s") "s" else "reps"}", "goal ${r.target} ${if (r.unit == "s") "s" else "reps"}"), color = C.muted, fontSize = 12.sp)
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // une ligne par série, boutons de 48 dp (revue du 12 décembre 2026, B13 : « − », « + » et « R » faisaient environ 25 dp)
+            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 r.sets.forEachIndexed { i, x ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).border(1.dp, C.line, RoundedCornerShape(10.dp)).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("S${i + 1}", color = C.muted, fontSize = 11.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("−", color = C.ink, fontSize = 20.sp, modifier = Modifier.clickable { r.sets[i] = x.copy(r = maxOf(0, x.r - 1)); r.f.value = Prog.feelOf(r.sets, r.target) }.padding(horizontal = 6.dp))
-                            Text("${x.r}", color = C.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("+", color = C.ink, fontSize = 20.sp, modifier = Modifier.clickable { r.sets[i] = x.copy(r = x.r + 1); r.f.value = Prog.feelOf(r.sets, r.target) }.padding(horizontal = 6.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, C.line, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Série ${i + 1}", "Set ${i + 1}"), color = C.muted, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { r.sets[i] = x.copy(r = maxOf(0, x.r - 1)); r.f.value = Prog.feelOf(r.sets, r.target) }, contentAlignment = Alignment.Center) { Text("−", color = C.ink, fontSize = 22.sp) }
+                        Text("${x.r}", color = C.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 32.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { r.sets[i] = x.copy(r = x.r + 1); r.f.value = Prog.feelOf(r.sets, r.target) }, contentAlignment = Alignment.Center) { Text("+", color = C.ink, fontSize = 22.sp) }
+                        Box(Modifier.padding(start = 6.dp).heightIn(min = 48.dp).widthIn(min = 64.dp).clip(RoundedCornerShape(10.dp))
+                            .clickable { val nv = when (x.res) { null -> 0; 0 -> 1; 1 -> 2; 2 -> 3; else -> null }; r.sets[i] = x.copy(res = nv); r.f.value = Prog.feelOf(r.sets, r.target) }, contentAlignment = Alignment.Center) {
+                            Text("R " + (x.res?.let { if (it >= 3) "3+" else "$it" } ?: "–"), color = C.muted, fontSize = 14.sp)
                         }
-                        Text("R " + (x.res?.let { if (it >= 3) "3+" else "$it" } ?: "–"), color = C.muted, fontSize = 12.sp,
-                            modifier = Modifier.clickable { val nv = when (x.res) { null -> 0; 0 -> 1; 1 -> 2; 2 -> 3; else -> null }; r.sets[i] = x.copy(res = nv); r.f.value = Prog.feelOf(r.sets, r.target) }.padding(4.dp))
                     }
                 }
             }
@@ -92,29 +99,38 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     val rows = remember { rowsFor(ses, st) }
     var bw by remember { mutableStateOf("") }
     val ctx0: android.content.Context? = androidx.compose.ui.platform.LocalContext.current
+    var quitter by remember { mutableStateOf(false) }
+    // même confirmation que dans le lecteur (revue du 12 décembre 2026, B6 : la séance s'effaçait d'un seul toucher, juste sous « Enregistrer »)
+    if (quitter) AlertDialog(onDismissRequest = { quitter = false }, containerColor = C.surface,
+        title = { Text(t("Quitter la séance ?", "Quit the workout?"), color = C.ink, fontWeight = FontWeight.Bold) },
+        text = { Text(t("Sans enregistrement, la séance en cours est perdue.", "Unless you save it, the workout in progress is lost."), color = C.muted) },
+        confirmButton = { TextButton(onClick = { quitter = false; onDone() }) { Text(t("Quitter", "Quit"), color = C.ink) } },
+        dismissButton = { TextButton(onClick = { quitter = false }) { Text(t("Annuler", "Cancel"), color = C.muted) } })
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
         Text("Chaque série telle que notée pendant les pauses : répétitions et réserve (R, touche pour changer). Corrige si besoin.", color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
         SetsEditor(rows)
+        if (rows.isEmpty()) Text(t("Aucune série faite : rien à enregistrer.", "No set done: nothing to save."), color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
         OutlinedTextField(bw, { bw = it }, label = { Text("Poids du jour (facultatif, kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-        Button(onClick = {
+        if (rows.isNotEmpty()) Button(onClick = {
             val ex = recsOf(rows); val b = bw.replace(',', '.').toDoubleOrNull()
-            val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.sessKcal(ses.P, b ?: 80.0), dur = ses.runSec.toInt().takeIf { it >= 120 })
+            // dépense du temps réellement passé (séance interrompue ou étapes passées : B7)
+            val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
             val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
+            // exercices restants (séance interrompue ou exercice passé avec « Suivant ») : « Terminer la séance » plus tard dans la journée (Suite)
             val reste = Suite.reste(ses.P.filter { p -> p.k == "work" }.mapNotNull { p -> p.ex }, ex.map { x -> x.id })
-            if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { if (ses.partial) Suite.save(it, m, reste) else Suite.clear(it) } }
+            if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { Suite.save(it, m, reste) } }
             else {
                 Store.add(e)
-                // séance interrompue : les exercices restants pourront être faits plus tard dans la journée (Suite)
-                if (ses.partial) ctx0?.let { Suite.save(it, e, reste) }
-                else ctx0?.let { Suite.clear(it) }
+                ctx0?.let { Suite.save(it, e, reste) }
             }
             // prochaine séance : celle qui ménage le mieux les muscles qui viennent de travailler ; la semaine avance au calendrier (Store.rollWeek)
             val nx = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value)
             Store.setSettings { it.s = nx }
             onDone()
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text("Enregistrer la séance", fontWeight = FontWeight.Medium, fontSize = 16.sp) }
-        TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Quitter sans enregistrer", color = C.muted) }
+        Spacer(Modifier.height(40.dp))
+        TextButton(onClick = { quitter = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Quitter sans enregistrer", "Quit without saving"), color = C.muted) }
     }
 }
