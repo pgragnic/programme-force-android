@@ -290,4 +290,86 @@ class LogiqueTest {
         Prog.computeLoads(listOf(seance(0, id, k2, 8, 12), seance(2 * Prog.DAY, id, k2, 8, 12)), st)
         assertEquals(2 * Prog.DAY, Prog.baisses[id]!!.first); assertTrue("manquées" in Prog.baisses[id]!!.second)
     }
+
+    // ---- Revue du 12 décembre 2026, fil « Séance » ----
+
+    // B3 : côté des exercices alternés, une seule règle pour l'écran et la voix (bras levé ; décision du 13 novembre)
+    @Test fun alterneMemeCotePourLaVoix() {
+        val q = Phase("work", m = "alt", rt = 3.0, reps = 4, dur = 24.0)
+        assertTrue(Prog.altRight(0)); assertFalse(Prog.altRight(1))
+        assertEquals("Droite", Prog.cueAt(q, 0.5)!!.second)
+        assertEquals("Gauche", Prog.cueAt(q, 3.5)!!.second)
+        assertEquals("Dernière. Gauche", Prog.cueAt(q, 7 * 3.0 + .5)!!.second)
+        L.en = true; assertEquals("Right", Prog.cueAt(q, 0.5)!!.second); L.en = false
+    }
+
+    // B2 : série passée avec « Suivant » sans avoir tourné ni pré-remplie ni enregistrée
+    @Test fun seriePasseeNonEnregistree() {
+        assertFalse(fr.pgragnic.force.ui.Session.ranEnough(1.0, 40.0)); assertFalse(fr.pgragnic.force.ui.Session.ranEnough(10.0, 40.0))
+        assertTrue(fr.pgragnic.force.ui.Session.ranEnough(14.0, 40.0)); assertTrue(fr.pgragnic.force.ui.Session.ranEnough(40.0, 40.0))
+        assertTrue(fr.pgragnic.force.ui.Session.ranEnough(3.0, 6.0)); assertFalse(fr.pgragnic.force.ui.Session.ranEnough(2.0, 6.0))
+        val got = listOf(SetRec(10, 2), SetRec(9, 0))
+        assertEquals(listOf(SetRec(10, 2), SetRec(12)), fr.pgragnic.force.ui.setsFaits(3, got, { it != 2 }, 12))
+        assertTrue(fr.pgragnic.force.ui.setsFaits(3, emptyList(), { false }, 12).isEmpty())
+    }
+
+    // B7 : dépense comptée sur le temps réellement passé
+    @Test fun kcalDuTempsPasse() {
+        assertEquals(0.0, Prog.kcalOf(emptyMap(), 80.0), 1e-9)
+        val P = Prog.phases(1, 0, "A", 45, st, emptyList())
+        val tout = P.groupBy { it.k }.mapValues { e -> e.value.sumOf { it.dur } }
+        assertEquals(Prog.sessKcal(P, 80.0), Prog.kcalOf(tout, 80.0), .2)
+        assertTrue(Prog.kcalOf(tout.mapValues { it.value / 2 }, 80.0) < Prog.sessKcal(P, 80.0))
+    }
+
+    // D11 : montage de disques incomplet signalé, cas sans disque
+    @Test fun montageDisques() {
+        assertEquals("barre seule", Prog.montage(0.0, listOf(2.0 to 4)))
+        assertEquals("2 kg par côté", Prog.montage(2.0, listOf(2.0 to 4)))
+        assertEquals("2 kg par côté (incomplet)", Prog.montage(3.0, listOf(2.0 to 2)))
+        assertEquals("barre seule (incomplet)", Prog.montage(5.0, emptyList()))
+        assertEquals("2 × 5 kg par côté", Prog.montage(10.0, listOf(5.0 to 4)))
+        L.en = true; assertEquals("2 kg per side (incomplete)", Prog.montage(3.0, listOf(2.0 to 2))); L.en = false
+    }
+
+    // D11 : isolation bloquée à 15 répétitions faute d'haltère plus lourd : ligne « reste à … » dans l'Historique
+    @Test fun isolationBloqueeRaisonDite() {
+        GearStore.g.value = base.copy(level = 1, dbMode = "fixed", fixed = listOf(4.0))
+        val id = "revfly"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        var log = listOf<Entry>(); var r = 12
+        for (i in 0 until 4) { log = log + seance(i * 3 * Prog.DAY, id, k0, r, r); Prog.computeLoads(log, st); r = Prog.isoReps(id) }
+        assertEquals(15, r); assertEquals(k0, Prog.kgOf(id, 1, st), 1e-6)
+        val l = Prog.ups[9 * Prog.DAY]!!.single(); assertTrue(l, l.startsWith("=") && "reste à" in l && "pas de charge plus lourde" in l)
+    }
+
+    // B14 : seules les 72 dernières heures comptent dans la récupération
+    @Test fun recuperationSur72Heures() {
+        val now = System.currentTimeMillis(); val h = 3_600_000L
+        val recent = Entry(d = now - 10 * h, w = 1, s = "A", ex = listOf(ExRec("squat", "squat", 10.0, 10, done = 10)))
+        val vieux = Entry(d = now - 80 * h, w = 1, s = "B", ex = listOf(ExRec("squat", "squat", 10.0, 10, done = 10)))
+        assertEquals(listOf(recent), Recovery.recent(listOf(vieux, recent), now))
+        assertEquals(Recovery.muscles(listOf(recent), emptyList()).R, Recovery.muscles(listOf(vieux, recent), emptyList()).R)
+        assertEquals(Recovery.fatigueAt(now + 5 * h, listOf(recent), emptyList()), Recovery.fatigueAt(now + 5 * h, listOf(vieux, recent), emptyList()))
+    }
+
+    // C9 : jour de repos accepté avec le coach, pour la journée seulement
+    @Test fun reposAccepteLeJourMeme() {
+        assertTrue(ReposCoach.actif("2026-12-12", "2026-12-12"))
+        assertFalse(ReposCoach.actif("2026-12-11", "2026-12-12"))
+        assertFalse(ReposCoach.actif(null as String?, "2026-12-12"))
+        assertFalse(ReposCoach.actif(null as android.content.Context?))
+    }
+
+    // B1 : séance en cours gardée puis reprise à l'identique, le jour même seulement
+    @Test fun seanceSauvegardeeEtReprise() {
+        val P = Prog.phases(1, 0, "A", 45, st, emptyList())
+        P[3].dur = 77.0
+        val back = Reprise.phasesOf(Reprise.phasesJson(P))
+        assertEquals(P, back)
+        assertEquals(P.indexOfFirst { it.next != null }.let { P[it].next }, back[P.indexOfFirst { it.next != null }].next)
+        val e = Reprise.Etat("2026-12-12", 1, 0, "A", 5, 12.5, 300.0, mapOf("squat" to listOf(SetRec(10, 2))), setOf("squat#1"), mapOf("work" to 60.0), null, 1L)
+        val e2 = kotlinx.serialization.json.Json.decodeFromString(Reprise.Etat.serializer(), kotlinx.serialization.json.Json.encodeToString(Reprise.Etat.serializer(), e))
+        assertEquals(5, e2.pi); assertEquals(12.5, e2.pt, 1e-9); assertEquals(setOf("squat#1"), e2.ran); assertEquals(listOf(SetRec(10, 2)), e2.sets["squat"])
+        assertTrue(Reprise.valable("2026-12-12", "2026-12-12")); assertFalse(Reprise.valable("2026-12-11", "2026-12-12"))
+    }
 }
