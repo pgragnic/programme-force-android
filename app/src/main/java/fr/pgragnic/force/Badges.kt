@@ -48,6 +48,8 @@ object Badges {
 
     /** Badges et séries à la date now. Une séance terminée plus tard avec « Terminer la séance » est fusionnée dans la même entrée
      *  de l'historique (Suite.merge) : elle compte donc une fois. */
+    /** Semaine complète pour les badges : 3 séances au moins, quel que soit le nombre prévu (Philippe, 12 décembre 2026 : « Une semaine est complète à partir de 3 séances ») */
+    const val SEUIL = 3
     fun calcul(log: List<Entry>, perWeek: Int, now: Long, z: ZoneId = ZoneId.systemDefault()): Etat {
         val per = perWeek.coerceAtLeast(1)
         val tri = log.sortedBy { it.d }
@@ -111,7 +113,7 @@ object Badges {
     /** Au lancement : la première fois, les badges déjà acquis sont marqués annoncés en silence. */
     fun init(ctx: Context) {
         if (vus(ctx) != null) return
-        runCatching { garder(ctx, silencieux(null, calcul(Store.log.value, GearStore.g.value.perWeek, System.currentTimeMillis()).gagnes)) }
+        runCatching { garder(ctx, silencieux(null, calcul(Store.log.value, SEUIL, System.currentTimeMillis()).gagnes)) }
     }
 
     /** Après « Enregistrer la séance » : badges à célébrer (et retenus comme annoncés). */

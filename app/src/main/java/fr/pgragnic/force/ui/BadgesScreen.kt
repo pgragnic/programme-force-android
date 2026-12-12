@@ -27,7 +27,7 @@ import java.util.Date
 @Composable
 fun BadgesScreen() {
     val log by Store.log.collectAsState(); val g by GearStore.g.collectAsState()
-    val et = remember(log, g.perWeek) { Badges.calcul(log, g.perWeek, System.currentTimeMillis()) }
+    val et = remember(log) { Badges.calcul(log, Badges.SEUIL, System.currentTimeMillis()) }
     val df = remember(fr.pgragnic.force.L.en) { SimpleDateFormat("d MMM yyyy", fr.pgragnic.force.L.loc) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // régularité

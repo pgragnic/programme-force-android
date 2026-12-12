@@ -121,7 +121,7 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             val ex = recsOf(rows); val b = bw.replace(',', '.').toDoubleOrNull()
             // dépense du temps réellement passé (séance interrompue ou étapes passées : B7)
             val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
-            val per = GearStore.g.value.perWeek
+            val per = Badges.SEUIL
             val avant = runCatching { Badges.calcul(Store.log.value, per, e.d).gagnes }.getOrNull()
             val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
             // exercices restants d'une séance interrompue : « Terminer la séance » plus tard dans la journée (Suite) ; séance allée jusqu'au bout,
