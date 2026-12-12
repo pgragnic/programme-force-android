@@ -25,6 +25,8 @@ object CoachRem {
     fun schedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java); val p = pi(ctx, "matin", 71)
         am.cancel(p)
+        // accord retiré (ou jamais donné) : ni bilan du lundi ni suggestion du matin
+        if (!ctx.getSharedPreferences("force", Context.MODE_PRIVATE).getBoolean("coach_ok", false)) { am.cancel(pi(ctx, "bilan", 73)); return }
         // lundi 8 h 30 : bilan de la semaine écoulée
         val lundi = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, Calendar.MONDAY); set(Calendar.HOUR_OF_DAY, 8); set(Calendar.MINUTE, 30); set(Calendar.SECOND, 0)
             if (timeInMillis < System.currentTimeMillis() + 30_000) add(Calendar.WEEK_OF_YEAR, 1) }
@@ -33,9 +35,23 @@ object CoachRem {
         val k = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 8); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); if (timeInMillis < System.currentTimeMillis() + 30_000) add(Calendar.DAY_OF_YEAR, 1) }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.timeInMillis, p)
     }
+    /** Arrête tout ce que le coach fait seul : alarmes (matin, lundi, debrief) et notifications en attente. */
+    fun cancelAll(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        am.cancel(pi(ctx, "matin", 71)); am.cancel(pi(ctx, "debrief", 72)); am.cancel(pi(ctx, "bilan", 73))
+        ctx.getSystemService(NotificationManager::class.java).let { n -> n.cancel(44); n.cancel(45); n.cancel(46) }
+    }
+
+    /** « Retirer mon accord » (Réglages → Coach ; Philippe, 12 décembre 2026 13 h 13 : « 5. Ok ») : coach_ok à faux, suggestion du jour,
+     *  bilan automatique et rappels arrêtés ; l'accord est redemandé au prochain échange avec le coach. */
+    fun withdraw(ctx: Context) {
+        ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().putBoolean("coach_ok", false).remove("coachsug").apply()
+        cancelAll(ctx)
+    }
+
     /** appelé quand une séance est enregistrée */
     fun afterSession(ctx: Context) {
-        if (!CoachData.d.remDebrief) return
+        if (!CoachData.d.remDebrief || !ctx.getSharedPreferences("force", Context.MODE_PRIVATE).getBoolean("coach_ok", false)) return
         ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 30 * 60_000L, pi(ctx, "debrief", 72))
     }
 

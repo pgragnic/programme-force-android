@@ -22,7 +22,8 @@ import kotlin.math.max
 // kg : charge précise demandée par l'utilisateur (Philippe, 28 novembre 2026 7 h 50, après « Mets la prochaine séance de l'oiseau à 3,8lg » :
 // « Je préfère que le coach puisse réellement fixer la charge du prochain exercice »)
 @Serializable data class CoachLoad(val id: String, val sens: Int = 0, val raison: String? = null, val kg: Double? = null) {
-    val ok get() = id in Prog.EX && (kg != null && kg > 0 || sens == 1 || sens == -1)
+    // charge précise plafonnée à 200 kg (revue du 12 décembre 2026, point C13) : la carte reste à valider par l'utilisateur
+    val ok get() = id in Prog.EX && (kg != null && kg > 0 && kg <= 200 || kg == null && (sens == 1 || sens == -1))
 }
 @Serializable data class CoachGene(val zone: String, val jours: Int)
 @Serializable data class CoachPlan(val seance: String? = null, val repos: Boolean? = null, val duree_max: Int? = null, val series_moins: Int? = null,
@@ -32,14 +33,20 @@ import kotlin.math.max
     val today get() = seance != null || duree_max != null || (series_moins ?: 0) > 0 || remplacements.isNotEmpty() || gene != null || sans_materiel_jours != null
 }
 
+/** Décisions du coach qui durent (charges, zones ménagées, sans matériel), gardées sur le téléphone et avec le compte (coach_data, champ st :
+ *  revue du 12 décembre 2026, point C3 : elles étaient perdues sur un 2e téléphone ou après réinstallation). t : dernière modification. */
+@Serializable data class CoachSt(val bias: Map<String, CoachState.Bias> = emptyMap(), val genes: Map<String, String> = emptyMap(), val noGear: String? = null, val t: Long = 0)
+
 /**
  * Ce que le coach a décidé pour plusieurs jours (Philippe, 14 novembre 17 h 22 : « Tous les ajouts ») :
  * cran de charge pour la prochaine fois, zone à ménager quelques jours, séances au poids du corps (vacances).
  */
 object CoachState {
     @Serializable data class Bias(val dir: Int, val t: Long, val kg: Double? = null)
-    @Serializable private data class Saved(val bias: Map<String, Bias> = emptyMap(), val genes: Map<String, String> = emptyMap(), val noGear: String? = null)
-    private var s = Saved()
+    private val js = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private var s = CoachSt()
+    /** copie actuelle, pour la sauvegarde avec le compte */
+    val snap: CoachSt get() = s
     var v by mutableIntStateOf(0)
     private fun today() = java.time.LocalDate.now()
     private fun live(until: String) = runCatching { !java.time.LocalDate.parse(until).isBefore(today()) }.getOrDefault(false)
@@ -64,18 +71,23 @@ object CoachState {
         if (gz.isEmpty() && !ng) return g
         return g.copy(limits = g.limits + gz, items = if (ng) g.items.filter { it in BW }.toSet() + "mat" else g.items)
     }
-    fun load(ctx: Context) { s = runCatching { Json.decodeFromString<Saved>(ctx.getSharedPreferences("force", Context.MODE_PRIVATE).getString("coachst", null) ?: return) }.getOrDefault(Saved()) }
-    private fun save(ctx: Context) { ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().putString("coachst", Json.encodeToString(Saved.serializer(), s)).apply(); v++; Adapt.v++ }
+    fun load(ctx: Context) { s = runCatching { js.decodeFromString<CoachSt>(ctx.getSharedPreferences("force", Context.MODE_PRIVATE).getString("coachst", null) ?: return) }.getOrDefault(CoachSt()) }
+    private fun write(ctx: Context) { ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().putString("coachst", js.encodeToString(CoachSt.serializer(), s)).apply(); v++; Adapt.v++ }
+    private fun save(ctx: Context) { s = s.copy(t = System.currentTimeMillis()); write(ctx); CoachData.stChanged() }
+    /** copie du compte plus récente (autre téléphone) : remplace celle du téléphone, sans renvoi */
+    fun fromAccount(ctx: Context, n: CoachSt) { if (n != s) { s = n; write(ctx) } }
+    /** tout effacer (suppression du compte) */
+    fun reset(ctx: Context) { s = CoachSt(); preview = null; ctx.getSharedPreferences("force", Context.MODE_PRIVATE).edit().remove("coachst").apply(); v++; Adapt.v++ }
     fun apply(ctx: Context, p: CoachPlan) {
         val now = System.currentTimeMillis()
         var b = s.bias; p.charges.filter { it.ok }.forEach { b = b + (it.id to Bias(if (it.kg != null) 0 else it.sens, now, it.kg)) }
         var gz = s.genes; p.gene?.takeIf { it.zone in Gear.LIMITS.map { l -> l.first } }?.let { gz = gz + (it.zone to today().plusDays(it.jours.coerceIn(1, 14).toLong() - 1).toString()) }
         val ng = p.sans_materiel_jours?.let { today().plusDays(it.coerceIn(1, 21).toLong() - 1).toString() } ?: s.noGear
-        s = Saved(b, gz, ng); save(ctx)
+        s = s.copy(bias = b, genes = gz, noGear = ng); save(ctx)
     }
     /** annule ce qu'un plan a mis en place pour plusieurs jours */
     fun undo(ctx: Context, p: CoachPlan) {
-        s = Saved(s.bias - p.charges.map { it.id }.toSet(), p.gene?.let { s.genes - it.zone } ?: s.genes, if (p.sans_materiel_jours != null) null else s.noGear); save(ctx)
+        s = s.copy(bias = s.bias - p.charges.map { it.id }.toSet(), genes = p.gene?.let { s.genes - it.zone } ?: s.genes, noGear = if (p.sans_materiel_jours != null) null else s.noGear); save(ctx)
         if (p.repos == true) ReposCoach.clear(ctx)
     }
     /** calcule [block] sans aucune décision du coach (pour repérer ce qu'il a changé dans la séance) */
@@ -86,7 +98,7 @@ object CoachState {
     fun fmt(d: String) = runCatching { java.time.LocalDate.parse(d).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", L.loc)) }.getOrDefault(d)
 }
 @Serializable data class CoachReply(val texte: String = "", val choix: List<String> = emptyList(), val plan: CoachPlan? = null, val erreur: String? = null,
-                                    val restant: Int? = null, val retenir: List<String> = emptyList())
+                                    val restant: Int? = null, val retenir: List<String> = emptyList(), val usage: JsonObject? = null)
 
 /** Adaptation de la séance du jour décidée avec le coach ; ne vaut que pour la date du jour. */
 object Adapt {
@@ -175,14 +187,17 @@ object CoachApi {
     /** Demande envoyée au coach pour le bilan de la semaine. */
     fun demandeBilan(monday: java.time.LocalDate, faites: List<Entry>, z: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
         val fmt = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", if (L.en) java.util.Locale.ENGLISH else java.util.Locale.FRENCH)
-        val liste = faites.joinToString(", ") { java.time.Instant.ofEpochMilli(it.d).atZone(z).toLocalDate().format(fmt) + " : " + t("séance", "workout") + " " + it.s + " (" + tr(it.f) + ")" }
+        // sans lettre de séance (revue du 12 décembre 2026, point C8) : rang dans la semaine
+        val liste = faites.withIndex().joinToString(", ") { (i, e) -> java.time.Instant.ofEpochMilli(e.d).atZone(z).toLocalDate().format(fmt) + " : " + t("séance", "workout") + " ${i + 1} (" + tr(e.f) + ")" }
         val dim = monday.plusDays(6)
         return t("Fais-moi le bilan de la semaine dernière, du lundi ${monday.format(fmt)} au dimanche ${dim.format(fmt)}. Séances faites cette semaine-là : $liste. Les conseils valent pour la semaine qui commence.",
             "Give me the review of last week, from Monday ${monday.format(fmt)} to Sunday ${dim.format(fmt)}. Workouts done that week: $liste. The tips are for the week starting now.")
     }
 
-    /** Contexte envoyé au coach : profil, matériel, programme, séance proposée et ses variantes, récupération, dernières séances, pas. */
-    fun context(): JsonObject {
+    /** Contexte envoyé au coach : profil, matériel, programme, séance proposée et ses variantes, récupération, dernières séances, pas.
+     *  upTo : échanges avec le coach pris jusqu'à cet instant (ouverture de l'écran du coach), pour que le contexte ne change pas
+     *  d'un message à l'autre et que la mise en cache serve (revue du 12 décembre 2026, point C5). */
+    fun context(upTo: Long = Long.MAX_VALUE): JsonObject {
         val st = Store.st.value; val g = GearStore.g.value; val log = Store.log.value; val days = Store.days.value
         val MU = Recovery.muscles(log, days)
         Prog.computeLoads(log, st) // charges à jour (dernière séance et décisions du coach comprises)
@@ -222,6 +237,7 @@ object CoachApi {
             put("semaine_du_programme_en_cours", semaineEnCours(log, st))
             putJsonArray("exercices") { order.forEach { id -> addJsonObject {
                 put("id", id); put("nom", tr(Prog.EX[id]?.n ?: id)); put("charge", tr(Prog.load(id, st.w, st)))
+                if (id in Prog.ISO_DP) put("double_progression", true)
                 putJsonArray("muscles") { (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys.forEach { add(tr(it)) } }
                 putJsonArray("alternatives") { (Prog.alternatives(id, order).take(6) + readyEx.filter { it !in order }).distinct().forEach { a -> addJsonObject { put("id", a); put("nom", tr(Prog.EX[a]?.n ?: a)) } } }
             } } }
@@ -234,6 +250,8 @@ object CoachApi {
             putJsonArray("dernieres_seances") { log.sortedByDescending { it.d }.take(5).forEach { e -> addJsonObject {
                 put("date", java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); put("seance", e.s); put("cycle", e.c); put("semaine", Prog.weekNo(e.w)); put("ressenti", e.f)
                 putJsonArray("exercices") { e.ex.forEach { x -> addJsonObject { put("id", x.id); put("nom", tr(x.n)); put("kg", x.kg); put("objectif", x.target); put("fait", x.done)
+                    // isolation en double progression : pas de cran +1 / −1 au debrief (revue du 12 décembre 2026, point C6)
+                    if (x.id in Prog.ISO_DP) put("double_progression", true)
                     // charge que l'appli a prévue pour la prochaine fois (progression automatique) : c'est elle qui compte (Philippe, 30 novembre 2026
                     // 13 h 11, le coach disait « l'oiseau reste à 3,8 kg » alors que l'appli l'avait baissé à 2,8 kg : « L'application gagne »)
                     Prog.loads[x.id]?.get(0)?.takeIf { x.kg > 0 }?.let { put("prochaine_charge_kg", it) }
@@ -256,9 +274,9 @@ object CoachApi {
             // échanges résumés (texte coupé à 240 caractères, 80 messages au plus) et décisions prises, en plus de la conversation en cours
             val lim30 = System.currentTimeMillis() - 30 * 864e5.toLong()
             fun dd(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
-            putJsonArray("echanges_30_derniers_jours") { CoachData.d.msgs.filter { it.t >= lim30 && it.text.isNotBlank() }.takeLast(80).forEach { m -> addJsonObject {
+            putJsonArray("echanges_30_derniers_jours") { CoachData.d.msgs.filter { it.t >= lim30 && it.t < upTo && it.text.isNotBlank() }.takeLast(80).forEach { m -> addJsonObject {
                 put("date", dd(m.t)); put("qui", if (m.coach) "coach" else "utilisateur"); put("texte", m.text.take(240)) } } }
-            putJsonArray("decisions_30_derniers_jours") { CoachData.d.journal.filter { it.id >= lim30 }.take(30).forEach { e -> addJsonObject {
+            putJsonArray("decisions_30_derniers_jours") { CoachData.d.journal.filter { it.id >= lim30 && it.id < upTo }.take(30).forEach { e -> addJsonObject {
                 put("date", dd(e.id)); put("decision", e.title); put("pourquoi", e.why.take(200)); put("annulee", e.undone) } } }
             putJsonArray("objectifs") { CoachData.d.goals.forEach { g -> addJsonObject { put("objectif", g.text); put("date", g.date) } } }
             putJsonArray("ce_que_tu_sais_de_l_utilisateur") { CoachData.d.memo.forEach { add(it.text) } }
@@ -266,41 +284,78 @@ object CoachApi {
         }
     }
 
-    /** Un échange avec le coach. messages : alternance user / assistant, en commençant par user. */
-    suspend fun ask(messages: List<Pair<String, String>>, mode: String = "avant"): CoachReply = withContext(Dispatchers.IO) {
-        val tok = runCatching { Store.sb?.auth?.currentAccessTokenOrNull() }.getOrNull() ?: return@withContext CoachReply(erreur = "compte")
+    /** Un échange avec le coach. messages : alternance user / assistant, en commençant par user.
+     *  cx : contexte figé par l'écran du coach (sinon calculé maintenant). */
+    suspend fun ask(messages: List<Pair<String, String>>, mode: String = "avant", cx: JsonObject? = null): CoachReply = withContext(Dispatchers.IO) {
+        val a = Store.sb?.auth
+        // pas de compte : « Le coach a besoin d'un compte » ; compte connecté mais session expirée : renouvelée, sinon « reconnecte-toi »
+        // (revue du 12 décembre 2026, point C10)
+        if (a == null || Store.user.value == null && a.currentUserOrNull() == null) return@withContext CoachReply(erreur = "compte")
+        var tok = runCatching { a.currentAccessTokenOrNull() }.getOrNull()
+            ?: runCatching { a.refreshCurrentSession(); a.currentAccessTokenOrNull() }.getOrNull()
+            ?: return@withContext CoachReply(erreur = "session")
+        val body = runCatching { buildJsonObject {
+            val c0 = cx ?: context(); CoachData.setSent(jsonLisible.encodeToString(JsonObject.serializer(), c0))
+            put("lang", if (L.en) "en" else "fr"); put("mode", mode); put("ton", CoachData.d.ton); put("context", c0)
+            // 19 derniers messages au plus, jamais une réponse du coach en tête (point C1 : la fonction en garde 20 et refusait
+            // une liste qui commençait par le coach) ; chaque message plafonné à 2 000 caractères comme dans la fonction
+            putJsonArray("messages") { lastTurns(messages).forEach { (r, t) -> addJsonObject { put("role", r); put("content", t) } } }
+        }.toString() }.getOrElse { return@withContext CoachReply(erreur = "api") }
         runCatching {
-            val c = URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/" + FN).openConnection() as HttpURLConnection
-            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 45000
-            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
-            c.setRequestProperty("Authorization", "Bearer $tok")
-            val body = buildJsonObject {
-                val cx = context(); CoachData.setSent(jsonLisible.encodeToString(JsonObject.serializer(), cx))
-                put("lang", if (L.en) "en" else "fr"); put("mode", mode); put("ton", CoachData.d.ton); put("context", cx)
-                putJsonArray("messages") { messages.forEach { (r, t) -> addJsonObject { put("role", r); put("content", t) } } }
+            var (code, txt) = post(body, tok)
+            // 401 : session renouvelée, une seule nouvelle tentative
+            if (code == 401) {
+                tok = runCatching { a.refreshCurrentSession(); a.currentAccessTokenOrNull() }.getOrNull() ?: return@runCatching CoachReply(erreur = "session")
+                val r2 = post(body, tok); code = r2.first; txt = r2.second
             }
-            c.outputStream.use { it.write(body.toString().toByteArray()) }
-            val code = c.responseCode
-            val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             val r = runCatching { json.decodeFromString<CoachReply>(txt) }.getOrElse { CoachReply(erreur = "api") }
-            if (code == 429) CoachData.setLeft(0)
+            if (code == 429 || r.erreur == "quota") CoachData.setLeft(0)
             r.restant?.let { CoachData.setLeft(it.coerceAtLeast(0)) }
-            // ce que l'utilisateur a dit de durable (« je n'aime pas les burpees ») : retenu, visible et supprimable dans « Ce que sait le coach »
-            r.retenir.map { it.trim() }.filter { it.isNotBlank() && CoachData.d.memo.none { m -> m.text.equals(it, true) } }.take(3).forEach { f ->
+            r.usage?.let { CoachData.setUsage(mode, it) }
+            // ce que l'utilisateur a dit de durable (« je n'aime pas les burpees ») : retenu, visible et supprimable dans « Ce que sait le coach » ;
+            // rien qui touche à la santé (point C13), même si le modèle le propose
+            r.retenir.map { it.trim().take(160) }.filter { it.isNotBlank() && !sensible(it) && CoachData.d.memo.none { m -> m.text.equals(it, true) } }.take(3).forEach { f ->
                 withContext(Dispatchers.Main) { CoachData.update { d -> d.copy(memo = d.memo + CMemo(System.nanoTime(), f)) } } }
-            if (code !in 200..299 && r.erreur == null) r.copy(erreur = if (code == 404) "absent" else "api") else r
+            when {
+                code == 401 -> r.copy(erreur = "session")
+                code !in 200..299 && r.erreur == null -> r.copy(erreur = if (code == 404) "absent" else "api")
+                else -> r
+            }
         }.getOrElse { CoachReply(erreur = "reseau") }
     }
+
+    private fun post(body: String, tok: String): Pair<Int, String> {
+        val c = URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/" + FN).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 45000
+        c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+        c.setRequestProperty("Authorization", "Bearer $tok")
+        c.outputStream.use { it.write(body.toByteArray()) }
+        val code = c.responseCode
+        val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        return code to txt
+    }
+
+    /** Messages envoyés : 19 derniers au plus, en commençant par l'utilisateur, 2 000 caractères au plus chacun. */
+    fun lastTurns(m: List<Pair<String, String>>): List<Pair<String, String>> =
+        m.takeLast(19).dropWhile { it.first != "user" }.map { (r, x) -> r to x.take(2000) }
+
+    /** Préférence à ne pas retenir : santé, corps, intimité (filet de sécurité en plus de la règle donnée au coach). */
+    private val SENSIBLE = Regex("douleur|bless|maladi|médica|médecin|traitement|opération|opéré|enceinte|grossesse|diabèt|cardiaque|asthm|hernie|tendin|arthros|dépression|anxiét|mal au|mal à|mal aux|injur|illness|disease|medicat|pregnan|surgery|diabet|\\bpain|\\bhurt",
+        RegexOption.IGNORE_CASE)
+    fun sensible(s: String) = SENSIBLE.containsMatchIn(s)
 
     /** suggestion du jour (une par jour au plus, gardée sur le téléphone) */
     suspend fun suggestion(ctx: Context): String? {
         val p = ctx.getSharedPreferences("force", Context.MODE_PRIVATE)
+        // accord retiré ou pas de compte : plus de suggestion, même gardée
+        if (!p.getBoolean("coach_ok", false) || Store.user.value == null) return null
         // gardée pour la journée, mais refaite après une nouvelle séance ou si la séance proposée change
         val d = java.time.LocalDate.now().toString() + "/" + (Store.log.value.maxOfOrNull { it.d } ?: 0) + "/" + Store.st.value.s
         p.getString("coachsug", null)?.let { if (it.startsWith("$d|")) return it.substringAfter("|").ifBlank { null } }
-        if (!p.getBoolean("coach_ok", false) || Store.user.value == null) return null
         val r = ask(listOf("user" to t("Une suggestion pour aujourd'hui ?", "A suggestion for today?")), "suggestion")
-        if (r.erreur != null) return null
+        // échec gardé pour la journée (revue du 12 décembre 2026, point C11) : la suggestion n'est plus redemandée à chaque affichage
+        // de l'écran Séance ; seule l'absence de compte ou de session n'est pas retenue (rien n'a été envoyé)
+        if (r.erreur != null) { if (r.erreur != "compte" && r.erreur != "session") p.edit().putString("coachsug", "$d|").apply(); return null }
         p.edit().putString("coachsug", "$d|${r.texte.trim()}").apply(); return r.texte.trim().ifBlank { null }
     }
     /** Bilan automatique de la semaine écoulée (lundi au dimanche), rangé dans « Bilans » sous la date du lundi.
@@ -319,10 +374,15 @@ object CoachApi {
         return r.texte.trim()
     }
 
+    /** Message lisible pour chaque erreur (revue du 12 décembre 2026, point C10) : « réessaie » seulement quand ça peut marcher. */
     fun errText(e: String) = when (e) {
         "compte" -> t("Le coach a besoin d'un compte : Réglages → Compte et sauvegarde.", "The coach needs an account: Settings → Account and backup.")
+        "session" -> t("Ta connexion au compte a expiré : reconnecte-toi dans Réglages → Compte et sauvegarde.", "Your sign-in has expired: sign in again in Settings → Account and backup.")
         "quota" -> t("Tu as atteint la limite de messages du jour. Le coach revient demain !", "You've reached today's message limit. The coach is back tomorrow!")
+        "quota_commun" -> t("Le coach est très demandé aujourd'hui, réessaie demain.", "The coach is in high demand today, try again tomorrow.")
         "reseau" -> t("Pas de connexion pour l'instant. Réessaie dans un moment.", "No connection right now. Try again in a moment.")
+        "trop_long" -> t("Ta demande est trop longue pour le coach : raccourcis ton message.", "Your request is too long for the coach: shorten your message.")
+        "requete", "absent", "cle" -> t("Le coach n'est pas disponible pour le moment.", "The coach isn't available at the moment.")
         else -> t("Le coach ne répond pas pour l'instant. Réessaie dans un moment.", "The coach isn't answering right now. Try again in a moment.")
     }
 }
@@ -362,7 +422,7 @@ object PlanText {
                     p.remplacements.firstOrNull { it.de == x?.first && it.vers == y?.first }?.raison
                         ?: if (gz != null && x != null && gz in (Prog.EX[x.first]?.stress ?: emptyList())) zoneOff(gz)
                         else if (p.sans_materiel_jours != null) t("Sans matériel", "No equipment")
-                        else if (p.seance != null && p.seance != st.s) t("Autre séance : ${p.seance}", "Other workout: ${p.seance}")
+                        else if (p.seance != null && p.seance != st.s) t("Autre séance : ", "Other workout: ") + Recup.titre(Prog.orderEx(st.c, s1, st.w, st))
                         else if (y == null && p.duree_max != null) t("Pour tenir en ${p.duree_max} min", "To fit in ${p.duree_max} min") else null, false)
             }
         }

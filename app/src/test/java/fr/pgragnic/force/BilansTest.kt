@@ -135,10 +135,11 @@ class BilansTest {
         val faites = listOf(Entry(d = at("2026-11-30", 12, 0), w = 8, s = "A"), Entry(d = at("2026-12-02", 18, 0), w = 8, s = "B", f = "Difficile"))
         val q = CoachApi.demandeBilan(lundi, faites, z)
         assertTrue(q, q.contains("30 nov") && q.contains("6 déc"))
-        assertTrue(q, q.contains("séance A") && q.contains("séance B (Difficile)"))
+        // sans lettre de séance (revue du 12 décembre 2026, point C8) : rang dans la semaine
+        assertTrue(q, q.contains("séance 1") && q.contains("séance 2 (Difficile)") && !q.contains("séance A"))
         L.en = true
         val e = CoachApi.demandeBilan(lundi, faites, z)
-        assertTrue(e, e.startsWith("Give me the review") && e.contains("workout A"))
+        assertTrue(e, e.startsWith("Give me the review") && e.contains("workout 1") && !e.contains("workout A"))
         L.en = false
     }
 
