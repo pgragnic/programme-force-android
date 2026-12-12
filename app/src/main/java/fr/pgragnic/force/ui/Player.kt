@@ -158,8 +158,8 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
             if (gap) return Triple(0.0, true, t("CHANGE DE CÔTÉ", "SWITCH SIDES"))
             val k = Prog.warp(q.pose, Prog.cycleK(lt, q.tp!!))
             val ph = lt % q.rt; val tp = q.tp
-            // alterné : côté du bras levé, même règle que la voix (Prog.altRight, B3)
-            val mv = if (q.m == "alt") (if (Prog.altRight(floor(pt / q.rt).toInt())) t("DROITE", "RIGHT") else t("GAUCHE", "LEFT"))
+            // alterné : côté du bras levé (jambe tendue au dead bug lesté), même règle que la voix (Prog.altSaidRight, B3)
+            val mv = if (q.m == "alt") (if (Prog.altSaidRight(floor(pt / q.rt).toInt(), q.ex)) t("DROITE", "RIGHT") else t("GAUCHE", "LEFT"))
             else if (ph < tp[0]) (if (q.inv) t("DESCENDS", "DOWN") else t("MONTE", "UP")) else if (ph < tp[0] + tp[1]) t("TIENS", "HOLD") else if (ph < tp[0] + tp[1] + tp[2]) (if (q.inv) t("MONTE", "UP") else t("DESCENDS", "DOWN")) else ""
             val side = if (q.m == "uni") (if (Prog.uniRight(q.pose, h)) t("DROIT · ", "RIGHT · ") else t("GAUCHE · ", "LEFT · ")) else ""
             // alterné (bird dog, dead bug, halo) : une répétition sur deux en miroir, du côté annoncé (Philippe : captures du bird dog,

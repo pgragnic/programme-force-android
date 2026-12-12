@@ -296,7 +296,7 @@ class LogiqueTest {
     // B3 : côté des exercices alternés, une seule règle pour l'écran et la voix (bras levé ; décision du 13 novembre)
     @Test fun alterneMemeCotePourLaVoix() {
         val q = Phase("work", m = "alt", rt = 3.0, reps = 4, dur = 24.0)
-        assertTrue(Prog.altRight(0)); assertFalse(Prog.altRight(1))
+        assertTrue(Prog.altRight(0)); assertFalse(Prog.altRight(1)); assertTrue(Prog.altSaidRight(0, "deadbug")); assertFalse(Prog.altSaidRight(0, "dbugw")); assertTrue(Prog.altSaidRight(1, "dbugw"))
         assertEquals("Droite", Prog.cueAt(q, 0.5)!!.second)
         assertEquals("Gauche", Prog.cueAt(q, 3.5)!!.second)
         assertEquals("Dernière. Gauche", Prog.cueAt(q, 7 * 3.0 + .5)!!.second)

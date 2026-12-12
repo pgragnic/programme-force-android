@@ -808,6 +808,8 @@ object Prog {
      *  unilatéral), donc droite aux répétitions paires, gauche (pose en miroir) aux impaires. Partagé par l'écran et la voix (revue du
      *  12 décembre 2026, B3 : la voix disait « Gauche » quand l'écran affichait « DROITE »). */
     fun altRight(n: Int) = n % 2 == 0
+    /** Côté annoncé (écran et voix) : bras levé, sauf au dead bug lesté où seules les jambes bougent : jambe tendue, côté opposé au bras de la même répétition (Philippe, 12 décembre 2026 : « Jambe tendue ») */
+    fun altSaidRight(n: Int, ex: String?) = if (ex == "dbugw") !altRight(n) else altRight(n)
 
     /** Repère vocal à l'instant t d'une phase d'effort. */
     fun cueAt(q: Phase, t0: Double): Pair<String, String>? {
@@ -819,7 +821,7 @@ object Prog {
         }
         if (q.m == "alt") {
             val n = floor(t / q.rt).toInt(); val tot = q.reps * 2; if (n >= tot) return null
-            return ("a$n" to (if (n == tot - 1) t("Dernière. ", "Last one. ") else "") + if (altRight(n)) t("Droite", "Right") else t("Gauche", "Left"))
+            return ("a$n" to (if (n == tot - 1) t("Dernière. ", "Last one. ") else "") + if (altSaidRight(n, q.ex)) t("Droite", "Right") else t("Gauche", "Left"))
         }
         val tp = q.tp ?: return null
         val (h, lt, gap) = if (q.m == "uni") uniPos(q, t) else Triple(0, t, false)
