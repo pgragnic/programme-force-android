@@ -118,8 +118,9 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             // dépense du temps réellement passé (séance interrompue ou étapes passées : B7)
             val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
             val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
-            // exercices restants (séance interrompue ou exercice passé avec « Suivant ») : « Terminer la séance » plus tard dans la journée (Suite)
-            val reste = Suite.reste(ses.P.filter { p -> p.k == "work" }.mapNotNull { p -> p.ex }, ex.map { x -> x.id })
+            // exercices restants d'une séance interrompue : « Terminer la séance » plus tard dans la journée (Suite) ; séance allée jusqu'au bout,
+            // même avec des exercices passés avec « Suivant » : pas de suite (Philippe, 12 décembre 2026 : « 4. Non »)
+            val reste = if (ses.done) emptyList() else Suite.reste(ses.P.filter { p -> p.k == "work" }.mapNotNull { p -> p.ex }, ex.map { x -> x.id })
             if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { Suite.save(it, m, reste) } }
             else {
                 Store.add(e)
