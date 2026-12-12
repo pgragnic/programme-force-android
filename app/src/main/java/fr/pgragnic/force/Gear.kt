@@ -13,7 +13,8 @@ data class Plate(val kg: Double, val n: Int)
 /** Matériel et profil de l'utilisateur. */
 @Serializable
 data class Gear(
-    val items: Set<String> = setOf("db", "mat", "wall"),
+    /** aucun matériel coché au premier lancement (Philippe, 12 décembre 2026 13 h 09 : « matériel coché par défaut au premier lancement ; aucun ») */
+    val items: Set<String> = emptySet(),
     /** "adj" = haltères réglables (barre + disques), "fixed" = haltères à poids fixe */
     val dbMode: String = "adj",
     val bar: Double = 1.8,

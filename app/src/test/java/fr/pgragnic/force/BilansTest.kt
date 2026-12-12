@@ -13,7 +13,7 @@ import java.time.ZoneId
 class BilansTest {
     private val prog: JsonObject = Json.parseToJsonElement(File("src/main/assets/programme.json").readText()).jsonObject
     private val st = Settings()
-    private val base = Gear(level = 0, bw = 80.0, done = true)
+    private val base = Gear(items = setOf("db", "mat", "wall"), level = 0, bw = 80.0, done = true)
     private val z: ZoneId = ZoneId.of("Europe/Paris")
     private val now = System.currentTimeMillis()
 
@@ -169,11 +169,11 @@ class BilansTest {
 
     @Test fun chargeDeDepartPlafonneeEtIsolationPlusLegere() {
         // 80 kg, débutant : l'oiseau démarrait à 4,8 kg (6 % du poids), il démarre au plus à la charge prévue (2,8 kg)
-        GearStore.g.value = Gear(level = 0, bw = 80.0, done = true)
+        GearStore.g.value = Gear(items = setOf("db", "mat", "wall"), level = 0, bw = 80.0, done = true)
         assertTrue(Prog.startLoad("revfly") <= 2.8 + 1e-6)
         assertTrue(Prog.startLoad("skull") <= 3.8 + 1e-6)
         // confirmé : toujours plafonné
-        GearStore.g.value = Gear(level = 2, bw = 80.0, done = true)
+        GearStore.g.value = Gear(items = setOf("db", "mat", "wall"), level = 2, bw = 80.0, done = true)
         assertTrue(Prog.startLoad("revfly") <= 2.8 + 1e-6)
         // élévations latérales (pas de charge prévue) : plus légères que le curl, qui garde 6 %
         assertTrue(Prog.startLoad("lateral") < Prog.startLoad("curl"))

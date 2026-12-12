@@ -17,7 +17,7 @@ class LogiqueTest {
         val items = prog["EQ"]!!.jsonArray.flatMap { g -> g.jsonArray[1].jsonArray.map { it.jsonArray[0].jsonPrimitive.content } }.toSet()
         Gear(items = items + "db", kbs = listOf(8.0, 12.0, 16.0), level = 1, bw = 80.0, done = true)
     }
-    private val base = Gear(level = 0, bw = 80.0, done = true)
+    private val base = Gear(items = setOf("db", "mat", "wall"), level = 0, bw = 80.0, done = true)
 
     @Before fun charge() { L.en = false; GearStore.g.value = base; Prog.apply(prog) }
 
