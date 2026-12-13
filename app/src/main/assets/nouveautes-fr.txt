@@ -1,3 +1,6 @@
+1.2.45 · 13 décembre 2026
+• Réglages : la pause affichée suit ton choix (courte, normale, longue)
+
 1.2.44 · 13 décembre 2026
 • Soulevé de terre jambes tendues : animation corrigée (haltères contre les jambes, dos plat)
 • Charges : la progression (poids du jour, volume) en haut
