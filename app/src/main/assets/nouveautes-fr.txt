@@ -1,4 +1,5 @@
 1.2.44 · 13 décembre 2026
+• Charges : la progression (poids du jour, volume) en haut
 • Séance : touche « +N » pour voir tous les muscles
 
 1.2.43 · 13 décembre 2026

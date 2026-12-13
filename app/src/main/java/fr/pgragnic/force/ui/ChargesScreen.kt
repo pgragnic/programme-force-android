@@ -50,6 +50,8 @@ fun ChargesScreen(onSeance: () -> Unit = {}) {
                 "The dashboard will appear after your first workout with weights: increases, plateaus and next load for each exercise."),
             if (log.isEmpty()) t("Voir ma première séance", "See my first workout") else null, onAction = onSeance)
         else {
+            // « Progression » tout en haut de l'onglet (Philippe, 13 décembre 2026 10 h 15 : « Mettre la partie progression tout en haut de l'onglet charges »)
+            ProgressPanel(chargeParExercice = false)
             Panel {
                 Cap(t("4 dernières semaines", "Last 4 weeks"))
                 Row(Modifier.fillMaxWidth().padding(top = Esp.s), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -68,7 +70,6 @@ fun ChargesScreen(onSeance: () -> Unit = {}) {
                     LigneCharge(l, next[l.id], open == l.id) { open = if (open == l.id) null else l.id }
                 }
             }
-            ProgressPanel(chargeParExercice = false)
         }
     }
 }

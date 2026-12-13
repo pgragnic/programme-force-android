@@ -1,4 +1,5 @@
 1.2.44 · December 13, 2026
+• Loads: progress charts (body weight, volume) at the top
 • Workout: tap "+N" to see all muscles
 
 1.2.43 · December 13, 2026
