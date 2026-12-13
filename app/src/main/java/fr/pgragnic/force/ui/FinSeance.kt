@@ -112,8 +112,10 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
         confirmButton = { TextButton(onClick = { quitter = false; onDone() }) { Text(t("Quitter", "Quit"), color = C.ink) } },
         dismissButton = { TextButton(onClick = { quitter = false }) { Text(t("Annuler", "Cancel"), color = C.muted) } })
     // badges gagnés par cette séance : carte sobre après « Enregistrer la séance » (Philippe, 12 décembre 2026 : « Fin de séance (Recommandé) », « Sobre (Recommandé) »)
-    var nouveaux by remember { mutableStateOf<List<Badges.Badge>>(emptyList()) }
-    if (nouveaux.isNotEmpty()) { NouveauxBadges(nouveaux, onDone); return }
+    // après l'enregistrement : résumé (hausses réellement calculées), puis la carte de badge s'il y en a, puis « Continuer »
+    // (Philippe, 13 décembre 2026 6 h 16 : « Oui » ; sans badge, le résumé s'affiche quand même)
+    var fini by remember { mutableStateOf<Pair<Int, List<Badges.Badge>>?>(null) }
+    fini?.let { (h, nb) -> NouveauxBadges(nb, onDone) { Resume(ses, rows, st, h) }; return }
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
@@ -142,19 +144,23 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             Store.setSettings { it.s = nx }
             // badges gagnés grâce à cette séance et jamais annoncés (les séances passées ne sont pas célébrées en rafale)
             val nb = runCatching { if (avant == null || ctx0 == null) emptyList() else Badges.annoncer(ctx0, avant, Badges.calcul(Store.log.value, per, e.d).gagnes) }.getOrDefault(emptyList())
-            if (nb.isEmpty()) onDone() else nouveaux = nb
+            // hausses réellement prévues par la progression pour cette séance (ligne « Prochaine fois » de l'Historique)
+            val cle = orig?.d ?: e.d
+            val h = runCatching { Prog.computeLoads(Store.log.value, Store.st.value); Prog.ups[cle]?.count { it.startsWith("↑") } ?: 0 }.getOrDefault(0)
+            fini = h to nb
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text("Enregistrer la séance", fontWeight = FontWeight.Medium, fontSize = 16.sp) }
         Spacer(Modifier.height(40.dp))
         TextButton(onClick = { quitter = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Quitter sans enregistrer", "Quit without saving"), color = C.muted) }
     }
 }
 
-/** Carte « Nouveau badge » après l'enregistrement de la séance : sobre, dans le style de l'appli. */
+/** Après l'enregistrement de la séance : résumé ([resume]), puis carte « Nouveau badge » sobre s'il y en a, dans le style de l'appli. */
 @Composable
-fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit) {
+fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit, resume: (@Composable () -> Unit)? = null) {
     androidx.activity.compose.BackHandler { onDone() }
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Eyebrow(t("Séance enregistrée", "Workout saved"))
+        resume?.let { H1("Bravo !"); it() }
         val calme = sansAnimations()
         bs.forEachIndexed { i, b ->
             // petite animation sobre : apparition et légère mise à l'échelle, l'une après l'autre ; aucune si « Supprimer les animations »
@@ -170,7 +176,7 @@ fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit) {
                 }
             }
         }
-        Text(t("Tes badges sont dans Progrès → Badges.", "Your badges are in Progress → Badges."), color = C.muted, fontSize = 13.sp)
+        if (bs.isNotEmpty()) Text(t("Tes badges sont dans Progrès → Badges.", "Your badges are in Progress → Badges."), color = C.muted, fontSize = 13.sp)
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text(t("Continuer", "Continue"), fontWeight = FontWeight.Medium, fontSize = 16.sp) }
     }
 }
@@ -203,12 +209,13 @@ private fun haussesPrevues(e: Entry, st: Settings): Int {
 /** Résumé visuel en haut de la fin de séance (Philippe, 13 décembre 2026 5 h 56 : « 7. Ok ») : durée, volume soulevé, séries faites,
  *  hausses de charge prévues pour la prochaine fois. */
 @Composable
-private fun Resume(ses: Session, rows: List<EdRow>, st: Settings) {
+private fun Resume(ses: Session, rows: List<EdRow>, st: Settings, apres: Int? = null) {
     // recalculé quand une série, une réserve ou un ressenti change
     val cle = rows.joinToString("|") { r -> r.id + r.sets.joinToString(",") { "${it.r}/${it.res}" } + r.f.value }
     val e = remember(cle) { brouillon(ses, rows, st) }
     val vol = remember(cle) { volOf(Entry(d = e.d, w = e.w, s = e.s, ex = recsOf(rows))) }
-    val hausses = remember(cle) { if (rows.isEmpty()) 0 else haussesPrevues(e, st) }
+    // après l'enregistrement : hausses réellement calculées ; avant : prévues si la séance est enregistrée telle quelle
+    val hausses = apres ?: remember(cle) { if (rows.isEmpty()) 0 else haussesPrevues(e, st) }
     val series = rows.sumOf { it.sets.size }
     val total = ses.P.count { it.k == "work" }
     val prevues = total.takeIf { series < it }
@@ -243,6 +250,6 @@ private fun Resume(ses: Session, rows: List<EdRow>, st: Settings) {
                 if (ligne.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        if (hausses > 0) Text(t("Hausses prévues pour la prochaine fois si tu enregistres la séance telle quelle.", "Increases planned for next time if you save the workout as it is."), color = C.muted, fontSize = 12.sp)
+        if (hausses > 0 && apres == null) Text(t("Hausses prévues pour la prochaine fois si tu enregistres la séance telle quelle.", "Increases planned for next time if you save the workout as it is."), color = C.muted, fontSize = 12.sp)
     }
 }
