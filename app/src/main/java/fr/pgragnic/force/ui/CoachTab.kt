@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
 import fr.pgragnic.force.*
 import kotlinx.serialization.json.jsonObject
@@ -50,7 +52,7 @@ private fun Sheet(title: String, onClose: () -> Unit, content: @Composable Colum
         Column(Modifier.fillMaxSize().background(C.bg)) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Retour", "Back"), tint = C.ink) }
-                Text(title, color = C.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text(title, color = C.ink, style = Ty.titreCarte, modifier = Modifier.semantics { heading() })
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
         }
@@ -65,14 +67,14 @@ private fun SecHead(title: String, action: String? = null, fold: MutableState<Bo
         fold?.let { val rot by androidx.compose.animation.core.animateFloatAsState(if (it.value) 180f else 0f, label = "fold")
             Icon(Icons.Default.ExpandMore, if (it.value) t("Replier", "Collapse") else t("Déplier", "Expand"), tint = C.muted, modifier = Modifier.padding(start = 2.dp).size(18.dp).graphicsLayer { rotationZ = rot }) }
     }
-    action?.let { Text(it, color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction() }.padding(2.dp)) }
+    action?.let { Text(it, color = C.brand, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction() }.padding(2.dp)) }
 }
 
 @Composable
-private fun XChip(label: String, onX: () -> Unit) = Row(Modifier.padding(end = 6.dp, bottom = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.brand.copy(alpha = .1f))
-    .clickable { onX() }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(label, color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    Icon(Icons.Default.Close, t("Arrêter", "Stop"), tint = C.brand, modifier = Modifier.padding(start = 4.dp).size(15.dp))
+private fun XChip(label: String, onX: () -> Unit) = Row(Modifier.padding(end = 6.dp, bottom = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.brandTint)
+    .clickable { onX() }.heightIn(min = 36.dp).padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(label, color = C.onBrandTint, style = Ty.legende, fontWeight = FontWeight.SemiBold)
+    Icon(Icons.Default.Close, t("Arrêter", "Stop"), tint = C.onBrandTint, modifier = Modifier.padding(start = 4.dp).size(15.dp))
 }
 
 /** Une décision du journal : pourquoi, ce que ça change, voir la discussion, annuler. */
@@ -81,17 +83,17 @@ private fun DecisionCard(e: CDecision, full: Boolean, onSee: (Long) -> Unit) {
     val ctx = LocalContext.current
     val active = CoachData.active(e)
     Column(Modifier.fillMaxWidth().glam().then(if (full) Modifier else Modifier.clickable { onSee(-e.id) }).padding(if (full) 14.dp else 12.dp)) {
-        Text(dayTxt(e.id) + " · " + srcTxt(e.src) + when { e.undone -> t(" · annulé", " · undone"); !active -> t(" · terminé", " · ended"); else -> "" }, color = C.muted, fontSize = 12.sp)
-        Text(e.title, color = if (active) C.ink else C.muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 3.dp))
+        Text(dayTxt(e.id) + " · " + srcTxt(e.src) + when { e.undone -> t(" · annulé", " · undone"); !active -> t(" · terminé", " · ended"); else -> "" }, color = C.muted, style = Ty.legende)
+        Text(e.title, color = if (active) C.ink else C.muted, style = Ty.texte, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 3.dp))
         if (full) {
-            if (e.why.isNotBlank()) Text(t("Pourquoi — tu as dit : « ${e.why} »", "Why — you said: “${e.why}”"), color = C.ink, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
-            Text(t("Ce que ça change", "What it changes"), color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-            e.changes.forEach { Text("• $it", color = C.ink, fontSize = 13.sp, lineHeight = 18.sp) }
-            e.until?.let { Text(t("Jusqu'au ${CoachState.fmt(it)} inclus, puis retour normal", "Until ${CoachState.fmt(it)} included, then back to normal"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
-        } else Text(e.changes.take(2).joinToString(" · "), color = C.muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            if (e.why.isNotBlank()) Text(t("Pourquoi — tu as dit : « ${e.why} »", "Why — you said: “${e.why}”"), color = C.ink, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
+            Text(t("Ce que ça change", "What it changes"), color = C.ink, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            e.changes.forEach { Text("• $it", color = C.ink, style = Ty.legende) }
+            e.until?.let { Text(t("Jusqu'au ${CoachState.fmt(it)} inclus, puis retour normal", "Until ${CoachState.fmt(it)} included, then back to normal"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp)) }
+        } else Text(e.changes.take(2).joinToString(" · "), color = C.muted, style = Ty.legende, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         if (full) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(t("Voir la discussion", "See the chat"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSee(e.id) }.padding(2.dp))
-            if (active) Text(t("Annuler", "Undo"), color = C.warm, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { CoachData.undo(ctx, e.id) }.padding(2.dp))
+            Text(t("Voir la discussion", "See the chat"), color = C.brand, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSee(e.id) }.padding(2.dp))
+            if (active) Text(t("Annuler", "Undo"), color = C.warm, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { CoachData.undo(ctx, e.id) }.padding(2.dp))
         }
     }
 }
@@ -113,27 +115,32 @@ fun CoachTab(onStart: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) { H1(t("Coach", "Coach"), Modifier.weight(1f)) }
         // sans compte : le coach est réservé aux comptes
         val acct by Store.user.collectAsState()
-        if (!Store.coachOk(acct)) { CoachLocked(Modifier.padding(top = 14.dp)); return@Column }
+        if (!Store.coachOk(acct)) { CoachLocked(Modifier.padding(top = Esp.l), grand = true); return@Column }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, top = 2.dp)) {
             // « N messages restants » (Philippe, 15 novembre 11 h 56 : « Que veux dire 40/40 messages aujourd'hui ? » → « Ok ») ; orange sous 5
             val left = CoachData.leftToday()
             Text(t("$left message${if (left > 1) "s" else ""} restant${if (left > 1) "s" else ""} aujourd'hui", "$left message${if (left != 1) "s" else ""} left today"),
-                color = if (left < 5) C.warm else C.muted, fontSize = 13.sp, fontWeight = if (left < 5) FontWeight.SemiBold else FontWeight.Normal)
+                color = if (left < 5) C.warm else C.muted, style = Ty.legende, fontWeight = if (left < 5) FontWeight.SemiBold else FontWeight.Normal)
         }
-        // discussion
+        // discussion ; jamais d'échange et pas encore d'accord : état vide accueillant, une seule action qui ouvre la demande d'accord
+        // (design du 13 décembre 2026, point 10 ; l'accord se donne toujours dans la fenêtre du coach, rien n'est envoyé avant)
         val last = d.msgs.lastOrNull()
-        Row(Modifier.padding(top = 12.dp).fillMaxWidth().glam().clickable { chat = "libre" to null }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (last == null && !prefs.getBoolean("coach_ok", false)) EtatVide(Icons.Default.AutoAwesome, t("Ton coach est prêt", "Your coach is ready"),
+            t("Une gêne, peu de temps, des vacances, une rando… dis-le-lui : il adapte ton programme et explique chaque changement.",
+                "Discomfort, little time, holidays, a hike… tell it: it adapts your program and explains every change."),
+            t("Donner mon accord", "Give my consent"), Modifier.padding(top = Esp.m)) { chat = "libre" to null }
+        else Row(Modifier.padding(top = 12.dp).fillMaxWidth().glam().clickable { chat = "libre" to null }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CoachAvatar(36); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (last == null) t("Parler au coach", "Talk to the coach") else t("Reprendre la discussion", "Continue the chat"), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (last == null) t("Parler au coach", "Talk to the coach") else t("Reprendre la discussion", "Continue the chat"), color = C.ink, style = Ty.texte, fontWeight = FontWeight.SemiBold)
                 Text(last?.let { dayTxt(it.t) + " : « " + it.text.take(80) + (if (it.text.length > 80) "…" else "") + " »" } ?: t("Une gêne, peu de temps, des vacances, une rando… il adapte ton programme.", "Discomfort, little time, holidays, a hike… it adapts your program."),
-                    color = C.muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    color = C.muted, style = Ty.legende, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Icon(Icons.Default.ChevronRight, null, tint = C.brand)
         }
         Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
             listOf(t("Avant ma séance", "Before my workout") to "avant", t("Debrief de la dernière", "Debrief the last one") to "apres").forEach { (l, m) ->
-                Text(l, color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.brand.copy(alpha = .1f))
+                Text(l, color = C.onBrandTint, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.brandTint)
                     .clickable { chat = m to null }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
@@ -157,8 +164,8 @@ fun CoachTab(onStart: () -> Unit) {
         // objectifs
         if (d.goals.isEmpty()) Row(Modifier.padding(top = 10.dp).fillMaxWidth().glam().clickable { addGoal = true }.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(t("Ajouter un objectif", "Add a goal"), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(t("Rando, poids, course… le coach en tient compte", "Hike, weight, race… the coach takes it into account"), color = C.muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(t("Ajouter un objectif", "Add a goal"), color = C.ink, style = Ty.texte, fontWeight = FontWeight.SemiBold)
+                Text(t("Rando, poids, course… le coach en tient compte", "Hike, weight, race… the coach takes it into account"), color = C.muted, style = Ty.legende, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Icon(Icons.Default.Add, null, tint = C.brand)
         } else {
@@ -170,8 +177,8 @@ fun CoachTab(onStart: () -> Unit) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(g.text + (end?.let { " · " + it.format(DateTimeFormatter.ofPattern("d MMM", L.loc)) } ?: ""), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            end?.let { val n = ChronoUnit.DAYS.between(LocalDate.now(), it); Text(if (n >= 0) t("J−$n", "D−$n") else t("Date passée", "Date passed"), color = C.muted, fontSize = 12.sp) }
+                            Text(g.text + (end?.let { " · " + it.format(DateTimeFormatter.ofPattern("d MMM", L.loc)) } ?: ""), color = C.ink, style = Ty.texte, fontWeight = FontWeight.SemiBold)
+                            end?.let { val n = ChronoUnit.DAYS.between(LocalDate.now(), it); Text(if (n >= 0) t("J−$n", "D−$n") else t("Date passée", "Date passed"), color = C.muted, style = Ty.legende) }
                         }
                         Icon(Icons.Default.Close, t("Supprimer", "Delete"), tint = C.muted, modifier = Modifier.size(20.dp).clickable { CoachData.update { it.copy(goals = it.goals - g, removed = it.removed + g.id) } })
                     }
@@ -186,7 +193,7 @@ fun CoachTab(onStart: () -> Unit) {
         val fj = rememberFold("c_journal")
         SecHead(t("Ce que le coach a changé", "What the coach changed"), if (d.journal.size > 1) t("Tout voir (${d.journal.size})", "See all (${d.journal.size})") else null, fj) { sheet = "journal" }
         if (fj.value) { if (d.journal.isEmpty()) Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
-            Text(t("Rien pour l'instant. Chaque changement accepté apparaîtra ici avec sa raison et un bouton pour l'annuler.", "Nothing yet. Each accepted change will show here with its reason and an undo button."), color = C.muted, fontSize = 13.sp) }
+            Text(t("Rien pour l'instant. Chaque changement accepté apparaîtra ici avec sa raison et un bouton pour l'annuler.", "Nothing yet. Each accepted change will show here with its reason and an undo button."), color = C.muted, style = Ty.legende) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { d.journal.take(1).forEach { DecisionCard(it, false) { at -> if (at < 0) sheet = "journal" else chat = "libre" to at } } } }
 
         // bilans
@@ -194,14 +201,14 @@ fun CoachTab(onStart: () -> Unit) {
         val fb = rememberFold("c_bilan")
         SecHead(t("Bilan de la semaine", "Weekly review"), t("Archives", "Archive"), fb) { sheet = "bilans" }
         if (fb.value) Column(Modifier.fillMaxWidth().glam().clickable { sheet = "bilans" }.padding(12.dp)) {
-            run { Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(b.key).format(DateTimeFormatter.ofPattern("d MMMM", L.loc)) }.getOrDefault(b.key), color = C.muted, fontSize = 12.sp)
-                Text(b.value, color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
+            run { Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(b.key).format(DateTimeFormatter.ofPattern("d MMMM", L.loc)) }.getOrDefault(b.key), color = C.muted, style = Ty.legende)
+                Text(b.value, color = C.ink, style = Ty.texte, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
         }
         }
 
-        Text(t("Ton, rappels et ce que sait le coach : Réglages → Coach.", "Tone, reminders and what the coach knows: Settings → Coach."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
+        Text(t("Ton, rappels et ce que sait le coach : Réglages → Coach.", "Tone, reminders and what the coach knows: Settings → Coach."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
         if (!prefs.getBoolean("coach_ok", false)) Text(t("Le coach utilise Claude, l'IA d'Anthropic. Il te demandera ton accord au premier échange.", "The coach uses Claude, Anthropic's AI. It will ask for your consent at the first chat."),
-            color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+            color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
     }
 
     when (sheet) {
@@ -212,8 +219,8 @@ fun CoachTab(onStart: () -> Unit) {
         }
         "bilans" -> Sheet(t("Bilans", "Reviews"), { sheet = null }) {
             d.bilans.entries.sortedByDescending { it.key }.forEach { (k, v) -> Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
-                Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(k).format(DateTimeFormatter.ofPattern("d MMMM yyyy", L.loc)) }.getOrDefault(k), color = C.muted, fontSize = 12.sp)
-                Text(v, color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp)) } }
+                Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(k).format(DateTimeFormatter.ofPattern("d MMMM yyyy", L.loc)) }.getOrDefault(k), color = C.muted, style = Ty.legende)
+                Text(v, color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 4.dp)) } }
         }
     }
 
@@ -248,9 +255,9 @@ fun CoachSettingsPage() {
         Cap(t("Ce que sait le coach", "What the coach knows"), Modifier.padding(start = 4.dp))
             val g = GearStore.g.value
             Text(t("Envoyé à chaque message. Les préférences retenues se suppriment avec ✕ ; le profil, le matériel et la santé se changent dans Réglages → Mon programme.",
-                "Sent with each message. Saved preferences can be removed with ✕; profile, equipment and health are changed in Settings → My program."), color = C.muted, fontSize = 13.sp)
+                "Sent with each message. Saved preferences can be removed with ✕; profile, equipment and health are changed in Settings → My program."), color = C.muted, style = Ty.legende)
             Column(Modifier.fillMaxWidth().glam().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                @Composable fun L1(a: String, b: String) = Row { Text(a, color = C.ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(b, color = C.muted, fontSize = 12.sp) }
+                @Composable fun L1(a: String, b: String) = Row { Text(a, color = C.ink, style = Ty.texte, modifier = Modifier.weight(1f)); Text(b, color = C.muted, style = Ty.legende) }
                 L1(tr(Gear.LEVELS.getOrNull(g.level ?: -1) ?: "—") + t(" · ${g.perWeek} séances / semaine", " · ${g.perWeek} workouts / week"), t("profil", "profile"))
                 val names = remember { Prog.raw["EQ"]?.jsonArray?.flatMap { c -> c.jsonArray[1].jsonArray.map { it.jsonArray } }?.associate { it[0].jsonPrimitive.content to it[1].jsonPrimitive.content } ?: emptyMap() }
                 L1(g.items.joinToString(", ") { tr(names[it] ?: it) }.ifBlank { t("Poids du corps", "Bodyweight") }, t("matériel", "equipment"))
@@ -259,9 +266,9 @@ fun CoachSettingsPage() {
             }
             Cap(t("Préférences retenues", "Saved preferences"), Modifier.padding(top = 8.dp, start = 4.dp))
             Column(Modifier.fillMaxWidth().glam().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (d.memo.isEmpty()) Text(t("Le coach retient ce que tu lui dis de durable (« je n'aime pas les burpees »). Rien pour l'instant.", "The coach keeps what you tell it that lasts (“I don't like burpees”). Nothing yet."), color = C.muted, fontSize = 13.sp)
+                if (d.memo.isEmpty()) Text(t("Le coach retient ce que tu lui dis de durable (« je n'aime pas les burpees »). Rien pour l'instant.", "The coach keeps what you tell it that lasts (“I don't like burpees”). Nothing yet."), color = C.muted, style = Ty.legende)
                 d.memo.forEach { m -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("« ${m.text} »", color = C.ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text("« ${m.text} »", color = C.ink, style = Ty.texte, modifier = Modifier.weight(1f))
                     Icon(Icons.Default.Close, t("Retirer", "Remove"), tint = C.muted, modifier = Modifier.size(20.dp).clickable { CoachData.update { it.copy(memo = it.memo - m, removed = it.removed + m.id) } }) } }
                 var nm by remember { mutableStateOf("") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,11 +283,11 @@ fun CoachSettingsPage() {
         Cap(t("Rappels du coach", "Coach reminders"), Modifier.padding(top = 8.dp, start = 4.dp))
         Column(Modifier.fillMaxWidth().glam().padding(horizontal = 14.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Debrief 30 min après la séance", "Debrief 30 min after the workout"), color = C.ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(t("Debrief 30 min après la séance", "Debrief 30 min after the workout"), color = C.ink, style = Ty.texte, modifier = Modifier.weight(1f))
                 Switch(d.remDebrief, { v -> CoachData.update { it.copy(remDebrief = v) } })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Suggestion du matin (8 h)", "Morning suggestion (8 am)"), color = C.ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(t("Suggestion du matin (8 h)", "Morning suggestion (8 am)"), color = C.ink, style = Ty.texte, modifier = Modifier.weight(1f))
                 Switch(d.remMorning, { v -> CoachData.update { it.copy(remMorning = v) }; CoachRem.schedule(ctx) })
             }
         }
@@ -289,12 +296,12 @@ fun CoachSettingsPage() {
         Cap(t("Ce que le coach reçoit", "What the coach receives"), Modifier.padding(top = 8.dp, start = 4.dp))
         Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
             val o = remember { runCatching { CoachData.lastSent?.let { kotlinx.serialization.json.Json.parseToJsonElement(it).jsonObject } }.getOrNull() ?: runCatching { CoachApi.context() }.getOrNull() }
-            Text(t("Avec chacun de tes messages, le coach reçoit ces informations pour adapter ses réponses :", "With each of your messages, the coach receives this information to tailor its answers:"), color = C.muted, fontSize = 13.sp)
+            Text(t("Avec chacun de tes messages, le coach reçoit ces informations pour adapter ses réponses :", "With each of your messages, the coach receives this information to tailor its answers:"), color = C.muted, style = Ty.legende)
             o?.let { SentReadable(it) }
-            Text(t("Jamais envoyé : ton nom, ton e-mail, ta position, tes contacts.", "Never sent: your name, e-mail, location, contacts."), color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
-            Text(t("Les échanges passent par Anthropic (Claude), qui ne s'en sert pas pour entraîner ses modèles.", "Messages go through Anthropic (Claude), which does not use them to train its models."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(t("Jamais envoyé : ton nom, ton e-mail, ta position, tes contacts.", "Never sent: your name, e-mail, location, contacts."), color = C.ink, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+            Text(t("Les échanges passent par Anthropic (Claude), qui ne s'en sert pas pour entraîner ses modèles.", "Messages go through Anthropic (Claude), which does not use them to train its models."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
             // jetons du dernier échange, pour vérifier la mise en cache (revue du 12 décembre 2026, point C5)
-            CoachData.usage?.let { Text(t("Dernier échange (jetons) : ", "Last exchange (tokens): ") + it, color = C.muted, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
+            CoachData.usage?.let { Text(t("Dernier échange (jetons) : ", "Last exchange (tokens): ") + it, color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp)) }
         }
         // « Retirer mon accord » (Philippe, 12 décembre 2026 13 h 13, à « veux-tu un bouton dans Réglages → Coach ? » : « 5. Ok ») :
         // coach_ok remis à faux ; suggestion du jour, bilan automatique et rappels du coach arrêtés ; l'accord sera redemandé au prochain échange
@@ -304,8 +311,8 @@ fun CoachSettingsPage() {
         Cap(t("Ton accord", "Your consent"), Modifier.padding(top = 8.dp, start = 4.dp))
         Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
             Text(if (ok) t("Tu as accepté que le coach envoie tes données à Anthropic (Claude) pour te répondre.", "You agreed that the coach sends your data to Anthropic (Claude) to answer you.")
-                else t("Accord non donné : le coach te le demandera au prochain échange. Rien n'est envoyé d'ici là.", "No consent given: the coach will ask at the next chat. Nothing is sent until then."), color = C.muted, fontSize = 13.sp)
-            if (ok) Text(t("Retirer mon accord", "Withdraw my consent"), color = C.warm, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                else t("Accord non donné : le coach te le demandera au prochain échange. Rien n'est envoyé d'ici là.", "No consent given: the coach will ask at the next chat. Nothing is sent until then."), color = C.muted, style = Ty.legende)
+            if (ok) Text(t("Retirer mon accord", "Withdraw my consent"), color = C.warm, style = Ty.texte, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { ask = true }.padding(vertical = 6.dp, horizontal = 2.dp))
         }
         if (ask) AlertDialog(onDismissRequest = { ask = false }, containerColor = C.card1,
@@ -346,8 +353,8 @@ private fun SentReadable(o: kotlinx.serialization.json.JsonObject) {
     }
     lines.forEach { (k, v) ->
         Column(Modifier.padding(top = 10.dp)) {
-            Text(k, color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(v, color = C.muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(k, color = C.ink, style = Ty.texte, fontWeight = FontWeight.SemiBold)
+            Text(v, color = C.muted, style = Ty.legende)
         }
     }
 }

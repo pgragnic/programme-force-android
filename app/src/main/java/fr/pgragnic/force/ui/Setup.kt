@@ -51,8 +51,8 @@ private fun Check(t: String, on: Boolean, sub: String? = null, enabled: Boolean 
         else Modifier.toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(sel).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(t, color = if (enabled) C.ink else C.muted, fontSize = 16.sp)
-            if (sub != null) Text(sub, color = C.muted, fontSize = 12.sp)
+            Text(t, color = if (enabled) C.ink else C.muted, style = Ty.texte)
+            if (sub != null) Text(sub, color = C.muted, style = Ty.legende)
         }
         // choix unique : bouton rond (Philippe, 4 décembre 2026 1 h 43 : « On ne peut faire qu'un choix et ça donne que c'est multi choix ? », « A »)
         if (radio) Box(Modifier.size(26.dp).clip(CircleShape).border(2.dp, if (on) C.brand else C.muted, CircleShape), contentAlignment = Alignment.Center) {
@@ -69,7 +69,7 @@ private fun Seg(opts: List<String>, sel: Int, onSel: (Int) -> Unit) {
     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         opts.forEachIndexed { i, t ->
             Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (i == sel) C.brand else C.chip).selectable(selected = i == sel, role = Role.RadioButton) { onSel(i) }.padding(vertical = 10.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                Text(t, color = if (i == sel) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+                Text(t, color = if (i == sel) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, style = Ty.legende, maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -109,21 +109,21 @@ fun SetupScreen(onDone: () -> Unit) {
         if (tabs) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = C.ink) }
-                Text(t("Matériel et profil", "Equipment and profile"), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
+                Text(t("Matériel et profil", "Equipment and profile"), color = C.ink, style = Ty.titreCarte, modifier = Modifier.weight(1f).semantics { heading() })
             }
             Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 tabNames.forEachIndexed { i, n ->
                     if (i == 1 && !needDetail) return@forEachIndexed
                     val on = step == i
-                    Text(n, color = if (on) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, lineHeight = 14.sp,
+                    Text(n, color = if (on) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold, style = Ty.legende, maxLines = 2,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) C.brand else C.surface).selectable(selected = on, role = Role.Tab) { step = i }
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(RAYON_PETIT.dp)).background(if (on) C.brand else C.surface).selectable(selected = on, role = Role.Tab) { step = i }
                             .heightIn(min = 44.dp).wrapContentHeight().padding(horizontal = 4.dp, vertical = 6.dp))
                 }
             }
         } else Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (step == 0) { if (cur.done) onDone() } else go(-1) }, enabled = step > 0 || cur.done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, fr.pgragnic.force.tr("Retour"), tint = if (step > 0 || cur.done) C.ink else C.bg) }
-            Text(tr(steps[step]), color = C.ink, fontWeight = FontWeight.Normal, fontSize = 22.sp, modifier = Modifier.weight(1f))
+            Text(tr(steps[step]), color = C.ink, style = Ty.titreCarte, modifier = Modifier.weight(1f).semantics { heading() })
             Text("${if (step == 0) 1 else step}/3", color = C.muted)
             // premier lancement plus court : on peut commencer tout de suite et compléter plus tard dans Infos → Matériel et profil
             // poids manquants (haltères fixes, kettlebell) : « Passer » ramène à « Ton matériel » avec le message (revue du 12 décembre 2026, E2)
@@ -134,7 +134,7 @@ fun SetupScreen(onDone: () -> Unit) {
             when (step) {
                 0 -> {
                     Text("Coche ce que tu as sous la main. Les séances sont composées avec ce matériel, et le poids du corps est toujours disponible.", color = C.muted)
-                    if (g.items.isEmpty()) Text(t("Rien de coché : tes séances seront au poids du corps.", "Nothing ticked: your workouts will use your bodyweight."), color = C.muted, fontSize = 13.sp)
+                    if (g.items.isEmpty()) Text(t("Rien de coché : tes séances seront au poids du corps.", "Nothing ticked: your workouts will use your bodyweight."), color = C.muted, style = Ty.legende)
                     eqList.forEach { (cat, items) ->
                         Eyebrow(cat)
                         Panel {
@@ -159,10 +159,10 @@ fun SetupScreen(onDone: () -> Unit) {
                     if (g.limits.isNotEmpty()) {
                         Check("J'accepte que ces informations de santé servent à adapter mes séances. Elles restent sur ce téléphone.", consent) { consent = !consent }
                         Check("Sauvegarder aussi ces informations avec mon compte en ligne (facultatif).", g.limitsOnline, enabled = consent) { g = g.copy(limitsOnline = !g.limitsOnline) }
-                        if (!consent) Text("Sans ton accord, les restrictions ne seront pas prises en compte.", color = C.warm, fontSize = 13.sp)
+                        if (!consent) Text("Sans ton accord, les restrictions ne seront pas prises en compte.", color = C.warm, style = Ty.legende)
                     }
                     Panel {
-                        Text("Ceci ne remplace pas un avis médical. Si tu as une maladie cardiovasculaire, une blessure ou des douleurs, demande l'avis d'un médecin avant de t'entraîner, et arrête en cas de douleur ou de malaise.", color = C.ink, fontSize = 14.sp)
+                        Text("Ceci ne remplace pas un avis médical. Si tu as une maladie cardiovasculaire, une blessure ou des douleurs, demande l'avis d'un médecin avant de t'entraîner, et arrête en cas de douleur ou de malaise.", color = C.ink, style = Ty.texte)
                     }
                 }
                 else -> {
@@ -177,7 +177,7 @@ fun SetupScreen(onDone: () -> Unit) {
                     Eyebrow("Zones à travailler")
                     Panel {
                         Gear.ZONES.forEach { (id, t) -> Check(t, id in g.zones) { g = g.copy(zones = if (id in g.zones) g.zones - id else g.zones + id) } }
-                        Text("Les exercices de ces zones ont une série de plus et passent en premier.", color = C.muted, fontSize = 12.sp)
+                        Text("Les exercices de ces zones ont une série de plus et passent en premier.", color = C.muted, style = Ty.legende)
                     }
                     Eyebrow("Poids")
                     Panel {
@@ -187,7 +187,7 @@ fun SetupScreen(onDone: () -> Unit) {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(goal, { goal = it; g = g.copy(goal = it.replace(',', '.').toDoubleOrNull()) }, label = { Text("Poids visé (facultatif, kg)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                        Text("Ton poids sert à estimer tes charges de départ et ta dépense. Elles s'ajustent ensuite à chaque séance selon tes répétitions et ton ressenti.", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        Text("Ton poids sert à estimer tes charges de départ et ta dépense. Elles s'ajustent ensuite à chaque séance selon tes répétitions et ton ressenti.", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
                     }
                     Eyebrow(t("Taille, sexe et âge (facultatif)", "Height, sex and age (optional)"))
                     Panel {
@@ -196,19 +196,19 @@ fun SetupScreen(onDone: () -> Unit) {
                         val yv = remember { val y = java.time.LocalDate.now().year; listOf<Int?>(null) + (y - 16 downTo 1930).toList() }   // 16 ans et plus (public cible Play, revue du 12 décembre 2026, A3)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(t("Ta taille", "Your height"), color = C.muted, fontSize = 13.sp)
+                                Text(t("Ta taille", "Your height"), color = C.muted, style = Ty.legende)
                                 Wheel(hv.map { it?.let { v -> "$v cm" } ?: "—" }, hv.indexOf(g.height).coerceAtLeast(0), t("Ta taille", "Your height")) { g = g.copy(height = hv[it]) }
                             }
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(t("Ton année de naissance", "Your year of birth"), color = C.muted, fontSize = 13.sp)
+                                Text(t("Ton année de naissance", "Your year of birth"), color = C.muted, style = Ty.legende)
                                 Wheel(yv.map { it?.toString() ?: "—" }, yv.indexOf(g.born).coerceAtLeast(0), t("Ton année de naissance", "Your year of birth")) { g = g.copy(born = yv[it]) }
-                                Text(g.age()?.let { a -> t("$a ans", "$a years old") } ?: " ", color = C.muted, fontSize = 12.sp)
+                                Text(g.age()?.let { a -> t("$a ans", "$a years old") } ?: " ", color = C.muted, style = Ty.legende)
                             }
                         }
-                        Text(t("Sexe", "Sex"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+                        Text(t("Sexe", "Sex"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
                         Seg(listOf(t("Homme", "Male"), t("Femme", "Female"), t("Non précisé", "Not specified")), when (g.sex) { "m" -> 0; "f" -> 1; else -> 2 }) { g = g.copy(sex = when (it) { 0 -> "m"; 1 -> "f"; else -> null }) }
                         Text(t("Ta taille règle la longueur de tes pas pour la dépense de l'onglet Activité. Avec ton âge et ton sexe, l'appli estime aussi ta dépense au repos et ajuste tes charges de départ.",
-                            "Your height sets your stride length for the burn in the Activity tab. With your age and sex, the app also estimates your resting burn and adjusts your starting loads."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                            "Your height sets your stride length for the burn in the Activity tab. With your age and sex, the app also estimates your resting burn and adjusts your starting loads."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
@@ -216,13 +216,13 @@ fun SetupScreen(onDone: () -> Unit) {
         }
         // les poids du matériel coché sont demandés à l'étape « Ton matériel » (l'ancienne étape 1 est toujours sautée) : revue du 12 décembre 2026, E2
         val okNext = if (tabs) okStep1(g) else when (step) { 0, 1 -> okStep1(g); else -> true }
-        if (!okStep1(g) && (tabs || step == 0 || warn)) Text(manque(g), color = C.danger, fontSize = 13.sp,
+        if (!okStep1(g) && (tabs || step == 0 || warn)) Text(manque(g), color = C.danger, style = Ty.legende,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         Button(onClick = { if (tabs) save() else go(1) }, enabled = okNext, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp)) {
-            Text(if (tabs || step == 3) "Enregistrer" else "Continuer", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(if (tabs || step == 3) "Enregistrer" else "Continuer", fontWeight = FontWeight.Bold, style = Ty.texte)
         }
         if (!cur.done && step == 0) Text(t("Tout est modifiable plus tard dans Réglages → Mon programme.", "Everything can be changed later in Settings → My program."),
-            color = C.muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            color = C.muted, style = Ty.legende, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -249,14 +249,14 @@ fun GearPanel() {
     val names = remember { Prog.raw["EQ"]?.jsonArray?.flatMap { s -> s.jsonArray[1].jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content } }?.toMap() ?: emptyMap() }
     Panel {
         Text("Matériel et profil", color = C.ink, fontWeight = FontWeight.Bold)
-        Text(g.items.mapNotNull { names[it] }.ifEmpty { listOf("Poids du corps seulement") }.joinToString(" · "), color = C.muted, fontSize = 13.sp)
+        Text(g.items.mapNotNull { names[it] }.ifEmpty { listOf("Poids du corps seulement") }.joinToString(" · "), color = C.muted, style = Ty.legende)
         if ("db" in g.items) Text(if (g.dbMode == "fixed") "Haltères fixes : " + g.fixed.joinToString(", ") { Prog.fk(it) } + " kg"
-            else t("Haltères réglables : barre ${Prog.fk(g.bar)} kg, charge max ${Prog.fk(g.dbWeights().last())} kg", "Adjustable dumbbells: handle ${Prog.fk(g.bar)} kg, max load ${Prog.fk(g.dbWeights().last())} kg"), color = C.muted, fontSize = 13.sp)
-        if ("barbell" in g.items) Text(t("Barre : ${Prog.fk(g.bbBar)} kg, charge max ${Prog.fk(g.bbWeights().last())} kg", "Barbell: ${Prog.fk(g.bbBar)} kg, max load ${Prog.fk(g.bbWeights().last())} kg"), color = C.muted, fontSize = 13.sp)
-        if ("kb" in g.items) Text("Kettlebells : " + g.kbs.joinToString(", ") { Prog.fk(it) } + " kg", color = C.muted, fontSize = 13.sp)
+            else t("Haltères réglables : barre ${Prog.fk(g.bar)} kg, charge max ${Prog.fk(g.dbWeights().last())} kg", "Adjustable dumbbells: handle ${Prog.fk(g.bar)} kg, max load ${Prog.fk(g.dbWeights().last())} kg"), color = C.muted, style = Ty.legende)
+        if ("barbell" in g.items) Text(t("Barre : ${Prog.fk(g.bbBar)} kg, charge max ${Prog.fk(g.bbWeights().last())} kg", "Barbell: ${Prog.fk(g.bbBar)} kg, max load ${Prog.fk(g.bbWeights().last())} kg"), color = C.muted, style = Ty.legende)
+        if ("kb" in g.items) Text("Kettlebells : " + g.kbs.joinToString(", ") { Prog.fk(it) } + " kg", color = C.muted, style = Ty.legende)
         listOfNotNull(g.height?.let { "$it cm" }, g.age()?.let { t("$it ans", "$it years old") }, when (g.sex) { "m" -> t("homme", "male"); "f" -> t("femme", "female"); else -> null }, g.bw?.let { "${Prog.fk(it)} kg" })
-            .takeIf { it.isNotEmpty() }?.let { Text(t("Profil : ", "Profile: ") + it.joinToString(" · "), color = C.muted, fontSize = 13.sp) }
-        if (g.limits.isNotEmpty()) Text("À ménager : " + Gear.LIMITS.filter { it.first in g.limits }.joinToString(", ") { it.second }, color = C.muted, fontSize = 13.sp)
+            .takeIf { it.isNotEmpty() }?.let { Text(t("Profil : ", "Profile: ") + it.joinToString(" · "), color = C.muted, style = Ty.legende) }
+        if (g.limits.isNotEmpty()) Text("À ménager : " + Gear.LIMITS.filter { it.first in g.limits }.joinToString(", ") { it.second }, color = C.muted, style = Ty.legende)
         OutlinedButton(onClick = { setupOpen.value = true }, modifier = Modifier.padding(top = 6.dp)) { Text("Modifier") }
     }
 }
@@ -280,7 +280,7 @@ fun Wheel(items: List<String>, index: Int, label: String = "", onChange: (Int) -
         LazyColumn(state = st, flingBehavior = rememberSnapFlingBehavior(st), contentPadding = PaddingValues(vertical = rowH * 2), modifier = Modifier.fillMaxSize()) {
             itemsIndexed(items) { i, s ->
                 val d = kotlin.math.abs(i - center)
-                Text(s, color = if (d == 0) C.ink else C.muted, fontSize = if (d == 0) 20.sp else 16.sp, fontWeight = if (d == 0) FontWeight.Bold else FontWeight.Normal,
+                Text(s, color = if (d == 0) C.ink else C.muted, style = if (d == 0) Ty.titreCarte else Ty.texte, fontWeight = if (d == 0) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(rowH).wrapContentHeight().clickable { scope.launch { st.animateScrollToItem(i) } }.alpha(if (d > 1) .45f else 1f).clearAndSetSemantics { })
             }
         }
@@ -292,18 +292,18 @@ fun Wheel(items: List<String>, index: Int, label: String = "", onChange: (Int) -
 @Composable
 private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
     val g = g0
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(RAYON_PETIT.dp)).background(C.bg).padding(12.dp)) {
         when (id) {
             "db" -> {
                         Seg(listOf("Réglables", "Poids fixes"), if (g.dbMode == "fixed") 1 else 0) { set(g.copy(dbMode = if (it == 1) "fixed" else "adj")) }
                         if (g.dbMode == "fixed") {
-                            Text(t("Poids de tes haltères (kg)", "Weight of your dumbbells (kg)"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            Text(t("Poids de tes haltères (kg)", "Weight of your dumbbells (kg)"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
                             Poids(listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0), g.fixed) { set(g.copy(fixed = it)) }
                         } else {
                             var bar by remember { mutableStateOf(Prog.fk(g.bar)) }
                             OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bar = v)) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                            Text("Disques disponibles pour UN haltère", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            Text("Disques disponibles pour UN haltère", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
                             listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5).forEach { kg ->
                                 val n = g.plates.firstOrNull { it.kg == kg }?.n ?: 0
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,12 +314,12 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                                 }
                             }
                             val w = g.dbWeights()
-                            Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
                         }
                     
             }
             "kb" -> {
-                        Text(t("Poids de ta ou tes kettlebells (kg)", "Weight of your kettlebell(s) (kg)"), color = C.muted, fontSize = 13.sp)
+                        Text(t("Poids de ta ou tes kettlebells (kg)", "Weight of your kettlebell(s) (kg)"), color = C.muted, style = Ty.legende)
                         Poids(listOf(4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0, 24.0, 28.0, 32.0), g.kbs) { set(g.copy(kbs = it)) }
                     
             }
@@ -327,7 +327,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                         var bar by remember { mutableStateOf(Prog.fk(g.bbBar)) }
                         OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bbBar = v)) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                        Text("Nombre total de disques de chaque poids", color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text("Nombre total de disques de chaque poids", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
                         listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25).forEach { kg ->
                             val n = g.bbPlates.firstOrNull { it.kg == kg }?.n ?: 0
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -337,11 +337,11 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                                 OutlinedButton(onClick = { set(g.copy(bbPlates = g.bbPlates.filter { it.kg != kg } + Plate(kg, n + 2))) }) { Text("+") }
                             }
                         }
-                        Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, fontSize = 12.sp)
+                        Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, style = Ty.legende)
                     
             }
             "band" -> {
-                        Text("Combien de niveaux de résistance as-tu (de la plus souple à la plus dure) ?", color = C.muted, fontSize = 13.sp)
+                        Text("Combien de niveaux de résistance as-tu (de la plus souple à la plus dure) ?", color = C.muted, style = Ty.legende)
                         Seg(listOf("1", "2", "3", "4", "5"), g.bands - 1) { set(g.copy(bands = it + 1)) }
                     
             }

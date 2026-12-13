@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
                                 val P = Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
                                 Live.begin(this@MainActivity, fr.pgragnic.force.ui.Session(st.c, st.w, st.s, P, Live.voice(this@MainActivity)))
                             })
-                            3 -> ProgresScreen()
+                            3 -> ProgresScreen(onSeance = { tab = 0 })   // états vides de Progrès : « Voir ma première séance » ouvre l'onglet Séance
                             else -> ReglagesScreen()
                         }
                     }

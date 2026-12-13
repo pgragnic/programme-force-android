@@ -75,14 +75,14 @@ fun ReglagesScreen() {
                 else -> {
                     Panel {
                         Text(t("Visite guidée", "Guided tour"), color = C.ink, fontWeight = FontWeight.Bold)
-                        Text(t("Les bulles d'aide du premier lancement, à revoir quand tu veux.", "The first-launch help bubbles, to watch again whenever you like."), color = C.muted, fontSize = 13.sp)
+                        Text(t("Les bulles d'aide du premier lancement, à revoir quand tu veux.", "The first-launch help bubbles, to watch again whenever you like."), color = C.muted, style = Ty.legende)
                         TextButton(onClick = { sub = null; Tour.start() }) { Text(t("Revoir la visite guidée", "Watch the tour again"), color = C.brand, fontWeight = FontWeight.Bold) }
                     }
                     NewsPanel(); LegalPanel()
                     Panel {
                         Text("Comment ça marche", color = C.ink, fontWeight = FontWeight.Bold)
                         Text(t("Un programme sans fin, de 3 à 6 séances par semaine selon ton choix, adaptées à ton matériel et à la récupération de tes muscles : chaque jour, l'appli propose la séance qui les ménage le mieux. Toutes les 4 semaines, un bilan change les exercices seulement si besoin. Pendant chaque pause, note les répétitions faites et combien tu aurais encore pu en faire : la charge monte quand c'est réussi plusieurs fois, et baisse après deux échecs.", "A program that never ends, 3 to 6 workouts a week as you choose, adapted to your equipment and to your muscles' recovery: each day, the app suggests the workout that spares them best. Every 4 weeks, a review changes exercises only if needed. During each rest, log the reps you did and how many more you could have done: the load goes up after several successes and down after two misses."), color = C.muted)
-                        Text(t("Version ${BuildConfig.VERSION_NAME}. Personnage : MakeHuman (domaine public, CC0). Muscles : atlas BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 JP).", "Version ${BuildConfig.VERSION_NAME}. Character: MakeHuman (public domain, CC0). Muscles: BodyParts3D atlas, © The Database Center for Life Science (CC BY-SA 2.1 JP)."), color = C.muted, fontSize = 12.sp)
+                        Text(t("Version ${BuildConfig.VERSION_NAME}. Personnage : MakeHuman (domaine public, CC0). Muscles : atlas BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 JP).", "Version ${BuildConfig.VERSION_NAME}. Character: MakeHuman (public domain, CC0). Muscles: BodyParts3D atlas, © The Database Center for Life Science (CC BY-SA 2.1 JP)."), color = C.muted, style = Ty.legende)
                     }
                 }
             }
@@ -112,16 +112,16 @@ fun ReglagesScreen() {
                     Row(Modifier.fillMaxWidth().clickable { sub = r.k }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(36.dp).clip(CircleShape).background(C.s.surfaceContainerLow), contentAlignment = Alignment.Center) { Icon(r.ic, null, tint = C.ink, modifier = Modifier.size(20.dp)) }
                         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                            Text(r.t(), color = C.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            Text(subOf(r.k), color = C.muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(r.t(), color = C.ink, style = Ty.texte, fontWeight = FontWeight.SemiBold)
+                            Text(subOf(r.k), color = C.muted, style = Ty.legende, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         Icon(Icons.Default.ChevronRight, null, tint = C.muted)
                     }
                 }
             }
         }
-        if (user != null && sync.isNotBlank()) Text(sync, color = C.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text("UpRep ${BuildConfig.VERSION_NAME}", color = C.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (user != null && sync.isNotBlank()) Text(sync, color = C.muted, style = Ty.legende, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("UpRep ${BuildConfig.VERSION_NAME}", color = C.muted, style = Ty.legende, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -141,7 +141,7 @@ fun ProgrammePage() {
     val ctx0 = androidx.compose.ui.platform.LocalContext.current; fun ctxOf() = ctx0
     val g by GearStore.g.collectAsState(); val st by Store.st.collectAsState()
     val names = remember { Prog.raw["EQ"]?.jsonArray?.flatMap { s -> s.jsonArray[1].jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content } }?.toMap() ?: emptyMap() }
-    Text(t("Tout ce qui change tes séances, au même endroit. Une modification met le programme à jour.", "Everything that shapes your workouts, in one place. Any change updates your program."), color = C.muted, fontSize = 13.sp)
+    Text(t("Tout ce qui change tes séances, au même endroit. Une modification met le programme à jour.", "Everything that shapes your workouts, in one place. Any change updates your program."), color = C.muted, style = Ty.legende)
     val rows = listOf(
         // « Tes charges » fusionné dans « Mon matériel » (Philippe, 4 décembre 2026 1 h 49 : « A. Fusionner ») : les poids suivent le matériel
         t("Mon matériel", "My equipment") to (listOf(g.items.mapNotNull { names[it]?.let { n -> tr(n) } }.ifEmpty { listOf(t("Poids du corps seulement", "Bodyweight only")) }.joinToString(" · ")) + listOfNotNull(
@@ -151,12 +151,12 @@ fun ProgrammePage() {
         t("Ta santé", "Your health") to (if (g.limits.isEmpty()) t("Aucune zone à ménager", "No area to protect") else t("À ménager : ", "Protect: ") + Gear.LIMITS.filter { it.first in g.limits }.joinToString(", ") { tr(it.second) }),
         t("Ton profil", "Your profile") to listOfNotNull(g.height?.let { "$it cm" }, g.age()?.let { t("$it ans", "$it years old") }, when (g.sex) { "m" -> t("homme", "male"); "f" -> t("femme", "female"); else -> null }, g.bw?.let { "${Prog.fk(it)} kg" })
             .ifEmpty { listOf(t("Taille, sexe, âge, poids", "Height, sex, age, weight")) }.joinToString(" · "))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.surface).border(1.dp, C.line, RoundedCornerShape(18.dp))) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(RAYON_CARTE.dp)).background(C.surface).border(1.dp, C.line, RoundedCornerShape(RAYON_CARTE.dp))) {
         rows.forEachIndexed { i, (h, d) ->
             Row(Modifier.fillMaxWidth().clickable { Demo.setupStep = listOf(0, 2, 3)[i]; setupOpen.value = true }.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(h, color = C.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(d, color = C.muted, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(h, color = C.ink, fontWeight = FontWeight.Bold, style = Ty.texte)
+                    Text(d, color = C.muted, style = Ty.legende, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Default.ChevronRight, null, tint = C.muted)
             }
@@ -167,11 +167,11 @@ fun ProgrammePage() {
         Text(t("Séances par semaine", "Workouts per week"), color = C.ink, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(3, 4, 5, 6).forEach { n -> val on = g.perWeek == n
-                Text("$n", color = if (on) C.bg else C.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("$n", color = if (on) C.bg else C.ink, style = Ty.texte, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { GearStore.save(ctxOf(), g.copy(perWeek = n)) }.padding(vertical = 10.dp)) }
         }
         Text(t("La semaine du programme avance chaque lundi. La prochaine séance est choisie pour laisser récupérer les muscles déjà travaillés.",
-            "The program week moves on every Monday. Your next workout is picked to let recently worked muscles recover."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            "The program week moves on every Monday. Your next workout is picked to let recently worked muscles recover."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
     }
     SemainePanel(st, g)
     DureePanel()
@@ -181,11 +181,11 @@ fun ProgrammePage() {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // pause choisie par exercice ; ce réglage la décale (Philippe, 1er décembre 2026 : « 1. B »), gardé en secondes (30, 45, 60) pour le compte
             listOf(Triple(30, "Courte", "Short"), Triple(45, "Normale", "Normal"), Triple(60, "Longue", "Long")).forEach { (r, fr, en) -> val on = Prog.restLevel(st.rest) == Prog.restLevel(r)
-                Text(t(fr, en), color = if (on) C.bg else C.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text(t(fr, en), color = if (on) C.bg else C.ink, style = Ty.legende, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { Store.setSettings { it.rest = r } }.padding(vertical = 10.dp)) }
         }
         Text(t("Chaque exercice a sa pause : 60 s pour les gros exercices, 45 s pour les exercices d'un seul muscle, 30 s pour le gainage et les abdos. Courte : 15 s de moins. Longue : 30 s de plus, 60 s au plus (90 s pour les gros exercices en prise de muscle).",
-            "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most (90 s for big lifts when building muscle)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            "Each exercise has its own rest: 60 s for big lifts, 45 s for single-muscle moves, 30 s for core. Short: 15 s less. Long: 30 s more, 60 s at most (90 s for big lifts when building muscle)."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
     }
     ProgressionPanel(st)
 }
@@ -208,13 +208,13 @@ fun SemainePanel(st: Settings, g: Gear) {
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             (1..2).forEach { c -> PChip("Cycle $c", st.c == c) { Store.setSettings { it.c = c } } }
-            Text(if (st.c % 2 == 0) t("variantes", "variations") else t("exercices de base", "base exercises"), color = C.muted, fontSize = 13.sp)
+            Text(if (st.c % 2 == 0) t("variantes", "variations") else t("exercices de base", "base exercises"), color = C.muted, style = Ty.legende)
         }
         Text(Prog.weekLabel(st.w) + " · " + t("${W.s} séries × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}", "${W.s} sets × ${W.r} reps · tempo ${W.tp.take(3).joinToString("-") { Prog.fk(it) }}"),
-            color = C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-        Text(W.note, color = C.muted, fontSize = 12.sp)
+            color = C.ink, fontWeight = FontWeight.Bold, style = Ty.legende, modifier = Modifier.padding(top = 10.dp))
+        Text(W.note, color = C.muted, style = Ty.legende)
         Text(t("L'appli choisit chaque jour la séance qui ménage le mieux tes muscles et l'adapte. À changer seulement si la semaine affichée n'est pas la bonne.",
-            "The app picks the workout that best spares your muscles each day and adapts it. Change this only if the week shown is wrong."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            "The app picks the workout that best spares your muscles each day and adapts it. Change this only if the week shown is wrong."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -224,22 +224,22 @@ fun ProgressionPanel(st: Settings) {
     Panel {
         Text(t("Montée des charges", "Load increases"), color = C.ink, fontWeight = FontWeight.Bold)
         Text(t("Nombre de séances réussies avant d'ajouter du poids. Plus le chiffre est grand, plus la progression est prudente. Isolation des bras et des épaules (oiseau, élévations latérales, curls, extensions triceps) : une répétition de plus à chaque séance réussie, de 12 à 15, puis du poids et retour à 12.",
-            "Successful sessions before adding weight. The higher the number, the more cautious the progression. Arm and shoulder isolation (reverse fly, lateral raises, curls, triceps extensions): one more rep after each successful session, from 12 to 15, then more weight and back to 12."), color = C.muted, fontSize = 12.sp)
+            "Successful sessions before adding weight. The higher the number, the more cautious the progression. Arm and shoulder isolation (reverse fly, lateral raises, curls, triceps extensions): one more rep after each successful session, from 12 to 15, then more weight and back to 12."), color = C.muted, style = Ty.legende)
         listOf(Triple(t("Jambes", "Legs"), t("squats, fentes, mollets, et le rowing un bras appuyé", "squats, lunges, calves, plus the supported one-arm row"), "leg"),
             Triple(t("Bas du dos", "Lower back"), t("soulevés de terre, rowings penchés, développé debout, swing", "deadlifts, bent-over rows, standing press, swing"), "back"),
             Triple(t("Haut du corps et le reste", "Upper body and the rest"), t("pompes et développés couchés, épaules, bras, gainage", "push-ups and floor presses, shoulders, arms, core"), "top")).forEach { (n, ex, k) ->
             val cur = when (k) { "leg" -> st.upLeg; "back" -> st.upBack; else -> st.upTop }
-            Text(n, color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
-            Text(ex, color = C.muted, fontSize = 12.sp)
+            Text(n, color = C.ink, fontWeight = FontWeight.SemiBold, style = Ty.texte, modifier = Modifier.padding(top = 10.dp))
+            Text(ex, color = C.muted, style = Ty.legende)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { v -> val on = cur == v
-                    Text("$v", color = if (on) C.bg else C.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    Text("$v", color = if (on) C.bg else C.ink, style = Ty.legende, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg)
                             .selectable(selected = on, role = Role.RadioButton) { Store.setSettings { when (k) { "leg" -> it.upLeg = v; "back" -> it.upBack = v; else -> it.upTop = v } } }.padding(vertical = 10.dp)) }
             }
         }
         Text(t("Une séance « Facile » avec l'objectif atteint compte double. Le plafond de hausse par semaine s'applique toujours.",
-            "An \"Easy\" session with the target reached counts double. The weekly increase cap still applies."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            "An \"Easy\" session with the target reached counts double. The weekly increase cap still applies."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -256,7 +256,7 @@ fun AccountPanel(welcome: Boolean = false) {
             if (welcome && user == null && Store.googleReady) {
                 val act0 = androidx.compose.ui.platform.LocalContext.current
                 Button(onClick = { scope.launch { msg = Store.signInGoogle(act0) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("Continuer avec Google", "Continue with Google"), fontWeight = FontWeight.Bold) }
-                Text(t("ou avec ton e-mail", "or with your email"), color = C.muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(t("ou avec ton e-mail", "or with your email"), color = C.muted, style = Ty.legende, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             val rec by Store.recovery.collectAsState()
             if (rec) {
@@ -270,8 +270,8 @@ fun AccountPanel(welcome: Boolean = false) {
             if (user != null) {
                 Text(t("Connecté : $user", "Signed in: $user"), color = C.muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Store.sync.collectAsState().value, color = C.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { Store.pull() }) { Text("Actualiser", fontSize = 12.sp) }
+                    Text(Store.sync.collectAsState().value, color = C.muted, style = Ty.legende, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { Store.pull() }) { Text("Actualiser", style = Ty.legende) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { scope.launch { Store.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text("Se déconnecter", color = C.muted) }
@@ -281,8 +281,8 @@ fun AccountPanel(welcome: Boolean = false) {
                         Text(if (armDel) "Confirmer : tout effacer" else "Supprimer mon compte", color = C.danger)
                     }
                 }
-                Text("La suppression efface définitivement ton compte et toutes tes données, en ligne et sur ce téléphone.", color = C.muted, fontSize = 11.sp)
-                msg?.let { Text(it, color = C.danger, fontSize = 13.sp) }
+                Text("La suppression efface définitivement ton compte et toutes tes données, en ligne et sur ce téléphone.", color = C.muted, style = Ty.legende)
+                msg?.let { Text(it, color = C.danger, style = Ty.legende) }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                     PChip("J'ai un compte", !create) { create = false; msg = null }
@@ -298,7 +298,7 @@ fun AccountPanel(welcome: Boolean = false) {
                         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                         isError = pw2.isNotEmpty() && pw2 != pw, supportingText = { if (pw2.isNotEmpty() && pw2 != pw) Text("Les deux mots de passe sont différents") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
-                    Text("6 caractères minimum.", color = C.muted, fontSize = 12.sp)
+                    Text("6 caractères minimum.", color = C.muted, style = Ty.legende)
                 }
                 Button(onClick = {
                     msg = when {
@@ -309,13 +309,13 @@ fun AccountPanel(welcome: Boolean = false) {
                     }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(if (create) "Créer le compte" else "Se connecter") }
                 if (!create) TextButton(onClick = { scope.launch { msg = if (email.isBlank()) t("Renseigne ton e-mail.", "Enter your email.") else Store.resetPassword(email.trim()) } }, contentPadding = PaddingValues(0.dp)) {
-                    Text(t("Mot de passe oublié ?", "Forgot password?"), color = C.muted, fontSize = 13.sp)
+                    Text(t("Mot de passe oublié ?", "Forgot password?"), color = C.muted, style = Ty.legende)
                 }
                 if (Store.googleReady && !welcome) {
                     val act = androidx.compose.ui.platform.LocalContext.current
                     OutlinedButton(onClick = { scope.launch { msg = Store.signInGoogle(act) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Continuer avec Google", "Continue with Google"), fontWeight = FontWeight.Bold) }
                 }
-                msg?.let { Text(it, color = C.muted, fontSize = 13.sp) }
+                msg?.let { Text(it, color = C.muted, style = Ty.legende) }
             }
         }
 }
@@ -339,7 +339,7 @@ fun RappelPanel() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Rappel de séance", color = C.ink, fontWeight = FontWeight.Bold)
-                Text(if (c.on) t("Notification à ${c.h} h ${c.m.toString().padStart(2, '0')} les jours cochés, sauf si tu t'es déjà entraîné ce jour-là", "Notification at ${c.h}:${c.m.toString().padStart(2, '0')} on the selected days, unless you already trained that day") else "Désactivé", color = C.muted, fontSize = 12.sp)
+                Text(if (c.on) t("Notification à ${c.h} h ${c.m.toString().padStart(2, '0')} les jours cochés, sauf si tu t'es déjà entraîné ce jour-là", "Notification at ${c.h}:${c.m.toString().padStart(2, '0')} on the selected days, unless you already trained that day") else "Désactivé", color = C.muted, style = Ty.legende)
             }
             Switch(c.on, { on ->
                 if (on && android.os.Build.VERSION.SDK_INT >= 33) runCatching { perm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
@@ -364,7 +364,7 @@ fun RappelPanel() {
                 Text("${c.h} h ${c.m.toString().padStart(2, '0')}", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp).clickable { upd(c.copy(m = (c.m + 15) % 60)) })
                 OutlinedButton(onClick = { upd(c.copy(h = (c.h + 1) % 24)) }) { Text("+") }
             }
-            Text("Touche les minutes pour avancer de 15 min.", color = C.muted, fontSize = 11.sp)
+            Text("Touche les minutes pour avancer de 15 min.", color = C.muted, style = Ty.legende)
         }
     }
 }
@@ -383,7 +383,7 @@ fun ThemePanel() {
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(t("Couleurs du fond d'écran", "Wallpaper colors"), color = if (C.dynOk) C.ink else C.muted, fontWeight = FontWeight.Bold)
-                Text(if (C.dynOk) t("L'appli prend les couleurs de ton fond d'écran au lieu de l'indigo UpRep.", "The app uses your wallpaper colors instead of UpRep indigo.") else t("Demande Android 12 ou plus récent.", "Requires Android 12 or newer."), color = C.muted, fontSize = 12.sp)
+                Text(if (C.dynOk) t("L'appli prend les couleurs de ton fond d'écran au lieu de l'indigo UpRep.", "The app uses your wallpaper colors instead of UpRep indigo.") else t("Demande Android 12 ou plus récent.", "Requires Android 12 or newer."), color = C.muted, style = Ty.legende)
             }
             Switch(checked = C.dyn && C.dynOk, enabled = C.dynOk, onCheckedChange = { C.saveDyn(ctx, it); Store.devChanged() })
         }
@@ -406,11 +406,11 @@ fun NewsPanel() {
     Panel {
         Text(t("Nouveautés", "What's new"), color = C.ink, fontWeight = FontWeight.Bold)
         (if (all) NEWS else NEWS.take(1)).forEach { (d, items) ->
-            Text(d, color = C.brand, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-            items.forEach { Text("• $it", color = C.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp, start = 4.dp)) }
+            Text(d, color = C.brand, style = Ty.legende, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            items.forEach { Text("• $it", color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 3.dp, start = 4.dp)) }
         }
         if (NEWS.size > 1) TextButton(onClick = { all = !all }, contentPadding = PaddingValues(0.dp)) { Text(if (all) t("Moins", "Less") else t("Versions précédentes", "Previous versions")) }
-        Text(t("Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ", "Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ") + if (Prog.version > 0) t("n° ${Prog.version} (en ligne)", "no. ${Prog.version} (online)") else t("d'origine", "original"), color = C.muted, fontSize = 12.sp)
+        Text(t("Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ", "Version ${fr.pgragnic.force.BuildConfig.VERSION_NAME} · programme ") + if (Prog.version > 0) t("n° ${Prog.version} (en ligne)", "no. ${Prog.version} (online)") else t("d'origine", "original"), color = C.muted, style = Ty.legende)
     }
 }
 
@@ -440,7 +440,7 @@ fun LegalPanel() {
     fun open(u: String) = runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))) }
     Panel {
         Text("Santé et confidentialité", color = C.ink, fontWeight = FontWeight.Bold)
-        Text(t("UpRep n'est pas un dispositif médical. En cas de doute sur ta santé, demande l'avis d'un médecin avant de t'entraîner, et arrête en cas de douleur ou de malaise.", "UpRep is not a medical device. If in doubt about your health, ask a doctor before training, and stop if you feel pain or unwell."), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(t("UpRep n'est pas un dispositif médical. En cas de doute sur ta santé, demande l'avis d'un médecin avant de t'entraîner, et arrête en cas de douleur ou de malaise.", "UpRep is not a medical device. If in doubt about your health, ask a doctor before training, and stop if you feel pain or unwell."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
         // liens l'un sous l'autre : côte à côte, « Supprimer mon compte » était coupé (Philippe, 15 novembre 17 h 43 : « Supprimer mon compte est tronqué »)
         // pages en anglais quand l'appli est en anglais (revue du 12 décembre 2026, A6)
         TextButton(onClick = { open(SITE + if (L.en) "privacy.html" else "confidentialite.html") }, contentPadding = PaddingValues(0.dp)) { Text(t("Politique de confidentialité", "Privacy policy")) }
@@ -456,11 +456,11 @@ fun FeedbackPanel() {
     var contact by remember(user) { mutableStateOf(user ?: "") }; var msg by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
     Panel {
         Text("Ton avis compte", color = C.ink, fontWeight = FontWeight.Bold)
-        Text("Une idée d'amélioration, un problème, un exercice qui manque ? Écris-le ici : chaque message est lu.", color = C.muted, fontSize = 13.sp)
+        Text("Une idée d'amélioration, un problème, un exercice qui manque ? Écris-le ici : chaque message est lu.", color = C.muted, style = Ty.legende)
         Row(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("idee" to "Idée", "probleme" to "Problème", "avis" to "Commentaire").forEach { (k, t) ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (kind == k) C.ink else C.bg).selectable(selected = kind == k, role = Role.RadioButton) { kind = k }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(t, color = if (kind == k) C.bg else C.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(t, color = if (kind == k) C.bg else C.ink, fontWeight = FontWeight.Bold, style = Ty.legende)
                 }
             }
         }
@@ -469,7 +469,7 @@ fun FeedbackPanel() {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         Button(onClick = { busy = true; scope.launch { msg = Store.sendFeedback(kind, txt, contact) ?: "Merci ! Ton message est bien arrivé.".also { txt = "" }; busy = false } },
             enabled = !busy && txt.trim().length >= 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Envoi…" else "Envoyer") }
-        msg?.let { Text(it, color = C.muted, fontSize = 13.sp) }
+        msg?.let { Text(it, color = C.muted, style = Ty.legende) }
         // messages déjà envoyés avec ce compte, et la réponse quand il y en a une
         var mine by remember { mutableStateOf<List<MyRetour>>(emptyList()) }
         LaunchedEffect(user, msg) { mine = Store.myFeedback() }
@@ -477,9 +477,9 @@ fun FeedbackPanel() {
             Text(t("Tes messages", "Your messages"), color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             mine.take(5).forEach { r ->
                 Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(C.bg).padding(10.dp)) {
-                    Text(r.created_at.take(10).split("-").reversed().joinToString("/") + " · " + r.texte.take(140), color = C.ink, fontSize = 13.sp)
+                    Text(r.created_at.take(10).split("-").reversed().joinToString("/") + " · " + r.texte.take(140), color = C.ink, style = Ty.legende)
                     Text(r.reponse?.let { t("Réponse : ", "Reply: ") + it } ?: t("En attente de réponse", "Awaiting reply"),
-                        color = if (r.reponse != null) C.rest else C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                        color = if (r.reponse != null) C.rest else C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
@@ -493,12 +493,12 @@ fun DureePanel() {
     Panel {
         Text(t("Durée des séances", "Workout length"), color = C.ink, fontWeight = FontWeight.Bold)
         Text(t("Si une séance dépasse, l'appli retire une série au gainage puis aux petits exercices, jamais en dessous de 2 séries ; les gros exercices et tes zones à travailler passent en dernier.",
-            "If a workout runs over, the app drops a set from core work, then from smaller exercises, never below 2 sets; big lifts and your focus areas come last."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            "If a workout runs over, the app drops a set from core work, then from smaller exercises, never below 2 sets; big lifts and your focus areas come last."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         val opts = listOf(30, 35, 40, 45, null)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             opts.forEach { m ->
                 val on = g.maxMin == m
-                Text(m?.let { "$it min" } ?: t("Sans limite", "No limit"), color = if (on) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
+                Text(m?.let { "$it min" } ?: t("Sans limite", "No limit"), color = if (on) C.bg else C.ink, style = Ty.legende, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
                     modifier = Modifier.weight(if (m == null) 1.6f else 1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (on) C.ink else C.bg).selectable(selected = on, role = Role.RadioButton) { GearStore.save(ctx, g.copy(maxMin = m)) }.wrapContentHeight().padding(vertical = 9.dp))
             }
         }
@@ -516,7 +516,7 @@ fun AvantBrasPanel() {
                 Text(t("Finition avant-bras", "Forearm finisher"), color = if (ok) C.ink else C.muted, fontWeight = FontWeight.Bold)
                 Text(if (ok) t("Curl inversé et curl de poignets en fin de séance, 2 séries chacun (environ 7 min), quand tes avant-bras sont prêts, ${Finition.MAX_SEMAINE} fois par semaine au plus.",
                         "Reverse curls and wrist curls at the end of your workout, 2 sets each (about 7 min), when your forearms are ready, up to ${Finition.MAX_SEMAINE} times a week.")
-                    else t("Il faut des haltères, et aucune gêne au coude.", "You need dumbbells and no elbow discomfort."), color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+                    else t("Il faut des haltères, et aucune gêne au coude.", "You need dumbbells and no elbow discomfort."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
             }
             Switch(checked = g.avantBras && ok, enabled = ok, onCheckedChange = { GearStore.save(ctx, g.copy(avantBras = it)) })
         }
@@ -535,11 +535,11 @@ fun ExportPanel() {
     Panel {
         Text(t("Mes données", "My data"), color = C.ink, fontWeight = FontWeight.Bold)
         Text(t("Télécharge toutes tes données : séances, journées, matériel et profil (JSON), ou tes séances pour un tableur (CSV).",
-            "Download all your data: workouts, days, equipment and profile (JSON), or your workouts for a spreadsheet (CSV)."), color = C.muted, fontSize = 13.sp)
+            "Download all your data: workouts, days, equipment and profile (JSON), or your workouts for a spreadsheet (CSV)."), color = C.muted, style = Ty.legende)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { jsonL.launch("uprep-$day.json") }, modifier = Modifier.weight(1f)) { Text(t("Tout (JSON)", "All (JSON)")) }
             OutlinedButton(onClick = { csvL.launch("uprep-seances-$day.csv") }, modifier = Modifier.weight(1f)) { Text(t("Séances (CSV)", "Workouts (CSV)")) }
         }
-        msg?.let { Text(it, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
+        msg?.let { Text(it, color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp)) }
     }
 }

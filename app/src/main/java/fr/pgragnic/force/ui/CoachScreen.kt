@@ -178,9 +178,9 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Retour", "Back"), tint = C.ink) }
                 CoachAvatar(); Spacer(Modifier.width(10.dp))
-                Text(t("Coach", "Coach"), color = C.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text(t("Coach", "Coach"), color = C.ink, style = Ty.titreCarte, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 if (Adapt.on) TextButton(onClick = { Adapt.clear(ctx); msgs += Msg(true, t("J'ai remis la séance habituelle.", "I've restored the usual workout.")) }) {
-                    Text(t("Séance habituelle", "Usual workout"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                    Text(t("Séance habituelle", "Usual workout"), color = C.brand, style = Ty.legende, fontWeight = FontWeight.SemiBold) }
             }
             // adaptations qui durent plusieurs jours, avec ✕ pour les arrêter
             val cs = CoachState.v
@@ -188,16 +188,16 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
                 listOfNotNull(CoachState.noGear?.let { "" to t("Sans matériel jusqu'au ${CoachState.fmt(it)}", "No equipment until ${CoachState.fmt(it)}") }) }
             if (running.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 running.forEach { (z, l) -> Row(Modifier.clip(RoundedCornerShape(16.dp)).background(C.chip).clickable { if (z.isEmpty()) CoachState.endNoGear(ctx) else CoachState.endGene(ctx, z) }.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) { Text(l, color = C.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium); Icon(Icons.Default.Close, t("Arrêter", "Stop"), tint = C.muted, modifier = Modifier.padding(start = 4.dp).size(14.dp)) } }
+                    verticalAlignment = Alignment.CenterVertically) { Text(l, color = C.ink, style = Ty.legende, fontWeight = FontWeight.Medium); Icon(Icons.Default.Close, t("Arrêter", "Stop"), tint = C.muted, modifier = Modifier.padding(start = 4.dp).size(14.dp)) } }
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(msgs) { i, m ->
                     val day = java.time.Instant.ofEpochMilli(m.t).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                     val prevDay = msgs.getOrNull(i - 1)?.let { java.time.Instant.ofEpochMilli(it.t).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
                     if (prevDay != day) Text(if (day == java.time.LocalDate.now()) t("Aujourd'hui", "Today") else day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", L.loc)),
-                        color = C.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        color = C.muted, style = Ty.legende, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.coach) Alignment.Start else Alignment.End) {
-                        if (m.text.isNotBlank()) Text(m.text, color = if (m.coach) C.ink else C.onBrand, fontSize = 15.sp, lineHeight = 21.sp,
+                        if (m.text.isNotBlank()) Text(m.text, color = if (m.coach) C.ink else C.onBrand, style = Ty.texte,
                             modifier = Modifier.fillMaxWidth(.86f).wrapContentWidth(if (m.coach) Alignment.Start else Alignment.End)
                                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = if (m.coach) 6.dp else 20.dp, bottomEnd = if (m.coach) 20.dp else 6.dp))
                                 .background(if (m.coach) C.card1 else C.brand).padding(horizontal = 14.dp, vertical = 10.dp))
@@ -216,19 +216,19 @@ fun CoachScreen(mode: String = "avant", onClose: () -> Unit, onStart: () -> Unit
                         // « garder la séance » traité dans l'appli (Philippe, 15 novembre 10 h 16 : « Je ne vois pas le plan, comment je peux l'accepter ? »)
                         val chips = if (m.plan == null) m.chips else m.chips.filterNot { c -> c.lowercase().let { "accept" in it || "appliqu" in it || "valide" in it || "ok pour" in it } }
                         if (chips.isNotEmpty() && m === msgs.last() && !m.old) Row(Modifier.padding(top = 6.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            chips.forEach { c -> Text(c, color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(C.brand.copy(alpha = .1f)).clickable(enabled = !busy) {
+                            chips.forEach { c -> Text(c, color = C.onBrandTint, style = Ty.legende, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(C.brandTint).clickable(enabled = !busy) {
                                     if (m.plan != null && c.lowercase().let { "garder" in it || "habituelle" in it }) { val a = Msg(false, c); val b = Msg(true, t("D'accord, on garde ta séance habituelle. Rien n'est changé.", "Alright, we keep your usual workout. Nothing changed.")); msgs += a; msgs += b; log(a); log(b) }
                                     else send(c) }.padding(horizontal = 12.dp, vertical = 8.dp)) }
                         }
                     }
                 }
-                if (busy) item { Text(t("Le coach réfléchit…", "The coach is thinking…"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp)) }
+                if (busy) item { Text(t("Le coach réfléchit…", "The coach is thinking…"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(start = 4.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp + lift).clip(RoundedCornerShape(26.dp)).background(C.card1).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(input, { input = it.take(500) }, Modifier.weight(1f).padding(vertical = 14.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = C.ink, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.brand),
-                    decorationBox = { inner -> if (input.isEmpty()) Text(t("Écris au coach…", "Message the coach…"), color = C.muted, fontSize = 15.sp); inner() })
+                    textStyle = Ty.texte.copy(color = C.ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.brand),
+                    decorationBox = { inner -> if (input.isEmpty()) Text(t("Écris au coach…", "Message the coach…"), color = C.muted, style = Ty.texte); inner() })
                 Box(Modifier.size(40.dp).clip(CircleShape).background(if (input.isBlank() || busy) C.chip else C.brand).clickable(enabled = input.isNotBlank() && !busy) { send(input) },
                     contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowUpward, t("Envoyer", "Send"), tint = if (input.isBlank() || busy) C.muted else C.onBrand) }
             }
@@ -252,30 +252,30 @@ private fun PlanCard(p: CoachPlan, old: Boolean = false, onApply: (Boolean) -> U
     Column(Modifier.padding(top = 6.dp).fillMaxWidth().glam().padding(16.dp)) {
         Cap(if (p.repos == true || !p.today) t("Proposition du coach", "Coach's suggestion") else t("Séance adaptée", "Adapted workout"))
         val s = p.seance ?: st.s
-        if (p.repos != true && p.today) Text(Recup.titre(Prog.orderEx(st.c, s, st.w, st)), color = C.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+        if (p.repos != true && p.today) Text(Recup.titre(Prog.orderEx(st.c, s, st.w, st)), color = C.ink, style = Ty.titreCarte, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
         if (p.today && p.repos != true && !old) PlanDiff(p)
         p.explications.forEach { e ->
             Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(26.dp).clip(CircleShape).background(C.brand.copy(alpha = .12f)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Check, null, tint = C.brand, modifier = Modifier.size(16.dp)) }
-                Text(e, color = C.ink, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 10.dp, top = 3.dp))
+                Box(Modifier.size(26.dp).clip(CircleShape).background(C.brandTint), contentAlignment = Alignment.Center) { Icon(Icons.Default.Check, null, tint = C.onBrandTint, modifier = Modifier.size(16.dp)) }
+                Text(e, color = C.ink, style = Ty.texte, modifier = Modifier.padding(start = 10.dp, top = 3.dp))
             }
         }
         if (!done && !p.today && p.repos != true) Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(23.dp)).background(C.brand).clickable { done = true; onApply(false) }, contentAlignment = Alignment.Center) {
-                Text(t("Appliquer", "Apply"), color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+                Text(t("Appliquer", "Apply"), color = C.onBrand, fontWeight = FontWeight.SemiBold, style = Ty.texte) }
             Box(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(23.dp)).background(C.chip).clickable { onAdjust() }, contentAlignment = Alignment.Center) {
-                Text(t("Ajuster", "Adjust"), color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+                Text(t("Ajuster", "Adjust"), color = C.ink, fontWeight = FontWeight.SemiBold, style = Ty.texte) }
         } else if (!done) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(C.brand).clickable { done = true; onApply(true) },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 if (p.repos != true) { Icon(Icons.Default.PlayArrow, null, tint = C.onBrand); Spacer(Modifier.width(6.dp)) }
-                Text(if (p.repos == true) t("D'accord", "OK") else t("C'est parti", "Let's go"), color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(if (p.repos == true) t("D'accord", "OK") else t("C'est parti", "Let's go"), color = C.onBrand, fontWeight = FontWeight.SemiBold, style = Ty.texte)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p.repos != true) Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(C.chip).clickable { done = true; onApply(false) }, contentAlignment = Alignment.Center) {
-                    Text(t("Appliquer", "Apply"), color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                    Text(t("Appliquer", "Apply"), color = C.ink, fontWeight = FontWeight.SemiBold, style = Ty.texte) }
                 Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(C.chip).clickable { onAdjust() }, contentAlignment = Alignment.Center) {
-                    Text(t("Ajuster", "Adjust"), color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                    Text(t("Ajuster", "Adjust"), color = C.ink, fontWeight = FontWeight.SemiBold, style = Ty.texte) }
             }
         }
     }
@@ -288,27 +288,27 @@ private fun PlanCard(p: CoachPlan, old: Boolean = false, onApply: (Boolean) -> U
 @Composable
 fun PlanDiff(p: CoachPlan) {
     val dd = remember(p, Adapt.v) { PlanText.diff(p) } ?: return
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).clip(RoundedCornerShape(RAYON_PETIT.dp)).background(C.bg).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t("Avant", "Before"), color = C.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(t("  ${dd.beforeN} ex. · ≈ ${dd.beforeMin} min", "  ${dd.beforeN} ex. · ≈ ${dd.beforeMin} min"), color = C.muted, fontSize = 12.sp)
-            Text("  →  ", color = C.muted, fontSize = 12.sp)
-            Text(t("Après", "After"), color = C.brand, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("  ${dd.afterN} ex. · ≈ ${dd.afterMin} min", color = C.brand, fontSize = 12.sp)
+            Text(t("Avant", "Before"), color = C.muted, style = Ty.legende, fontWeight = FontWeight.SemiBold)
+            Text(t("  ${dd.beforeN} ex. · ≈ ${dd.beforeMin} min", "  ${dd.beforeN} ex. · ≈ ${dd.beforeMin} min"), color = C.muted, style = Ty.legende)
+            Text("  →  ", color = C.muted, style = Ty.legende)
+            Text(t("Après", "After"), color = C.brand, style = Ty.legende, fontWeight = FontWeight.SemiBold)
+            Text("  ${dd.afterN} ex. · ≈ ${dd.afterMin} min", color = C.brand, style = Ty.legende)
         }
         dd.lines.forEach { l ->
             Column(Modifier.padding(top = 8.dp)) {
                 when {
-                    l.same -> Text(l.before ?: "", color = C.muted, fontSize = 13.sp)
-                    l.after == null && l.before?.contains("→") == true -> Text(l.before, color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    l.same -> Text(l.before ?: "", color = C.muted, style = Ty.legende)
+                    l.after == null && l.before?.contains("→") == true -> Text(l.before, color = C.ink, style = Ty.legende, fontWeight = FontWeight.SemiBold)
                     else -> {
-                        l.before?.let { Text(it, color = C.muted, fontSize = 13.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) }
-                        Text(l.after?.let { "→ $it" } ?: t("→ retiré", "→ removed"), color = if (l.after != null) C.brand else C.warm, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        l.before?.let { Text(it, color = C.muted, style = Ty.legende, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) }
+                        Text(l.after?.let { "→ $it" } ?: t("→ retiré", "→ removed"), color = if (l.after != null) C.brand else C.warm, style = Ty.legende, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                l.why?.let { Text(it, color = C.muted, fontSize = 11.5.sp) }
+                l.why?.let { Text(it, color = C.muted, style = Ty.legende) }
             }
         }
-        if (dd.lines.all { it.same }) Text(t("Mêmes exercices aujourd'hui : le coach change surtout la suite (voir ci-dessous).", "Same exercises today: the coach mainly changes what comes next (see below)."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        if (dd.lines.all { it.same }) Text(t("Mêmes exercices aujourd'hui : le coach change surtout la suite (voir ci-dessous).", "Same exercises today: the coach mainly changes what comes next (see below)."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
     }
 }

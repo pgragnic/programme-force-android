@@ -84,16 +84,16 @@ fun BilanPanel() {
         val rDate = r?.get("date")?.jsonPrimitive?.contentOrNull
         val fresh = rDate != null && runCatching { LocalDate.parse(rDate) >= LocalDate.now().minusDays(8) }.getOrDefault(false)
         if (r != null && fresh) {
-            Text(t("Bilan de Claude · ", "Claude's review · ") + LocalDate.parse(rDate).format(DateTimeFormatter.ofPattern("EEEE d MMMM", fr.pgragnic.force.L.loc)), color = C.cool, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(t("Bilan de Claude · ", "Claude's review · ") + LocalDate.parse(rDate).format(DateTimeFormatter.ofPattern("EEEE d MMMM", fr.pgragnic.force.L.loc)), color = C.cool, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
             r["title"]?.jsonPrimitive?.contentOrNull?.let { Text(it, color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
             (r["text"]?.jsonPrimitive?.contentOrNull ?: "").split(Regex("\n+")).filter { it.isNotBlank() }.forEach { t ->
                 val b = Regex("^[-•]\\s*").containsMatchIn(t)
-                Text((if (b) "• " else "") + t.replace(Regex("^[-•]\\s*"), ""), color = C.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, start = if (b) 6.dp else 0.dp))
+                Text((if (b) "• " else "") + t.replace(Regex("^[-•]\\s*"), ""), color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 4.dp, start = if (b) 6.dp else 0.dp))
             }
             HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp))
-            Text(t("En chiffres", "In numbers"), color = C.muted, fontSize = 12.sp)
+            Text(t("En chiffres", "In numbers"), color = C.muted, style = Ty.legende)
         } else Text(auto.title, color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        auto.lines.forEach { Text("• $it", color = C.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, start = 6.dp)) }
+        auto.lines.forEach { Text("• $it", color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 4.dp, start = 6.dp)) }
     }
 }
 
@@ -102,18 +102,18 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
     val log by Store.log.collectAsState(); val st by Store.st.collectAsState()
     val L = remember(log) { log.filter { it.ex.isNotEmpty() }.sortedBy { it.d } }
     Panel {
-        Text(t("Progression", "Progress"), color = C.ink, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-        Text(t("Poids du jour (kg)", "Body weight (kg)"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(t("Progression", "Progress"), color = C.ink, fontWeight = FontWeight.Medium, style = Ty.texte)
+        Text(t("Poids du jour (kg)", "Body weight (kg)"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 10.dp))
         LineChart(L.filter { it.bw != null }.map { Pt(it.d, it.bw!!) }, t("Note ton poids à la fin d'au moins deux séances pour voir la courbe.", "Log your weight at the end of at least two workouts to see the chart."), etendue = 2.0)
 
         // Progrès → Charges : la charge par exercice est dans le tableau de bord, seuls le poids et le volume restent ici
         if (chargeParExercice) {
         val ids = remember(L) { val a = ArrayList<String>(); L.forEach { e -> e.ex.forEach { x -> if (x.kg > 0 && x.unit != "s" && !Charges.bande(x.id) && x.id !in a) a += x.id } }; a }
         var cur by remember(ids) { mutableStateOf(if ("squat" in ids) "squat" else ids.firstOrNull()) }
-        Text(t("Charge par haltère (kg)", "Load per dumbbell (kg)"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+        Text(t("Charge par haltère (kg)", "Load per dumbbell (kg)"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 14.dp))
         if (ids.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ids.forEach { id ->
-                Text(tr(Prog.EX[id]?.n ?: id), color = if (id == cur) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text(tr(Prog.EX[id]?.n ?: id), color = if (id == cur) C.bg else C.ink, style = Ty.legende, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (id == cur) C.ink else C.bg).clickable { cur = id }.padding(horizontal = 12.dp, vertical = 7.dp))
             }
         }
@@ -125,7 +125,7 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
         LineChart(lp, t("La courbe apparaîtra après deux séances avec cet exercice.", "The chart will appear after two workouts with this exercise."), step = true)
         }
 
-        Text(t("Volume par semaine (kg soulevés · nombre de séances)", "Weekly volume (kg lifted · number of workouts)"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+        Text(t("Volume par semaine (kg soulevés · nombre de séances)", "Weekly volume (kg lifted · number of workouts)"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 14.dp))
         val m0 = monday(System.currentTimeMillis()); val wk = 7 * 864e5.toLong()
         // semaines d'avant la première séance retirées (Philippe, 11 décembre 2026 13 h 39)
         val bars = (7 downTo 0).map { i ->

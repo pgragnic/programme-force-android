@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -89,16 +91,20 @@ fun ActiviteScreen(inProgres: Boolean = false) {
     val last14 = (13 downTo 0).map { today.minusDays(it.toLong()) }
     val last7 = last14.drop(7).mapNotNull { byD[it.toString()]?.steps?.takeIf { s -> s > 0 } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val saisie = remember { androidx.compose.ui.focus.FocusRequester() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Esp.l), verticalArrangement = Arrangement.spacedBy(Esp.m)) {
         Column {
             if (!inProgres) H1(t("Pas & activités", "Steps & activities"))
-            Text(if (last7.isNotEmpty()) t("Moyenne sur 7 jours : ", "7-day average: ") + String.format(fr.pgragnic.force.L.loc, "%,d", last7.average().roundToInt()) + t(" pas par jour", " steps per day") else t("Aucune journée saisie", "No day entered"), color = C.muted, fontSize = 13.sp)
+            Text(if (last7.isNotEmpty()) t("Moyenne sur 7 jours : ", "7-day average: ") + String.format(fr.pgragnic.force.L.loc, "%,d", last7.average().roundToInt()) + t(" pas par jour", " steps per day") else t("Aucune journée saisie", "No day entered"), color = C.muted, style = Ty.legende)
         }
 
-        // 14 jours
+        // 14 jours ; aucune journée saisie : état vide accueillant, l'action place le curseur sur les pas d'aujourd'hui (design du 13 décembre 2026, point 10)
         val mx = max(10000, last14.maxOf { byD[it.toString()]?.steps ?: 0 })
-        Panel {
-            Text(t("14 derniers jours · touche un jour pour le modifier", "Last 14 days · tap a day to edit it"), color = C.muted, fontSize = 12.sp)
+        if (days.isEmpty()) EtatVide(Icons.AutoMirrored.Filled.DirectionsWalk, t("Tes pas comptent aussi", "Your steps count too"),
+            t("Note tes pas ou une rando : la récupération des jambes et ta dépense en tiennent compte.", "Log your steps or a hike: leg recovery and your energy burn take them into account."),
+            t("Noter mes pas d'aujourd'hui", "Log today's steps")) { sel = today; runCatching { saisie.requestFocus() } }
+        else Panel {
+            Text(t("14 derniers jours · touche un jour pour le modifier", "Last 14 days · tap a day to edit it"), color = C.muted, style = Ty.legende)
             Row(Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                 last14.forEach { d ->
                     val r = byD[d.toString()]; val v = r?.steps ?: 0; val on = d == sel
@@ -110,13 +116,13 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                             val h = if (v > 0) max(3f, size.height * v / mx) else 0f
                             drawRoundRect(col, Offset(0f, size.height - h), Size(size.width, h), CornerRadius(4f, 4f))
                         }
-                        Text(t("lmmjvsd", "mtwtfss")[d.dayOfWeek.value - 1].toString(), color = if (on) C.ink else C.muted, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                        Text(t("lmmjvsd", "mtwtfss")[d.dayOfWeek.value - 1].toString(), color = if (on) C.ink else C.muted, style = Ty.legende, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
             }
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(t("Pas", "Steps") to C.rest, t("Aujourd'hui", "Today") to C.effort, t("Avec activité", "With activity") to C.warm).forEach { (t, c) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(c)); Text(" $t", color = C.muted, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(c)); Text(" $t", color = C.muted, style = Ty.legende) }
                 }
             }
         }
@@ -130,8 +136,8 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 IconButton(onClick = { if (sel < today) sel = sel.plusDays(1) }, enabled = sel < today) { Icon(Icons.Default.ChevronRight, fr.pgragnic.force.tr("Jour suivant"), tint = if (sel < today) C.ink else C.line) }
             }
             val num = KeyboardOptions(keyboardType = KeyboardType.Number); val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            OutlinedTextField(steps, { steps = it.filter { c -> c.isDigit() } }, label = { Text(t("Pas", "Steps")) }, placeholder = { Text(t("ex. 7000", "e.g. 7000")) }, singleLine = true, keyboardOptions = num, modifier = Modifier.fillMaxWidth())
-            Text(t("Activité", "Activity"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            OutlinedTextField(steps, { steps = it.filter { c -> c.isDigit() } }, label = { Text(t("Pas", "Steps")) }, placeholder = { Text(t("ex. 7000", "e.g. 7000")) }, singleLine = true, keyboardOptions = num, modifier = Modifier.fillMaxWidth().focusRequester(saisie))
+            Text(t("Activité", "Activity"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ACTS.forEach { a -> Box(Modifier.weight(1f)) { ActChip(actNom(a), act == a) { act = a } } } }
             if (act != "Aucune") {
                 // marche lestée : nombre de pas faits avec le sac dans la journée, à la place de la durée
@@ -165,7 +171,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 (if (L > 0) t("Cette journée compte pour environ ${Prog.fk(Prog.r1(L))} séries dans la fatigue des quadriceps.", "This day counts for about ${Prog.fk(Prog.r1(L))} sets of quad fatigue.") else t("Pas assez de pas pour fatiguer les jambes.", "Not enough steps to tire the legs.")) +
                     t(" Dépense estimée : ${Kcal.kr(Kcal.day(dr, log).toDouble())}.", " Estimated burn: ${Kcal.kr(Kcal.day(dr, log).toDouble())}.")
             }
-            Text(bilan ?: msg, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(bilan ?: msg, color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
         }
 
         // Dépense
@@ -175,17 +181,17 @@ fun ActiviteScreen(inProgres: Boolean = false) {
         val kd = days.filter { Recovery.dayTs(it) >= t0 }.sumOf { Kcal.day(it, log) }.toDouble()
         val tot = ks + kd
         Panel {
-            Text(t("Dépense estimée · 7 jours", "Estimated burn · 7 days"), color = C.muted, fontSize = 12.sp)
-            Text(Kcal.kr(tot), color = C.ink, fontSize = 28.sp, fontWeight = FontWeight.Normal)
-            Text(t("Estimation à ± 25 %", "Estimate, ± 25%"), color = C.muted, fontSize = 12.sp)
+            Text(t("Dépense estimée · 7 jours", "Estimated burn · 7 days"), color = C.muted, style = Ty.legende)
+            Text(Kcal.kr(tot), color = C.ink, style = Ty.chiffre)
+            Text(t("Estimation à ± 25 %", "Estimate, ± 25%"), color = C.muted, style = Ty.legende)
             Row(Modifier.padding(top = 10.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(t("Séances (${ses7.size})", "Sessions (${ses7.size})"), color = C.muted, fontSize = 12.sp); Text(Kcal.kr(ks), color = C.effort, fontWeight = FontWeight.Bold)
-                    Text(t("${if (tot > 0) (100 * ks / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * ks / tot).roundToInt() else 0}% of total"), color = C.muted, fontSize = 12.sp)
+                    Text(t("Séances (${ses7.size})", "Sessions (${ses7.size})"), color = C.muted, style = Ty.legende); Text(Kcal.kr(ks), color = C.effort, fontWeight = FontWeight.Bold)
+                    Text(t("${if (tot > 0) (100 * ks / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * ks / tot).roundToInt() else 0}% of total"), color = C.muted, style = Ty.legende)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(t("Pas & activités", "Steps & activities"), color = C.muted, fontSize = 12.sp); Text(Kcal.kr(kd), color = C.rest, fontWeight = FontWeight.Bold)
-                    Text(t("${if (tot > 0) (100 * kd / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * kd / tot).roundToInt() else 0}% of total"), color = C.muted, fontSize = 12.sp)
+                    Text(t("Pas & activités", "Steps & activities"), color = C.muted, style = Ty.legende); Text(Kcal.kr(kd), color = C.rest, fontWeight = FontWeight.Bold)
+                    Text(t("${if (tot > 0) (100 * kd / tot).roundToInt() else 0} % du total", "${if (tot > 0) (100 * kd / tot).roundToInt() else 0}% of total"), color = C.muted, style = Ty.legende)
                 }
             }
             if (tot > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(4.dp))) {
@@ -193,15 +199,15 @@ fun ActiviteScreen(inProgres: Boolean = false) {
                 if (kd > 0) Box(Modifier.weight(kd.toFloat()).fillMaxHeight().background(C.rest))
             }
             Text(t("Estimation à ± 25 % de la dépense pendant l'activité, d'après ton poids du jour, la durée des séances, les pas, le sac et le dénivelé.",
-                "Estimate (± 25%) of energy burned during activity, based on your body weight, workout length, steps, backpack and elevation gain."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                "Estimate (± 25%) of energy burned during activity, based on your body weight, workout length, steps, backpack and elevation gain."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
             val gr by GearStore.g.collectAsState()
             val rest = gr.bmr(if (log.any { it.bw != null }) Kcal.bwNow(log) else gr.bw)
-            HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp))
+            HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = Esp.m))
             if (rest != null) {
                 Text(t("Au repos : ${Kcal.kr(rest)} par jour", "At rest: ${Kcal.kr(rest)} per day"), color = C.ink, fontWeight = FontWeight.Bold)
                 Text(t("Soit ${Kcal.kr(rest * 7)} sur 7 jours, ${Kcal.kr(rest * 7 + tot)} en tout avec l'activité. Métabolisme de base estimé d'après ta taille, ton âge, ton sexe et ton poids (formule de Mifflin-St Jeor).",
-                    "That is ${Kcal.kr(rest * 7)} over 7 days, ${Kcal.kr(rest * 7 + tot)} in total with activity. Basal metabolic rate estimated from your height, age, sex and weight (Mifflin-St Jeor equation)."), color = C.muted, fontSize = 12.sp)
-            } else Text(t("Renseigne ta taille, ton âge et ton sexe dans Réglages → Mon programme pour voir aussi ta dépense au repos.", "Add your height, age and sex in Settings → My program to also see your resting burn."), color = C.muted, fontSize = 12.sp)
+                    "That is ${Kcal.kr(rest * 7)} over 7 days, ${Kcal.kr(rest * 7 + tot)} in total with activity. Basal metabolic rate estimated from your height, age, sex and weight (Mifflin-St Jeor equation)."), color = C.muted, style = Ty.legende)
+            } else Text(t("Renseigne ta taille, ton âge et ton sexe dans Réglages → Mon programme pour voir aussi ta dépense au repos.", "Add your height, age and sex in Settings → My program to also see your resting burn."), color = C.muted, style = Ty.legende)
         }
     }
 }
@@ -209,7 +215,7 @@ fun ActiviteScreen(inProgres: Boolean = false) {
 @Composable
 private fun ActChip(t: String, on: Boolean, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) C.ink else C.bg).clickable(onClick = onClick).padding(vertical = 9.dp, horizontal = 2.dp), contentAlignment = Alignment.Center) {
-        Text(t, color = if (on) C.bg else C.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        Text(t, color = if (on) C.bg else C.ink, style = Ty.legende, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
