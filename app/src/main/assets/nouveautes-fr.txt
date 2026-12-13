@@ -1,3 +1,9 @@
+1.2.43 · 13 décembre 2026
+• Nouveau design : titres plus lisibles, thème sombre bleuté, écrans vides plus accueillants
+• Séance : carte plus claire et liste plus compacte
+• Lecteur : grands chiffres, commandes à portée du pouce, résumé de fin de séance
+• Corps : légende, toucher un muscle ouvre sa fiche, frise des 48 h
+
 1.2.42 · 12 décembre 2026
 • Séance en plus : adaptée à la récupération de tes muscles
 
