@@ -61,7 +61,7 @@ fun Seg(items: List<Pair<String, Boolean>>, modifier: Modifier = Modifier, @Supp
             // largeur selon la longueur du libellé (« Comme le téléphone » plus large que « Clair »)
             Box(Modifier.weight(maxOf(1f, lab.length / 7f)).fillMaxHeight().heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp)).then(if (on) Modifier.background(C.segOn) else Modifier).selectable(selected = on, role = Role.RadioButton) { onClick(i) }.padding(horizontal = 4.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center) {
-                Text(lab, color = if (on) C.ink else C.muted, fontWeight = FontWeight.SemiBold, style = if (small) Ty.legende else Ty.texte, maxLines = 2, textAlign = TextAlign.Center)
+                Text(lab, color = if (on) C.ink else C.muted, fontWeight = FontWeight.SemiBold, style = Ty.legende, maxLines = 2, textAlign = TextAlign.Center)   // légende pour tous : « Charges » ne se coupait plus en deux sur les petits écrans
             }
         }
     }
