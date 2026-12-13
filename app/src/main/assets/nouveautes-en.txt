@@ -1,4 +1,5 @@
 1.2.44 · December 13, 2026
+• Stiff-leg deadlift: fixed animation (dumbbells close to the legs, flat back)
 • Loads: progress charts (body weight, volume) at the top
 • Workout: tap "+N" to see all muscles
 

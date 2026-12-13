@@ -1,4 +1,5 @@
 1.2.44 · 13 décembre 2026
+• Soulevé de terre jambes tendues : animation corrigée (haltères contre les jambes, dos plat)
 • Charges : la progression (poids du jour, volume) en haut
 • Séance : touche « +N » pour voir tous les muscles
 
