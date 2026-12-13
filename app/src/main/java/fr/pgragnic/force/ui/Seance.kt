@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -48,7 +50,7 @@ import java.util.*
 /** Badge (« Récup », « Coach ») et raison du remplacement : badge aligné sur la première ligne, seconde ligne alignée sous la première. */
 @Composable
 private fun Remplace(badge: String, col: Color, txt: String) = Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Top) {
-    Text(badge, color = C.onBrand, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(col).padding(horizontal = 6.dp, vertical = 1.dp))
+    Text(badge, color = C.onBrand, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(col).padding(horizontal = 6.dp, vertical = 1.dp))
     Text(txt, color = col, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
 }
 
@@ -218,18 +220,39 @@ fun SeanceScreen(onStart: () -> Unit) {
             // titre toujours calculé d'après les exercices proposés (Philippe, 4 décembre 2026 1 h 06 : « Est-ce qu'avoir des titres prédéfinis
             // pour les séances a encore un sens ? » ; 1 h 07 : « Oui » au titre toujours calculé) ; la lettre et la semaine restent dessous
             // puis (4 décembre 2026 13 h 29, « A ») : « Séance 6/6 · Prise de muscle · Intermédiaire », les muscles travaillés dessous
-            val titre = remember(log, st.s, gear) { Prog.titreSeance(Prog.numProchaine(st.c, st.w, st.s, log)) }
+            // design (Philippe, 13 décembre 2026 5 h 56, propositions 1 et 2 : « Ok ») : titre court d'après les muscles principaux,
+            // puis numéro de séance (ou « Séance en plus »), objectif et niveau en étiquettes, 3 muscles + « +N », infos pratiques en pictogrammes
+            val num = remember(log, st.s, gear) { Prog.numProchaine(st.c, st.w, st.s, log) }
+            val titre = remember(order) { titreCourt(order) }
             Text(titre, color = C.ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.padding(top = 6.dp))
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val per = gear.perWeek
+                Etiquette(if (num > per) t("Séance en plus", "Extra workout") else t("Séance $num/$per", "Workout $num/$per"), accent = num > per)
+                Gear.OBJS.firstOrNull { it.first == gear.obj }?.second?.let { Etiquette(tr(it)) }
+                gear.level?.let { Gear.LEVELS.getOrNull(it) }?.let { Etiquette(tr(it)) }
+            }
             // muscles travaillés seulement, le détail des exercices est dans « Ce que tu vas faire » (Philippe, 3 décembre 2026 7 h 51,
             // capture de Muscle Booster : « Ici mets juste les muscles travaillés, le détail des exercices est déjà visible plus bas »)
             // abdos à la fin (Philippe, 4 décembre 2026 1 h 23 : « mettre les abdos à la fin »)
-            val worked = remember(order) { Recup.muscles(order) }
+            val worked = remember(order) { musclesCles(order) }
             // ligne « Adaptée : … au repos » retirée (Philippe, 4 décembre 2026 1 h 21 : « On enlève la ligne "Adaptée :..." ») :
             // le titre calculé dit déjà ce que contient la séance ; reste le lien « Séance d'origine »
-            if (worked.isNotEmpty()) Text(worked.mapIndexed { i, m -> if (i == 0) m else m.lowercase() }.joinToString(", "), color = C.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
-            // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici)
-            Text(t("${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min", "${Prog.weekLabel(st.w)} · ≈ ${((P.sumOf { it.dur } + 59) / 60).toInt()} min"),
-                color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+            if (worked.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                worked.take(3).forEach { m -> Row(Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pastille(couleurMuscle(m)); Text(mus(m), color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 6.dp)) } }
+                if (worked.size > 3) Text("+${worked.size - 3}", color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.heightIn(min = 24.dp).clearAndSetSemantics { contentDescription = t("et aussi ", "and also ") + worked.drop(3).joinToString(", ") { mus(it) } })
+            }
+            // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici), en pictogrammes
+            val minutes = ((P.sumOf { it.dur } + 59) / 60).toInt()
+            val (icTheme, theme, themeLong) = themeSemaine(st.w)
+            FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                InfoPicto(Icons.Default.Schedule, "$minutes min", t("Environ $minutes minutes", "About $minutes minutes"))
+                InfoPicto(Icons.Default.DateRange, "S${Prog.weekNo(st.w)}/${Prog.blockLen(st.w)}", t("Semaine ${Prog.weekNo(st.w)} sur ${Prog.blockLen(st.w)}", "Week ${Prog.weekNo(st.w)} of ${Prog.blockLen(st.w)}"))
+                InfoPicto(icTheme, theme, themeLong)
+                // séance réellement raccourcie par la durée maximale
+                gear.maxMin?.let { m -> if (courte) InfoPicto(Icons.Default.ContentCut, t("raccourcie", "shortened"), t("Raccourcie pour tenir en $m min", "Shortened to fit in $m min")) }
+            }
             if (Prog.isDl(st.w)) Text(t("Semaine de décharge : tes muscles étaient très fatigués ces deux dernières semaines, 2 séries et une charge un cran plus bas.", "Deload week: your muscles were very tired over the last two weeks, 2 sets and one step lighter."),
                 color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
             gear.bilans.lastOrNull()?.takeIf { !it.seen }?.let { b ->
@@ -255,8 +278,6 @@ fun SeanceScreen(onStart: () -> Unit) {
                     // « On retire ») ; le coach garde la liste des ajustements dans son contexte
                 }
             }
-            gear.maxMin?.let { m -> if (courte)
-                Text(t("Raccourcie pour tenir en $m min.", "Shortened to fit in $m min."), color = C.muted, fontSize = 12.sp) }
             // une seule ligne d'alerte, rouge pour les muscles surchargés ; le détail s'ouvre en la touchant
             if (over.isNotEmpty() || share >= .4) Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable { warn = true }, verticalAlignment = Alignment.CenterVertically) {
                 val c = if (over.isNotEmpty()) Color(0xFFD92D20) else C.warm
@@ -303,12 +324,17 @@ fun SeanceScreen(onStart: () -> Unit) {
             order.forEachIndexed { i, id ->
                 val e = Prog.EX[id]!!; val wk = Prog.work(id, st.w)
                 val line = "${P.count { it.k == "work" && it.ex == id }.takeIf { it > 0 } ?: W.s} × ${wk.label}" + Prog.load(id, st.w, st).takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-                // toucher un exercice ouvre sa fiche (aide contextuelle, maquette ⑥)
-                Row(Modifier.fillMaxWidth().tourTarget(if (i == 0) "info" else null).clickable { sel = id }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ExThumb(id, 96.dp, info = true)
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                // toucher un exercice ouvre sa fiche (aide contextuelle, maquette ⑥) ; liste plus compacte, vignette de 68 dp et pastille
+                // de couleur du muscle principal (Philippe, 13 décembre 2026 5 h 56, proposition 3 : « Ok »)
+                val mp = remember(id) { musclePrincipal(id) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tourTarget(if (i == 0) "info" else null).clickable(onClickLabel = t("Voir la fiche", "Open details")) { sel = id }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ExThumb(id, 68.dp, info = true)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(e.n, color = C.ink, fontSize = 16.sp, fontWeight = FontWeight.Normal, lineHeight = 22.sp)
-                        Text(line, color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
+                        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Top) {
+                            if (mp != null) Box(Modifier.padding(top = 5.dp, end = 6.dp)) { Pastille(couleurMuscle(mp), 8) }
+                            Text((if (mp != null) mus(mp) + " · " else "") + line, color = C.muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                        }
                         // exercice mis à la place d'un autre à cause de la récupération des muscles (Recup)
                         recupCh.firstOrNull { it.kind == "swap" && it.to == id }?.let { ch ->
                             Remplace(t("Récup", "Recovery"), Color(0xFF16A34A), t("remplace ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}", "replaces ${tr(Prog.EX[ch.id]?.n ?: ch.id)} · ${Recup.why(ch)}"))
@@ -324,7 +350,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                         }
                     }
                 }
-                HorizontalDivider(color = C.line, modifier = Modifier.padding(start = 110.dp))
+                HorizontalDivider(color = C.line, modifier = Modifier.padding(start = 80.dp))
                 if (sel == id) ExSheet(id, line, order, swap = true) { sel = null }
             }
         }
@@ -342,8 +368,10 @@ fun ExThumb(id: String, size: androidx.compose.ui.unit.Dp, info: Boolean = false
     val bm by produceState(fr.pgragnic.force.gl.Thumbs.cached(key), key) { value = fr.pgragnic.force.gl.Thumbs.get(ctx, key, st, px) }
     Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(C.stage)) {
         bm?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxSize()) }
-        if (info) Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(C.brand), contentAlignment = Alignment.Center) {
-            Text("i", color = C.onBrand, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+        // pastille « i » à l'échelle des petites vignettes (liste compacte, 68 dp)
+        val petit = size < 80.dp
+        if (info) Box(Modifier.align(Alignment.BottomEnd).padding(if (petit) 4.dp else 5.dp).size(if (petit) 20.dp else 24.dp).clip(CircleShape).background(C.brand), contentAlignment = Alignment.Center) {
+            Text("i", color = C.onBrand, fontWeight = FontWeight.ExtraBold, fontSize = if (petit) 12.sp else 14.sp)
         }
     }
 }
