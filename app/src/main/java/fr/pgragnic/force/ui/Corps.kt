@@ -192,9 +192,13 @@ private fun Frise(tired: List<String>, MU: Recovery.State, reprise: Long?, onOpe
                     .clickable(onClickLabel = t("Ouvrir la fiche", "Open details")) { onOpen(m) }
                     .semantics(mergeDescendants = true) { contentDescription = fr.pgragnic.force.mus(m) + ", $r %, " + etatTxt(r, ov) + ", " + quandTxt }
                     .padding(vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+                    // ligne courte (nom, « surchargé » en rouge à sa suite, puis « 71 % · dans ~13 h ») : le nom ne se coupe plus en deux
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(fr.pgragnic.force.mus(m), color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 6.dp))
-                        Text("$r %" + (if (ov) t(" · surchargé", " · overloaded") else "") + " · " + quandTxt, color = if (ov) c else C.muted, fontSize = 12.sp, fontWeight = if (ov) FontWeight.SemiBold else FontWeight.Normal)
+                        Text(androidx.compose.ui.text.buildAnnotatedString {
+                            append(fr.pgragnic.force.mus(m))
+                            if (ov) { pushStyle(androidx.compose.ui.text.SpanStyle(color = c, fontSize = 12.sp)); append(t("  surchargé", "  overloaded")); pop() } },
+                            color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 6.dp, end = 8.dp))
+                        Text("$r % · " + (if (h == null) t("+ de 5 j", "5+ d") else t("dans ~", "in ~") + dureeTxt(h)), color = C.muted, fontSize = 12.sp)
                     }
                     // barre : couleur actuelle du muscle jusqu'au vert « prêt », pastille verte au moment où il sera prêt
                     Canvas(Modifier.fillMaxWidth().padding(top = 4.dp).height(14.dp)) {
