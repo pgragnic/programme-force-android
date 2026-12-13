@@ -1,3 +1,6 @@
+1.2.44 · 13 décembre 2026
+• Séance : touche « +N » pour voir tous les muscles
+
 1.2.43 · 13 décembre 2026
 • Nouveau design : titres plus lisibles, thème sombre bleuté, écrans vides plus accueillants
 • Séance : carte plus claire et liste plus compacte

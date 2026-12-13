@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -119,9 +122,6 @@ fun SeanceScreen(onStart: () -> Unit) {
     // séance sans aucune décision du coach : ce qui diffère porte le badge « Coach » et sa raison (Philippe, 15 novembre 10 h 26 :
     // « il faut que chaque décision prise par l'IA soit compréhensible par l'utilisateur »)
     val baseOrder = remember(st.c, st.w, st.s, log, gear, av) { if (Adapt.on || CoachState.genes.isNotEmpty() || CoachState.noGear != null) Adapt.without { Prog.orderEx(st.c, st.s, st.w, st) } else order }
-    val nSets = P.count { it.k == "work" }
-    // séance réellement raccourcie par la durée maximale (et pas par la récupération) : comparée à la même séance sans limite
-    val courte = remember(P) { gear.maxMin != null && nSets < Prog.phases(st.c, st.w, st.s, st.rest, st, log, limite = false).count { it.k == "work" } }
     // muscles pas encore récupérés sollicités par la séance (Philippe : « Et si je souhaite faire une séance par jour ? », choix « 3 » :
     // alerte avant de démarrer, avec une autre séance proposée)
     val days by Store.days.collectAsState()
@@ -238,10 +238,13 @@ fun SeanceScreen(onStart: () -> Unit) {
             // ligne « Adaptée : … au repos » retirée (Philippe, 4 décembre 2026 1 h 21 : « On enlève la ligne "Adaptée :..." ») :
             // le titre calculé dit déjà ce que contient la séance ; reste le lien « Séance d'origine »
             if (worked.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                worked.take(3).forEach { m -> Row(Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                // « +N » touché : tous les muscles, puis « Réduire » (Philippe, 13 décembre 2026 9 h 59 : « quand je clique sur +4 il ne sa passe rien »)
+                var tous by remember(order) { mutableStateOf(false) }
+                (if (tous) worked else worked.take(3)).forEach { m -> Row(Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Pastille(couleurMuscle(m)); Text(mus(m), color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 6.dp)) } }
-                if (worked.size > 3) Text("+${worked.size - 3}", color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.heightIn(min = 24.dp).clearAndSetSemantics { contentDescription = t("et aussi ", "and also ") + worked.drop(3).joinToString(", ") { mus(it) } })
+                if (worked.size > 3) Text(if (tous) t("Réduire", "Less") else "+${worked.size - 3}", color = C.brand, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.heightIn(min = 48.dp).clickable { tous = !tous }.padding(horizontal = 6.dp).wrapContentHeight()
+                        .semantics { role = Role.Button; contentDescription = if (tous) t("Réduire la liste des muscles", "Show fewer muscles") else t("Voir aussi ", "Also show ") + worked.drop(3).joinToString(", ") { mus(it) } })
             }
             // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici), en pictogrammes
             val minutes = ((P.sumOf { it.dur } + 59) / 60).toInt()
@@ -251,7 +254,7 @@ fun SeanceScreen(onStart: () -> Unit) {
                 InfoPicto(Icons.Default.DateRange, "S${Prog.weekNo(st.w)}/${Prog.blockLen(st.w)}", t("Semaine ${Prog.weekNo(st.w)} sur ${Prog.blockLen(st.w)}", "Week ${Prog.weekNo(st.w)} of ${Prog.blockLen(st.w)}"))
                 InfoPicto(icTheme, theme, themeLong)
                 // séance réellement raccourcie par la durée maximale
-                gear.maxMin?.let { m -> if (courte) InfoPicto(Icons.Default.ContentCut, t("raccourcie", "shortened"), t("Raccourcie pour tenir en $m min", "Shortened to fit in $m min")) }
+                // pictogramme « raccourcie » retiré (Philippe, 13 décembre 2026 9 h 59 : « On peut enlever raccourcie »)
             }
             if (Prog.isDl(st.w)) Text(t("Semaine de décharge : tes muscles étaient très fatigués ces deux dernières semaines, 2 séries et une charge un cran plus bas.", "Deload week: your muscles were very tired over the last two weeks, 2 sets and one step lighter."),
                 color = C.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
