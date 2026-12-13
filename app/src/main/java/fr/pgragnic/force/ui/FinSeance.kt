@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
@@ -113,6 +117,7 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
+        Resume(ses, rows, st)
         Text("Chaque série telle que notée pendant les pauses : répétitions et réserve (R, touche pour changer). Corrige si besoin.", color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
         SetsEditor(rows)
         if (rows.isEmpty()) Text(t("Aucune série faite : rien à enregistrer.", "No set done: nothing to save."), color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
@@ -150,8 +155,13 @@ fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit) {
     androidx.activity.compose.BackHandler { onDone() }
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Eyebrow(t("Séance enregistrée", "Workout saved"))
-        bs.forEach { b ->
-            Panel {
+        val calme = sansAnimations()
+        bs.forEachIndexed { i, b ->
+            // petite animation sobre : apparition et légère mise à l'échelle, l'une après l'autre ; aucune si « Supprimer les animations »
+            // (Philippe, 13 décembre 2026 5 h 56 : « 7. Ok »)
+            val a = remember { androidx.compose.animation.core.Animatable(if (calme) 1f else 0f) }
+            LaunchedEffect(Unit) { if (!calme) { kotlinx.coroutines.delay(120L + 90L * i); a.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) } }
+            Panel(Modifier.graphicsLayer { alpha = a.value; val k = 0.92f + 0.08f * a.value; scaleX = k; scaleY = k }) {
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = C.brand, modifier = Modifier.size(28.dp))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -162,5 +172,77 @@ fun NouveauxBadges(bs: List<Badges.Badge>, onDone: () -> Unit) {
         }
         Text(t("Tes badges sont dans Progrès → Badges.", "Your badges are in Progress → Badges."), color = C.muted, fontSize = 13.sp)
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text(t("Continuer", "Continue"), fontWeight = FontWeight.Medium, fontSize = 16.sp) }
+    }
+}
+
+/** « Supprimer les animations » (Accessibilité) ou animations désactivées dans les options pour les développeurs. */
+@Composable
+private fun sansAnimations(): Boolean {
+    val ctx = LocalContext.current
+    return remember { runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
+}
+
+/** Séance telle qu'elle serait enregistrée (même calcul que « Enregistrer la séance », sans poids du jour) : pour le résumé seulement. */
+private fun brouillon(ses: Session, rows: List<EdRow>, st: Settings): Entry {
+    val ex = recsOf(rows)
+    val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, dur = ses.runSec.toInt().takeIf { it >= 120 })
+    val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }
+    return if (orig != null) Suite.merge(orig, ex, e.dur, null) else e
+}
+
+/** Hausses de charge (ou d'une répétition, isolation) que la progression prévoit si la séance est enregistrée telle quelle :
+ *  calcul habituel des charges sur l'historique plus cette séance, puis recalcul sur l'historique réel (rien n'est changé). */
+private fun haussesPrevues(e: Entry, st: Settings): Int {
+    val log = Store.log.value
+    return try {
+        Prog.computeLoads(log.filter { it.d != e.d } + e, st)
+        Prog.ups[e.d]?.count { it.startsWith("↑") } ?: 0
+    } catch (x: Exception) { 0 } finally { runCatching { Prog.computeLoads(log, st) } }
+}
+
+/** Résumé visuel en haut de la fin de séance (Philippe, 13 décembre 2026 5 h 56 : « 7. Ok ») : durée, volume soulevé, séries faites,
+ *  hausses de charge prévues pour la prochaine fois. */
+@Composable
+private fun Resume(ses: Session, rows: List<EdRow>, st: Settings) {
+    // recalculé quand une série, une réserve ou un ressenti change
+    val cle = rows.joinToString("|") { r -> r.id + r.sets.joinToString(",") { "${it.r}/${it.res}" } + r.f.value }
+    val e = remember(cle) { brouillon(ses, rows, st) }
+    val vol = remember(cle) { volOf(Entry(d = e.d, w = e.w, s = e.s, ex = recsOf(rows))) }
+    val hausses = remember(cle) { if (rows.isEmpty()) 0 else haussesPrevues(e, st) }
+    val series = rows.sumOf { it.sets.size }
+    val total = ses.P.count { it.k == "work" }
+    val prevues = total.takeIf { series < it }
+    val kg = java.text.NumberFormat.getIntegerInstance(L.loc).format(Math.round(vol))
+    val min = (ses.runSec / 60).toInt().coerceAtLeast(1)
+    data class Tuile(val icon: androidx.compose.ui.graphics.vector.ImageVector, val cap: String, val big: String, val unit: String, val dit: String)
+    val tuiles = buildList {
+        add(Tuile(Icons.Filled.Timer, t("Durée", "Time"), if (min >= 60) "${min / 60} h ${(min % 60).toString().padStart(2, '0')}" else "$min", if (min >= 60) "" else " min",
+            t("Durée : $min minutes", "Time: $min minutes")))
+        add(Tuile(Icons.Filled.CheckCircle, t("Séries", "Sets"), "$series", prevues?.let { " / $it" } ?: "",
+            t("$series séries faites", "$series sets done") + (prevues?.let { t(" sur $it", " of $it") } ?: "")))
+        if (vol > 0) add(Tuile(Icons.Filled.FitnessCenter, t("Volume", "Volume"), kg, " kg",
+            t("Volume soulevé : ${Math.round(vol)} kilos", "Volume lifted: ${Math.round(vol)} kilograms")))
+        if (hausses > 0) add(Tuile(Icons.AutoMirrored.Filled.TrendingUp, t("Hausses", "Increases"), "$hausses", "",
+            t("$hausses hausse${if (hausses > 1) "s" else ""} de charge prévue${if (hausses > 1) "s" else ""} pour la prochaine fois", "$hausses load increase${if (hausses > 1) "s" else ""} planned for next time")))
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tuiles.chunked(2).forEach { ligne ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ligne.forEach { x ->
+                    Column(Modifier.weight(1f).fillMaxHeight().glam().clearAndSetSemantics { contentDescription = x.dit }.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(x.icon, contentDescription = null, tint = C.brand, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp)); Cap(x.cap)
+                        }
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                            Text(x.big, color = C.ink, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                            if (x.unit.isNotEmpty()) Text(x.unit, color = C.muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                    }
+                }
+                if (ligne.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (hausses > 0) Text(t("Hausses prévues pour la prochaine fois si tu enregistres la séance telle quelle.", "Increases planned for next time if you save the workout as it is."), color = C.muted, fontSize = 12.sp)
     }
 }

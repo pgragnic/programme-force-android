@@ -23,6 +23,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import android.view.HapticFeedbackConstants
+import android.os.Build
 import fr.pgragnic.force.*
 import fr.pgragnic.force.gl.Body3D
 import fr.pgragnic.force.gl.BodyState
@@ -213,6 +221,17 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
     LaunchedEffect(ses) { ses.start(); while (true) { withFrameNanos { }; ses.tick(); if (ses.done) { onEnd(); break } } }
     val p = ses.P[ses.pi]
     val col = C.phase(p.k)
+    // légère vibration à chaque changement d'étape (Philippe, 13 décembre 2026 5 h 56 : « 6. Ok ») : retour haptique de la vue, qui suit
+    // le réglage « Vibreur au toucher » du téléphone ; pas en double quand la voix vibre déjà (début de série, pause après une série)
+    val view = LocalView.current
+    var vu by remember(ses) { mutableIntStateOf(ses.pi) }
+    LaunchedEffect(ses.pi) {
+        if (ses.pi == vu) return@LaunchedEffect
+        vu = ses.pi
+        val q = ses.P[ses.pi]; val av = ses.P.getOrNull(ses.pi - 1)
+        val dejaVibre = ses.run && (q.k == "work" || ((q.k == "rest" || q.k == "switch") && av?.k == "work"))
+        if (!dejaVibre && q.k != "end") view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+    }
     val (k, mir, mv) = ses.anim()
     val ex = ses.exIdx().coerceIn(0, max(0, ses.nex - 1))
     Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -256,54 +275,74 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
         }
         val prevW = ses.P.getOrNull(ses.pi - 1)
         val left = ceil(max(0.0, p.dur - ses.pt)).toInt()
+        val pause = p.k == "rest" || p.k == "switch"
+        // chiffres en très grand, lisibles à 2 m (Philippe, 13 décembre 2026 5 h 56 : « 6. Ok » au lecteur pensé pour une main) ;
+        // taille fixe en dp : ils sont déjà géants, la grande police du téléphone agrandit les autres textes
+        val dens = LocalDensity.current
+        val huge = with(dens) { 116.dp.toSp() }; val mid = with(dens) { 84.dp.toSp() }; val unit = with(dens) { 34.dp.toSp() }
         // panneau de la série seulement pendant une pause qui suit une série faite : les étirements s'affichent normalement (B5),
         // une série passée avec « Suivant » n'est pas à noter (B2)
-        if (prevW?.k == "work" && p.k in listOf("rest", "switch") && prevW.ex != null && ses.didRun(prevW)) {
+        if (prevW?.k == "work" && pause && prevW.ex != null && ses.didRun(prevW)) {
             SetPanel(ses, prevW)
             // changement de disques : lesquels, pas seulement la voix (B4)
             p.chg?.let { Text(it, color = C.warm, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ajuste(ses, -15)
-                Text(t("Reprise dans $left s", "Back in $left s"), color = col, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                Ajuste(ses, 15)
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { contentDescription = t("Reprise dans $left secondes", "Back in $left seconds") },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+                Text(t("Reprise dans ", "Back in "), color = col, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+                BigNum("$left", col, mid)
+                Text(" s", color = col, fontSize = unit, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 10.dp))
             }
         } else {
             val rn = ses.repNum()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {
+                contentDescription = if (rn != null) t("Répétition ${rn.first} sur ${rn.second}", "Rep ${rn.first} of ${rn.second}") else t("$left secondes", "$left seconds")
+            }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
                 if (rn != null) {
-                    Text("${rn.first}", color = C.ink, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp)
-                    Text(" / ${rn.second}", color = C.muted, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 10.dp))
-                } else if (p.k == "rest" || p.k == "switch") Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ajuste(ses, -15); Text("$left", color = col, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp, modifier = Modifier.padding(horizontal = 16.dp)); Ajuste(ses, 15)
-                } else Text("$left", color = col, fontSize = 64.sp, fontWeight = FontWeight.Bold, lineHeight = 66.sp, letterSpacing = (-2).sp)
+                    BigNum("${rn.first}", C.ink, huge)
+                    Text(" / ${rn.second}", color = C.muted, fontSize = unit, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 16.dp))
+                } else BigNum("$left", col, huge)
             }
             val sub = if (mv.isNotBlank()) mv else if (rn == null && ses.repTxt().isNotBlank()) ses.repTxt() else ""
-            if (sub.isNotBlank()) Text(sub, color = col, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            val tip = if (p.k == "rest" || p.k == "switch") (p.chg ?: p.tip) else p.tip
+            if (sub.isNotBlank()) Text(sub, color = col, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            val tip = if (pause) (p.chg ?: p.tip) else p.tip
             if (tip.isNotBlank()) Text(tip, color = if (p.chg != null && p.k != "work") C.warm else C.muted, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
         LinearProgressIndicator(progress = { (ses.pt / max(1.0, p.dur)).toFloat().coerceIn(0f, 1f) }, color = col, trackColor = C.line, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp).height(6.dp).clip(RoundedCornerShape(3.dp)))
         Text(t("Fin dans ${Prog.fmt(ses.totalDur - ses.elapsed)}", "Ends in ${Prog.fmt(ses.totalDur - ses.elapsed)}"), color = C.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        // commandes regroupées en bas, à portée du pouce, zones de 56 dp et plus ; ±15 s pendant la pause en cours seulement
+        if (pause) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Ajuste(ses, -15, Modifier.weight(1f)); Ajuste(ses, 15, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             RoundBtn(Icons.Default.SkipPrevious, t("Précédent", "Previous")) { ses.prev() }
-            FilledIconButton(onClick = { ses.toggle() }, modifier = Modifier.size(76.dp), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(containerColor = C.brand)) {
-                Icon(if (ses.run) Icons.Default.Pause else Icons.Default.PlayArrow, fr.pgragnic.force.tr(if (ses.run) "Pause" else "Reprendre"), tint = C.onBrand, modifier = Modifier.size(34.dp))
+            FilledIconButton(onClick = { ses.toggle() }, modifier = Modifier.size(88.dp), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(containerColor = C.brand)) {
+                Icon(if (ses.run) Icons.Default.Pause else Icons.Default.PlayArrow, fr.pgragnic.force.tr(if (ses.run) "Pause" else "Reprendre"), tint = C.onBrand, modifier = Modifier.size(40.dp))
             }
             RoundBtn(Icons.Default.SkipNext, t("Suivant", "Next")) { ses.next() }
         }
     }
 }
 
+/** Grand chiffre du lecteur (chiffres à chasse fixe : le compte à rebours ne bouge pas d'une seconde à l'autre). */
 @Composable
-private fun Ajuste(ses: Session, d: Int) {
+private fun BigNum(s: String, color: Color, size: androidx.compose.ui.unit.TextUnit) =
+    Text(s, color = color, fontSize = size, fontWeight = FontWeight.Bold, lineHeight = size, letterSpacing = (-2).sp, maxLines = 1,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+
+@Composable
+private fun Ajuste(ses: Session, d: Int, modifier: Modifier = Modifier) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Text(if (d > 0) "+$d s" else "−${-d} s", color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(C.chip).clickable { ses.ajuste(d.toDouble()); fr.pgragnic.force.SessionService.refresh(ctx) }.padding(horizontal = 14.dp, vertical = 10.dp))
+    val desc = if (d > 0) t("Ajouter $d secondes à la pause", "Add $d seconds to the rest") else t("Retirer ${-d} secondes à la pause", "Remove ${-d} seconds from the rest")
+    Box(modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(C.chip)
+        .semantics { contentDescription = desc }.clickable(role = Role.Button) { ses.ajuste(d.toDouble()); fr.pgragnic.force.SessionService.refresh(ctx) }
+        .padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Text(if (d > 0) "+$d s" else "−${-d} s", color = C.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics { })
+    }
 }
 
 @Composable
 private fun RoundBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(54.dp).clip(CircleShape).background(C.chip)) { Icon(icon, label, tint = C.ink) }
+    IconButton(onClick = onClick, modifier = Modifier.size(64.dp).clip(CircleShape).background(C.chip)) { Icon(icon, label, tint = C.ink, modifier = Modifier.size(30.dp)) }
 }
 
 /** Panneau « série par série » affiché pendant la pause qui suit une série. */
