@@ -1,3 +1,6 @@
+1.2.46 · 14 décembre 2026
+• Corps : frise des 48 h retirée, les muscles à ménager en liste
+
 1.2.45 · 13 décembre 2026
 • Réglages : la pause affichée suit ton choix (courte, normale, longue)
 

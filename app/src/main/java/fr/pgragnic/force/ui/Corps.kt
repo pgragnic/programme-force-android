@@ -1,6 +1,5 @@
 package fr.pgragnic.force.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,8 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.contentDescription
@@ -57,7 +54,7 @@ fun CorpsScreen() {
     var sel by remember { mutableStateOf(Demo.muscle) }
     val colors = remember(MU, C.dark, sel) { Recovery.MUS.filter { sel == null || it == sel }.associateWith { pCol(MU.R[it]!!, MU.over(it)) } }   // muscle choisi seul en couleur, les autres gris clair
     val st by Store.st.collectAsState(); val gear by GearStore.g.collectAsState()
-    // liste complète dépliée (« Voir les 12 ») et muscle vers lequel faire défiler l'écran (toucher sur le personnage ou sur la frise)
+    // liste complète dépliée (« Voir les 12 ») et muscle vers lequel faire défiler l'écran (toucher sur le personnage)
     var all by remember { mutableStateOf(Demo.muscle != null) }
     var goTo by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val rowY = remember { mutableStateMapOf<String, Float>() }
@@ -143,91 +140,21 @@ fun CorpsScreen() {
                 if (sel == m) MuscleDetail(m, log, st, gear, MU.V[m]!!, MU.tot)
             }
         }
-        // à ménager : frise des prochaines 48 h (améliorations de design, 13 décembre 2026) ; les lignes détaillées derrière « Voir les … »
+        // à ménager : frise des 48 h retirée (Philippe, 14 décembre 2026 12 h 33 : « On enlève la timeline ») ; repliée, la liste montre
+        // les trois muscles les moins récupérés, « Voir les … » affiche tous les muscles
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Cap(if (tired.isNotEmpty()) t("À ménager", "Go easy on") else t("Tous tes muscles sont prêts", "All your muscles are ready"), Modifier.weight(1f))
             Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).clickable { all = !all }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 Text(if (all) t("Réduire", "Show less") else t("Voir les ${Recovery.MUS.size}", "See all ${Recovery.MUS.size}"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
-        if (tired.isNotEmpty()) Frise(tired, MU, reprise) { m -> open(m) }
+        // jour de repos : prochaine vraie séance possible (repère bleu de l'ancienne frise, gardé en une ligne)
+        if (reprise != null) Text(t("Prochaine séance possible : ", "Next workout possible: ") + Recup.quand(reprise), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (all) {
             tired.forEach { row(it) }
             // liste dépliée : les muscles prêts ont leur propre titre, plus sous « À ménager » (Philippe, 10 décembre 2026 9 h 47 : « 2. Ok »)
             if (tired.isNotEmpty() && ready.isNotEmpty()) Cap(t("Prêts à travailler", "Ready to train"), Modifier.padding(top = 6.dp))
             ready.forEach { row(it) }
-        }
-    }
-}
-
-/** Frise « À ménager » : de maintenant à +48 h, chaque muscle à ménager sur une ligne, sa barre allant jusqu'au moment où il sera prêt
- *  (au-dessus de 80 %) ; minuits en pointillés, et trait bleu au moment où la prochaine vraie séance redevient possible (jour de repos).
- *  Toucher une ligne ouvre la fiche du muscle. */
-@Composable
-private fun Frise(tired: List<String>, MU: Recovery.State, reprise: Long?, onOpen: (String) -> Unit) {
-    val H = 48f; val now = System.currentTimeMillis(); val z = java.time.ZoneId.systemDefault()
-    // minuits dans la fenêtre, avec le jour qui commence (« lun. »)
-    val nuits = remember(now / 3_600_000L, L.en) { (1..2).mapNotNull { k ->
-        val d = java.time.LocalDate.now(z).plusDays(k.toLong()); val f = ((d.atStartOfDay(z).toInstant().toEpochMilli() - now) / 3.6e6 / H).toFloat()
-        if (f in 0f..1f) f to d.format(java.time.format.DateTimeFormatter.ofPattern("EEE", L.loc)) else null } }
-    val fR = reprise?.let { ((it - now) / 3.6e6 / H).toFloat() }?.takeIf { it in 0f..1f }
-    val brand = C.brand; val grid = C.line; val ok = C.effort; val card = C.card1
-    Column(Modifier.fillMaxWidth().glam().padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(t("Quand chaque muscle sera prêt (+ de 80 %)", "When each muscle will be ready (80%+)"), color = C.muted, fontSize = 12.sp)
-        if (reprise != null) Text(t("Prochaine séance possible : ", "Next workout possible: ") + Recup.quand(reprise), color = brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
-        // repères du haut : jours (à minuit) et prochaine séance
-        Axe(listOf(0f to t("maintenant", "now")) + nuits.map { it.first to it.second } + listOfNotNull(fR?.let { it to t("séance", "workout") }),
-            listOf(C.muted) + nuits.map { C.muted } + listOfNotNull(fR?.let { brand }), Modifier.padding(top = 8.dp))
-        Column(Modifier.fillMaxWidth().drawBehind {
-            val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-            nuits.forEach { (f, _) -> drawLine(grid, Offset(f * size.width, 0f), Offset(f * size.width, size.height), 1.dp.toPx(), pathEffect = dash) }
-            drawLine(grid, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
-            fR?.let { f -> drawLine(brand, Offset(f * size.width, 0f), Offset(f * size.width, size.height), 2.dp.toPx()) }
-        }) {
-            tired.forEach { m ->
-                val r = MU.R[m]!!; val ov = MU.over(m); val h = MU.ready[m]
-                val c = (if (ov) Recovery.overCol() else Recovery.recCol(r, C.rgb(C.danger), C.rgb(C.warm), C.rgb(C.effort))).col()
-                val quandTxt = if (h == null) t("prêt dans + de 5 j", "ready in 5+ d") else t("prêt dans ~", "ready in ~") + dureeTxt(h)
-                val f = ((h ?: 1000) / H).coerceAtMost(1f)
-                Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = t("Ouvrir la fiche", "Open details")) { onOpen(m) }
-                    .semantics(mergeDescendants = true) { contentDescription = fr.pgragnic.force.mus(m) + ", $r %, " + etatTxt(r, ov) + ", " + quandTxt }
-                    .padding(vertical = 6.dp), verticalArrangement = Arrangement.Center) {
-                    // ligne courte (nom, « surchargé » en rouge à sa suite, puis « 71 % · dans ~13 h ») : le nom ne se coupe plus en deux
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(androidx.compose.ui.text.buildAnnotatedString {
-                            append(fr.pgragnic.force.mus(m))
-                            if (ov) { pushStyle(androidx.compose.ui.text.SpanStyle(color = c, fontSize = 12.sp)); append(t("  surchargé", "  overloaded")); pop() } },
-                            color = C.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 6.dp, end = 8.dp))
-                        Text("$r % · " + (if (h == null) t("+ de 5 j", "5+ d") else t("dans ~", "in ~") + dureeTxt(h)), color = C.muted, fontSize = 12.sp)
-                    }
-                    // barre : couleur actuelle du muscle jusqu'au vert « prêt », pastille verte au moment où il sera prêt
-                    Canvas(Modifier.fillMaxWidth().padding(top = 4.dp).height(14.dp)) {
-                        val y = size.height / 2; val th = 6.dp.toPx(); val x = f * size.width
-                        drawLine(grid, Offset(th / 2, y), Offset(size.width - th / 2, y), th, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(c, if (h != null && h <= H) ok else c), 0f, x.coerceAtLeast(th)),
-                            Offset(th / 2, y), Offset(x.coerceAtLeast(th) - th / 2, y), th, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        if (h != null && h <= H) { drawCircle(card, 6.dp.toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))
-                            drawCircle(ok, 4.5f.dp.toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y)) }
-                    }
-                }
-            }
-        }
-        // repères du bas : heures depuis maintenant
-        Axe(listOf(0f to "0 h", .25f to "+12 h", .5f to "+24 h", .75f to "+36 h", 1f to "+48 h"), List(5) { C.muted }, Modifier.padding(top = 2.dp))
-    }
-}
-
-/** Ligne de repères placés à une fraction de la largeur (centrés, gardés dans la carte ; un repère qui en chevaucherait un autre est omis). */
-@Composable
-private fun Axe(marks: List<Pair<Float, String>>, cols: List<Color>, modifier: Modifier = Modifier) {
-    androidx.compose.ui.layout.Layout(content = { marks.forEachIndexed { i, (_, s) -> Text(s, color = cols[i], fontSize = 12.sp, maxLines = 1) } }, modifier = modifier.fillMaxWidth()) { ms, cs ->
-        val ps = ms.map { it.measure(cs.copy(minWidth = 0)) }; val w = cs.maxWidth; val h = ps.maxOfOrNull { it.height } ?: 0
-        layout(w, h) {
-            var right = Int.MIN_VALUE; val gap = 6.dp.roundToPx()
-            ps.indices.sortedBy { marks[it].first }.forEach { i -> val p = ps[i]
-                val x = (marks[i].first * w - p.width / 2f).roundToInt().coerceIn(0, maxOf(0, w - p.width))
-                if (x >= right + gap) { p.place(x, 0); right = x + p.width } }
-        }
+        } else tired.take(3).forEach { row(it) }
     }
 }
 
