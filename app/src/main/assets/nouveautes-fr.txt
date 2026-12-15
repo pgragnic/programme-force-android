@@ -1,4 +1,5 @@
 1.2.48 · 15 décembre 2026
+• Animations corrigées : dos plat sur les exercices penchés, dips, pompes sur les genoux, pont sur une jambe, chaise contre le mur
 • Crunch medicine ball : ballon sur le haut de la poitrine
 
 1.2.47 · 15 décembre 2026
