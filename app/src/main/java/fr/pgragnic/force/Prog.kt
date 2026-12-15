@@ -775,7 +775,7 @@ object Prog {
 
     /** Pause entre deux séries choisie selon l'exercice (Philippe, 1er décembre 2026 18 h 31 : « Choisis les temps de pause en fonction des exercices » ;
      *  18 h 33 : « 1. B » (réglage Courte / Normale / Longue qui décale toutes les pauses), « 2. Max 60 secondes ») :
-     *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s, Longue +30 s ; 15 s au moins, 60 s au plus. */
+     *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s (15 s au moins) ; Longue : 120 s, 75 s et 60 s (15 décembre 2026). */
     val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "abwheel", "kneeraise", "kbhalo")
     val PAUSE_45 = setOf("revcurl", "wristcurl", "curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
         "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
@@ -783,9 +783,11 @@ object Prog {
     fun restLevel(restS: Int) = if (restS <= 30) -1 else if (restS >= 60) 1 else 0
     fun pauseOf(id: String, restS: Int, obj: String? = GearStore.g.value.obj): Int {
         val base = if (id in PAUSE_30) 30 else if (id in PAUSE_45) 45 else 60
-        // exception en prise de muscle : jusqu'à 90 s sur les gros exercices (Philippe, 4 décembre 2026 1 h 53 : « exception à 90 s sur les gros exercices »)
-        val max = if (obj == "muscle" && base == 60) 90 else 60
-        return (base + when (restLevel(restS)) { -1 -> -15; 1 -> 30; else -> 0 }).coerceIn(15, max)
+        // Longue : plafonds relevés avec les charges qui montent, 2 min sur les gros exercices, 75 s en isolation, 60 s en gainage et abdos,
+        // quel que soit l'objectif (Philippe, 15 décembre 2026 17 h 46 : « comme les charges augmentent je pense qu'il faudrait rallonger
+        // les pauses ? » ; 17 h 47, à « A. Relever les plafonds » : « A ») ; remplace l'exception de 90 s en prise de muscle du 4 décembre
+        if (restLevel(restS) == 1) return when (base) { 30 -> 60; 45 -> 75; else -> 120 }
+        return (base + if (restLevel(restS) == -1) -15 else 0).coerceIn(15, 60)
     }
 
     /** Pause pour changer de côté au milieu d'un exercice unilatéral (retour de Philippe : « Sur le rowing il n'y a pas de pause (5 secondes par exemple) pour changer de mains »). */

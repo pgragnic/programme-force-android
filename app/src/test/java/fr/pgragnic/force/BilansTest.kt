@@ -201,11 +201,12 @@ class BilansTest {
         assertTrue(Recup.titre(bas), Recup.titre(bas).startsWith("Bas · "))
     }
 
-    @Test fun pauseDe90sEnPriseDeMuscle() {
-        assertEquals(90, Prog.pauseOf("squat", 60, "muscle"))
+    @Test fun pauseLongueRelevee() {
+        assertEquals(120, Prog.pauseOf("squat", 60, "muscle"))
+        assertEquals(120, Prog.pauseOf("squat", 60, "forme"))
         assertEquals(60, Prog.pauseOf("squat", 45, "muscle"))
-        assertEquals(60, Prog.pauseOf("squat", 60, "forme"))
-        assertEquals(60, Prog.pauseOf("curl", 60, "muscle"))   // isolation : 60 s au plus
+        assertEquals(75, Prog.pauseOf("curl", 60, "muscle"))
+        assertEquals(60, Prog.pauseOf("plank", 60, "forme"))
     }
 
     @Test fun priseDeMuscleUneSerieDePlusSurLesGrosExercices() {
