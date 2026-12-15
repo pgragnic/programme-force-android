@@ -86,7 +86,7 @@ class LogiqueTest {
         assertEquals(45, Prog.pauseOf("squat", 30)); assertEquals(15, Prog.pauseOf("plank", 30))
         assertEquals(120, Prog.pauseOf("squat", 60)); assertEquals(75, Prog.pauseOf("curl", 90)); assertEquals(60, Prog.pauseOf("plank", 60))
         for (c in cycles()) for (s in seances(c)) for (r in listOf(30, 45, 60, 90))
-            Prog.phases(c, 0, s, r, st, emptyList()).filter { it.k == "rest" }.forEach { assertTrue("$c$s : pause ${it.dur} s", it.dur in 15.0..60.0) }
+            Prog.phases(c, 0, s, r, st, emptyList()).filter { it.k == "rest" }.forEach { assertTrue("$c$s : pause ${it.dur} s", it.dur in 15.0..120.0) }
     }
 
     @Test fun plafondDeDureeRespecte() {
