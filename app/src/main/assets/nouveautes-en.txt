@@ -1,4 +1,4 @@
-1.2.46 · December 14, 2026
+1.2.46 · December 15, 2026
 • Long rest: 2 min on big lifts, 75 s on isolation
 • Body: 48-hour timeline removed, muscles to rest shown as a list
 
