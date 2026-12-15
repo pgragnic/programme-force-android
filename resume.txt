@@ -1,0 +1,2 @@
+58 poses sans remarque sur 77 ; poses modifiées : crunch
+Aucune régression.
