@@ -833,12 +833,10 @@ object Prog {
         val c = lt - rep * q.rt
         val ph = if (c < tp[0]) 0 else if (c < tp[0] + tp[1]) 1 else if (c < tp[0] + tp[1] + tp[2]) 2 else 3
         val txt = (if (q.inv) listOf("Descends", "Tiens", "Monte", "") else listOf("Monte", "Tiens", "Descends", ""))[ph]
-        // Annonces placées dans la phase la plus longue (la descente) de la répétition d'avant, pour ne pas couvrir « Monte » (retour de Philippe :
-        // « Et dernière et monte se chevauchent »)
-        val L = tp.indices.maxBy { tp[it] }; val st = tp.take(L).sum()
-        if (ph == L && c >= st + tp[L] * .4) {
-            if (rep == q.reps - 2) return ("$h-$rep-n" to t("Dernière", "Last one"))
-        }
+        // « Dernière » dit au début de la dernière répétition, dans la même phrase que « Monte » pour ne pas se chevaucher (Philippe,
+        // 15 décembre 2026 : « J'ai l'impression que depuis la dernière version, il y a une répétition de plus après le dernière ? » ;
+        // 18 h 10 : « Dernière, option B ») ; avant, il était dit pendant la descente de l'avant-dernière répétition
+        if (ph == 0 && rep == q.reps - 1 && q.reps > 1) return ("$h-$rep-$ph" to t("Dernière, ", "Last one, ") + tr(txt).lowercase())
         return ("$h-$rep-$ph" to txt)
     }
 

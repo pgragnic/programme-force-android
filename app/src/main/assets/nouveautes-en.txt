@@ -1,3 +1,7 @@
+1.2.47 · December 15, 2026
+• Weighted crunch: dumbbell on the upper chest
+• Voice: "Last one" said at the start of the last rep
+
 1.2.46 · December 15, 2026
 • Long rest: 2 min on big lifts, 75 s on isolation
 • Body: 48-hour timeline removed, muscles to rest shown as a list
