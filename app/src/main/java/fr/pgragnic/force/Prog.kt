@@ -425,11 +425,12 @@ object Prog {
     fun computeLoads(log: List<Entry>, st: Settings) {
         val L = HashMap<String, DoubleArray>()
         EX.values.forEach { if (hasDb(it.id)) L[it.id] = doubleArrayOf(gear.seeds[it.id] ?: startLoad(it.id), 0.0, 0.0, ISO_MIN.toDouble()) }
-        ups.clear(); baisses.clear(); parCoach.clear()
+        ups.clear(); baisses.clear(); parCoach.clear(); bwq.clear()
         val hist = HashMap<String, MutableList<Pair<Long, Double>>>(); val last = HashMap<String, Long>()
         log.sortedBy { it.d }.forEach { e ->
             if (isDl(e.w)) return@forEach
             e.ex.forEach { x ->
+                if (x.kg <= 0 && bwDp(x.id)) { bwStep(x, e.d); return@forEach }
                 val q = L[x.id] ?: return@forEach
                 if (x.kg <= 0) return@forEach
                 if (x.id in ISO_DP) { isoStep(x, q, e.d, hist, last); return@forEach }
@@ -537,6 +538,42 @@ object Prog {
         } else q[2] = 0.0
     }
 
+    /** Progression des exercices au poids du corps (Philippe, 16 décembre 2026 13 h 39, capture de Progrès → Semaine, bird dog 10 · 10
+     *  pour 8 : « Oui c'est trop facile, est-ce que l'application le remplacera ? » ; 13 h 50, à « A. Progression au poids du corps,
+     *  B. Passage à une variante plus dure, C. A puis B » : « Option C »). Étape A : deux séances faciles (toutes les séries faites
+     *  avec 3 répétitions ou plus en réserve, 2 répétitions ou plus au-delà de l'objectif à la série la plus dure, ou ressenti « Facile ») → 2 répétitions de plus, jusqu'à $BW_MAX ; puis maintien de 3 s en
+     *  haut du mouvement ; deux séances manquées → on revient d'un cran. Étape B (variante plus dure) : annoncée, liste à valider.
+     *  Par exercice : [répétitions en plus, maintien (0 / 1), séances faciles, séances manquées, au maximum (0 / 1)]. */
+    val bwq = HashMap<String, DoubleArray>()
+    const val BW_MAX = 15
+    const val BW_HOLD = 3.0
+    fun bwDp(id: String) = EX[id]?.let { it.lt == "bw" && it.m != "time" } == true
+    fun bwBonus(id: String, w: Int) = if (isDl(w)) 0 else bwq[id]?.get(0)?.toInt() ?: 0
+    fun bwHold(id: String, w: Int) = !isDl(w) && (bwq[id]?.get(1) ?: 0.0) > 0
+    private fun bwStep(x: ExRec, d: Long) {
+        val q = bwq.getOrPut(x.id) { doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0) }; val nm = t(x.n, tr(x.n))
+        fun line(c: String, fr: String, en: String) { ups.getOrPut(d) { mutableListOf() }.add(c + t("$nm : $fr", "$nm: $en")) }
+        val facile = x.done >= x.target && x.f != "Difficile" &&
+            (x.f == "Facile" || x.done >= x.target + 2 || (x.sets.isNotEmpty() && x.sets.all { (it.res ?: 0) >= 3 }))
+        if (facile) {
+            q[3] = 0.0; q[2]++
+            if (q[2] < 2) { line("=", "séance facile 1 sur 2 avant la hausse", "easy workout 1 of 2 before the increase"); return }
+            q[2] = 0.0
+            when {
+                x.target + 2 <= BW_MAX -> { q[0] += 2; line("↑", "${x.target + 2} répétitions", "${x.target + 2} reps") }
+                q[1] == 0.0 -> { q[1] = 1.0; line("↑", "maintien de ${BW_HOLD.toInt()} s en haut du mouvement", "${BW_HOLD.toInt()} s hold at the top") }
+                else -> { q[4] = 1.0; line("=", "au maximum ($BW_MAX répétitions, maintien), variante plus dure à venir", "at the maximum ($BW_MAX reps, hold), harder variation coming") }
+            }
+        } else if (x.done < x.target - 1) {
+            q[2] = 0.0; q[3]++
+            if (q[3] >= 2) {
+                q[3] = 0.0; q[4] = 0.0
+                if (q[1] > 0) { q[1] = 0.0; line("↓", "sans maintien (répétitions manquées 2 fois)", "no hold (reps missed twice)") }
+                else if (q[0] > 0) { q[0] = maxOf(0.0, q[0] - 2); line("↓", "${x.target - 2} répétitions (répétitions manquées 2 fois)", "${x.target - 2} reps (reps missed twice)") }
+            }
+        } else { q[2] = 0.0; q[3] = 0.0 }
+    }
+
     fun kgOf(id: String, w: Int, st: Settings): Double { val q = loads[id] ?: return 0.0; return if (isDl(w)) nextStep(id, q[0], -1) else q[0] }
 
     /** Disques à mettre de chaque côté d'un haltère réglable pour obtenir kg. */
@@ -581,11 +618,17 @@ object Prog {
         val e = EX[id]!!; val W = W(w)
         if (e.m == "time") return Work(W.pl.toDouble(), 0, 0.0, listOf(1.5, 1.5, 1.5, 1.5), "${W.pl} s")
         // isolation des bras et des épaules : 12 à 15 répétitions selon la progression (décharge : répétitions de la semaine)
-        val reps = if (id in ISO_DP && !isDl(w)) isoReps(id)
+        val reps0 = if (id in ISO_DP && !isDl(w)) isoReps(id)
             else max(5, W.r + e.dr + if (e.lt == "bw" || e.lt == "band") Gear.repsFor(gear.obj) else Gear.repsFor(gear.obj) / 2)
-        if (e.m == "alt") return Work(reps * 2 * 3.0, reps, 3.0, listOf(1.0, 1.0, 1.0, 0.0), t("$reps / côté", "$reps / side"))
-        val tp = e.tp ?: W.tp; val rt = tp.sum(); val n = if (e.m == "uni") reps * 2 else reps
-        return Work(n * rt + (if (e.m == "uni") SWAP else 0.0), reps, rt, tp, "$reps" + if (e.m == "uni") t(" / côté", " / side") else " reps")
+        // poids du corps : répétitions en plus (jusqu'à BW_MAX) et maintien en haut, d'après les séances faciles (bwStep)
+        val reps = if (bwDp(id) && bwBonus(id, w) > 0) maxOf(reps0, minOf(BW_MAX, reps0 + bwBonus(id, w))) else reps0
+        val hold = bwDp(id) && bwHold(id, w)
+        val tient = if (hold) t(" · tiens ${BW_HOLD.toInt()} s", " · hold ${BW_HOLD.toInt()} s") else ""
+        if (e.m == "alt") { val tpa = listOf(1.0, if (hold) BW_HOLD else 1.0, 1.0, 0.0); val rta = tpa.sum()
+            return Work(reps * 2 * rta, reps, rta, tpa, t("$reps / côté", "$reps / side") + tient) }
+        val tp = (e.tp ?: W.tp).let { if (hold && it.size > 1) it.toMutableList().also { m -> m[1] = maxOf(m[1], BW_HOLD) } else it }
+        val rt = tp.sum(); val n = if (e.m == "uni") reps * 2 else reps
+        return Work(n * rt + (if (e.m == "uni") SWAP else 0.0), reps, rt, tp, "$reps" + (if (e.m == "uni") t(" / côté", " / side") else " reps") + tient)
     }
 
     private class Sim(val ch: Int, val stops: Int, val steps: List<IntArray?>, val kgs: List<Double>)

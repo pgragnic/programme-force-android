@@ -1,4 +1,5 @@
 1.2.48 · December 15, 2026
+• Bodyweight: 2 more reps after two easy workouts, up to 15, then a 3 s hold
 • Fixed animations: flat back on bent-over moves, dips, knee push-ups, single-leg bridge, wall sit
 • Medicine ball crunch: ball on the upper chest
 
