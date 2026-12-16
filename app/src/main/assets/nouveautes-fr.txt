@@ -1,4 +1,5 @@
 1.2.48 · 15 décembre 2026
+• Au maximum, variante plus dure : pompes, squat, fentes, crunch, dead bug, bird dog, dips, mollets
 • Poids du corps : 2 répétitions de plus après deux séances faciles, jusqu'à 15, puis maintien de 3 s
 • Animations corrigées : dos plat sur les exercices penchés, dips, pompes sur les genoux, pont sur une jambe, chaise contre le mur
 • Crunch medicine ball : ballon sur le haut de la poitrine

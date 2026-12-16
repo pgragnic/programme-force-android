@@ -257,13 +257,14 @@ object Prog {
     fun toolKey(id: String): String = EX[id]?.eq?.map { it.split("|").first() }?.lastOrNull { it != "db" } ?: ""
 
     private var weekCache: Triple<Int, Gear, Map<String, List<String>>>? = null
+    private var weekVer = -1
     /**
      * Exercices de chaque séance de la semaine. Chaque matériel coché reçoit au moins un emplacement s'il en a un possible
      * (demande de Philippe : « je veux que ça devienne vrai pour tous les matériels ») ; les matériels qui ont le moins
      * d'emplacements possibles passent en premier ; sans exercice propre possible, on garde le choix habituel (pick).
      */
     fun week(c: Int, g: Gear = gear): Map<String, List<String>> {
-        weekCache?.let { if (it.first == c && it.second == g) return it.third }
+        weekCache?.let { if (it.first == c && it.second == g && weekVer == bwVer) return it.third }
         val S = sess(c, g); val sig = SIG[if (c % 2 == 0) "SESS2" else "SESS1"] ?: emptyMap()
         val cands = S.keys.sorted().associateWith { s -> S[s]!!.ex.map { slot -> (sig[s]?.get(slot) ?: emptyList()).filter { ok(it, g) && toolKey(it).isNotEmpty() } } }
         val count = HashMap<String, Int>(); cands.values.flatten().forEach { l -> l.map { toolKey(it) }.toSet().forEach { count[it] = (count[it] ?: 0) + 1 } }
@@ -281,8 +282,10 @@ object Prog {
             S[s]!!.ex.mapIndexedNotNull { i, slot -> chosen[s to i] ?: cands[s]!![i].firstOrNull()?.takeIf { it == sig[s]?.get(slot)?.firstOrNull() } ?: pick(slot, g) }
                 // remplacements choisis à la main dans la fiche de l'exercice (« Remplacer »)
                 .map { x -> g.swaps[x]?.takeIf { ok(it, g) } ?: x }.distinct()
+                // exercices au poids du corps au maximum : variante plus dure, si elle n'est pas déjà dans la séance (étape B)
+                .let { l -> val taken = HashSet(l); l.map { x -> harder(x, g, taken - x).also { taken += it } } }.distinct()
         }
-        weekCache = Triple(c, g, out); return out
+        weekCache = Triple(c, g, out); weekVer = bwVer; return out
     }
 
     /** Exercice d'origine quand celui-ci est un remplacement choisi à la main. */
@@ -425,7 +428,7 @@ object Prog {
     fun computeLoads(log: List<Entry>, st: Settings) {
         val L = HashMap<String, DoubleArray>()
         EX.values.forEach { if (hasDb(it.id)) L[it.id] = doubleArrayOf(gear.seeds[it.id] ?: startLoad(it.id), 0.0, 0.0, ISO_MIN.toDouble()) }
-        ups.clear(); baisses.clear(); parCoach.clear(); bwq.clear()
+        ups.clear(); baisses.clear(); parCoach.clear(); bwq.clear(); bwVer++
         val hist = HashMap<String, MutableList<Pair<Long, Double>>>(); val last = HashMap<String, Long>()
         log.sortedBy { it.d }.forEach { e ->
             if (isDl(e.w)) return@forEach
@@ -550,6 +553,20 @@ object Prog {
     fun bwDp(id: String) = EX[id]?.let { it.lt == "bw" && it.m != "time" } == true
     fun bwBonus(id: String, w: Int) = if (isDl(w)) 0 else bwq[id]?.get(0)?.toInt() ?: 0
     fun bwHold(id: String, w: Int) = !isDl(w) && (bwq[id]?.get(1) ?: 0.0) > 0
+    /** Étape B : variante plus dure une fois au maximum (Philippe, 16 décembre 2026 15 h 46, à la liste proposée : « Cette liste me
+     *  convient, pour le bird dog : dead Bug lesté »). Premier exercice faisable avec le matériel ; la variante a ensuite sa propre progression. */
+    val HARDER = mapOf("wallpush" to listOf("incline"), "incline" to listOf("pushup"), "squatpdc" to listOf("lungebw"),
+        "lungebw" to listOf("bulgarian"), "crunchbw" to listOf("crunch", "medcrunch"), "deadbug" to listOf("dbugw"),
+        "chairdip" to listOf("dips"), "calfbw" to listOf("calf1"), "birddog" to listOf("dbugw"))
+    fun bwMax(id: String) = (bwq[id]?.get(4) ?: 0.0) > 0
+    /** Exercice proposé à la place de [id] s'il est au maximum (en chaîne : pompes contre le mur → sur les genoux → classiques). */
+    fun harder(id: String, g: Gear = gear, taken: Set<String> = emptySet()): String {
+        var cur = id; val seen = HashSet<String>()
+        while (bwMax(cur) && seen.add(cur)) cur = HARDER[cur]?.firstOrNull { ok(it, g) && it !in taken } ?: break
+        return cur
+    }
+    var bwVer = 0; private set
+
     private fun bwStep(x: ExRec, d: Long) {
         val q = bwq.getOrPut(x.id) { doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0) }; val nm = t(x.n, tr(x.n))
         fun line(c: String, fr: String, en: String) { ups.getOrPut(d) { mutableListOf() }.add(c + t("$nm : $fr", "$nm: $en")) }
@@ -562,7 +579,10 @@ object Prog {
             when {
                 x.target + 2 <= BW_MAX -> { q[0] += 2; line("↑", "${x.target + 2} répétitions", "${x.target + 2} reps") }
                 q[1] == 0.0 -> { q[1] = 1.0; line("↑", "maintien de ${BW_HOLD.toInt()} s en haut du mouvement", "${BW_HOLD.toInt()} s hold at the top") }
-                else -> { q[4] = 1.0; line("=", "au maximum ($BW_MAX répétitions, maintien), variante plus dure à venir", "at the maximum ($BW_MAX reps, hold), harder variation coming") }
+                else -> { q[4] = 1.0
+                    val v = HARDER[x.id]?.firstOrNull { ok(it) }?.let { EX[it]?.n }
+                    if (v != null) line("↑", "au maximum ($BW_MAX répétitions, maintien), place à : $v", "at the maximum ($BW_MAX reps, hold), next: ${tr(v)}")
+                    else line("=", "au maximum ($BW_MAX répétitions, maintien)", "at the maximum ($BW_MAX reps, hold)") }
             }
         } else if (x.done < x.target - 1) {
             q[2] = 0.0; q[3]++

@@ -60,6 +60,28 @@ class PoidsDuCorpsTest {
         Prog.computeLoads(listOf(s(0), s(3)), st); assertEquals(r0 + 2, Prog.work("birddog", 1).reps)
     }
 
+    /** Séances faciles jusqu'au maximum (15 répétitions, puis maintien, puis deux séances de plus). */
+    private fun auMaximum(id: String): List<Entry> {
+        Prog.computeLoads(emptyList(), st); val log = ArrayList<Entry>(); var d = 0
+        repeat(12) { if (!Prog.bwMax(id)) { val r = Prog.work(id, 1).reps; log += facile(d, id, r); log += facile(d + 2, id, r); d += 4; Prog.computeLoads(log, st) } }
+        return log
+    }
+
+    @Test fun birdDogAuMaximumDevientDeadBugLeste() {
+        auMaximum("birddog"); assertTrue(Prog.bwMax("birddog"))
+        assertEquals("dbugw", Prog.harder("birddog"))
+        assertEquals("sans haltères, on garde le bird dog", "birddog", Prog.harder("birddog", base.copy(items = setOf("mat"))))
+        assertEquals("variante déjà dans la séance : on garde", "birddog", Prog.harder("birddog", base, setOf("dbugw")))
+    }
+
+    @Test fun pompesEnChaine() {
+        val log = ArrayList(auMaximum("wallpush")); assertEquals("incline", Prog.harder("wallpush"))
+        var d = 100; repeat(12) { if (!Prog.bwMax("incline")) { val r = Prog.work("incline", 1).reps; log += facile(d, "incline", r); log += facile(d + 2, "incline", r); d += 4; Prog.computeLoads(log, st) } }
+        assertEquals("pushup", Prog.harder("wallpush"))
+    }
+
+    @Test fun pasDeVariantePourLeSuperman() { auMaximum("superman"); assertEquals("superman", Prog.harder("superman")) }
+
     @Test fun chargesInchangees() {
         Prog.computeLoads(emptyList(), st); assertFalse(Prog.bwDp("floor")); assertFalse(Prog.bwDp("plank"))
     }
