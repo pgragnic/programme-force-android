@@ -407,20 +407,20 @@ object Prog {
 
     // ---------- plafond de progression hebdomadaire ----------
     // Demande de Philippe (10 novembre 2026) : « Oui pour un plafond de progression hebdomadaire, plus prudent pour les débutants et après 50 ans ».
-    // + 10 % par semaine au plus ; + 5 % pour un débutant ou à partir de 50 ans. Si le plus petit cran disponible dépasse
-    // le plafond (petites charges), ce cran est permis au plus une fois toutes les deux semaines.
+    // + 10 % par semaine au plus, pour tous depuis le 17 décembre 2026 (avant : + 5 % pour un débutant ou à partir de 50 ans).
+    // Si le plus petit cran disponible dépasse le plafond (petites charges), ce cran est permis au plus une fois toutes les deux semaines.
     const val DAY = 86_400_000L
 
-    /** Profil prudent : débutant ou 50 ans et plus. */
-    fun prudent(g: Gear = gear) = g.level == 0 || (g.age() ?: 0) >= 50
-
-    /** Hausse de charge maximale sur 7 jours glissants (0,05 ou 0,10). */
-    fun weeklyCap(g: Gear = gear) = if (prudent(g)) .05 else .10
+    /** Hausse de charge maximale sur 7 jours glissants : +10 % pour tous (Philippe, 17 décembre 2026 22 h 28 : « Plafond de hausse par semaine ! » ;
+     *  à « Passer à 10 % par semaine » et « 10 % pour tous ») ; remplace le +5 % du profil prudent du 10 novembre 2026. */
+    @Suppress("UNUSED_PARAMETER") fun weeklyCap(g: Gear = gear) = .10
 
     /** Hausse permise ? hist = charges successives de l'exercice (date, charge), last = date de la dernière hausse ou du premier essai. */
     fun capOk(id: String, nk: Double, d: Long, hist: List<Pair<Long, Double>>, last: Long, g: Gear = gear): Boolean {
         val wait = d - last >= 14 * DAY
-        if (EX[id]?.lt == "band") return d - last >= (if (prudent(g)) 14 else 7) * DAY   // niveaux d'élastique : pas de pourcentage
+        // niveaux d'élastique : pas de pourcentage, un niveau de plus au plus tous les 7 jours, pour tous
+        // (Philippe, 17 décembre 2026 : « 7 jours pour tous » ; avant : 14 jours pour un débutant ou à partir de 50 ans)
+        if (EX[id]?.lt == "band") return d - last >= 7 * DAY
         val ref = hist.lastOrNull { it.first <= d - 7 * DAY }?.second ?: hist.firstOrNull()?.second ?: return true
         return nk <= ref * (1 + weeklyCap(g)) + 1e-6 || wait
     }

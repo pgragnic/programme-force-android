@@ -1,3 +1,6 @@
+1.2.49 · 17 décembre 2026
+• Charges : hausse jusqu'à +10 % par semaine pour tous (au lieu de +5 % après 50 ans ou pour un débutant), élastiques : un niveau de plus tous les 7 jours
+
 1.2.48 · 17 décembre 2026
 • Coach : suggestion du jour plus juste (pas du jour, muscles à ménager, sans lettre de séance)
 • Réglages → Exercices : tous les exercices par muscle, séances à venir, prochaine charge et projection sur 8 semaines

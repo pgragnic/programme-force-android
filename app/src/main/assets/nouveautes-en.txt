@@ -1,3 +1,6 @@
+1.2.49 · December 17, 2026
+• Loads: increases of up to +10% a week for everyone (instead of +5% over 50 or for beginners), bands: one level up every 7 days
+
 1.2.48 · December 17, 2026
 • Coach: more accurate daily tip (today's steps, muscles to rest, no workout letters)
 • Settings → Exercises: every exercise by muscle, upcoming workouts, next load and 8-week projection
