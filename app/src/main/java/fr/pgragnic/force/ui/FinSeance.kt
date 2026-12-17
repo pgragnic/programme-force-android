@@ -128,9 +128,11 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
         if (rows.isEmpty()) Text(t("Aucune série faite : rien à enregistrer.", "No set done: nothing to save."), color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
         OutlinedTextField(bw, { bw = it }, label = { Text("Poids du jour (facultatif, kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
         if (rows.isNotEmpty()) Button(onClick = {
-            val ex = recsOf(rows); val b = bw.replace(',', '.').toDoubleOrNull()
+            // séance en 3 fois : chaque exercice garde l'heure de son bloc pour la récupération (Blocs)
+            val maintenant = System.currentTimeMillis()
+            val ex = recsOf(rows).let { l -> if (bplan != null) l.map { x -> x.copy(t = maintenant) } else l }; val b = bw.replace(',', '.').toDoubleOrNull()
             // dépense du temps réellement passé (séance interrompue ou étapes passées : B7)
-            val e = Entry(d = System.currentTimeMillis(), c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
+            val e = Entry(d = maintenant, c = ses.c, w = ses.w, s = ses.s, f = overall(ex), rest = st.rest, ex = ex, bw = b, kcal = Prog.kcalOf(ses.secs, b ?: 80.0).takeIf { it > 0 }, dur = ses.runSec.toInt().takeIf { it >= 120 })
             val per = Badges.SEUIL
             val avant = runCatching { Badges.calcul(Store.log.value, per, e.d).gagnes }.getOrNull()
             val orig = ses.suiteOf?.let { d -> Store.log.value.firstOrNull { it.d == d } }

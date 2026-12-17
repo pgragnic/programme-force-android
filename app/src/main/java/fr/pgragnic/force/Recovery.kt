@@ -47,8 +47,9 @@ object Recovery {
     fun fatigueAt(t: Long, log: List<Entry>, days: List<DayRec>): Map<String, Double> {
         val F = MUS.associateWith { 0.0 }.toMutableMap()
         log.forEach { e ->
-            val h = (t - e.d) / 3.6e6; if (h < 0 || h >= MAXRT) return@forEach
             e.ex.forEach { x ->
+                // séance en 3 fois : heure réelle du bloc de l'exercice (Blocs)
+                val h = (t - (x.t ?: e.d)) / 3.6e6; if (h < 0 || h >= MAXRT) return@forEach
                 val mp = Prog.MAP[x.id] ?: return@forEach
                 val f = FEF[x.f] ?: FEF[e.f] ?: 1.0
                 val c = if (x.target > 0) min(1.2, max(.3, x.done.toDouble() / x.target)) else 1.0
@@ -78,7 +79,7 @@ object Recovery {
     private val MAXRT = RT.values.maxOrNull() ?: 72.0
     /** Séances et journées des 72 dernières heures, les seules qui comptent dans la fatigue à partir de [now] (revue du 12 décembre 2026,
      *  B14 : le calcul relisait tout l'historique 120 fois). */
-    fun recent(log: List<Entry>, now: Long) = log.filter { (now - it.d) / 3.6e6 < MAXRT }
+    fun recent(log: List<Entry>, now: Long) = log.filter { (now - (it.ex.mapNotNull { x -> x.t }.maxOrNull()?.coerceAtLeast(it.d) ?: it.d)) / 3.6e6 < MAXRT }
     private fun recentDays(days: List<DayRec>, now: Long) = days.filter { (now - dayTs(it)) / 3.6e6 < MAXRT }
 
     fun muscles(log0: List<Entry>, days0: List<DayRec>): State {

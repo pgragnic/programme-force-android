@@ -41,7 +41,10 @@ data class SetRec(val r: Int, val res: Int? = null)
 
 @kotlinx.serialization.Serializable
 data class ExRec(val id: String, val n: String, val kg: Double = 0.0, val target: Int, val unit: String = "reps",
-                 val sets: List<SetRec> = emptyList(), val done: Int, val f: String = "Juste bien")
+                 val sets: List<SetRec> = emptyList(), val done: Int, val f: String = "Juste bien",
+                 /** heure du bloc où l'exercice a été fait, séance en 3 fois (Blocs) : la récupération part de cette heure
+                  *  (Philippe, 17 décembre 2026 23 h 43 : « Heure réelle par bloc (Recommandé) ») ; null = heure de la séance */
+                 val t: Long? = null)
 
 @kotlinx.serialization.Serializable
 data class Entry(val d: Long, val c: Int = 1, val w: Int, val s: String, val f: String = "Juste bien",

@@ -77,4 +77,17 @@ class BlocsTest {
         val soir = java.time.LocalDate.of(2026, 12, 18).atTime(21, 0).atZone(z).toInstant().toEpochMilli()
         assertNull(Blocs.heureRappel(soir))
     }
+
+    @Test fun recuperationDepuisLHeureDuBloc() {
+        val H = 3_600_000L; val d0 = 1_000L * H
+        fun rec(id: String, t: Long?) = ExRec(id, id, 10.0, 10, sets = List(3) { SetRec(10, 2) }, done = 10, t = t)
+        // jambes faites au bloc 3, 8 heures après le bloc 1 : même fatigue qu'une séance faite à cette heure-là
+        val blocs = Entry(d = d0, w = 8, s = "A", ex = listOf(rec("floor", d0), rec("kbgoblet", d0 + 8 * H)))
+        val vraie = Entry(d = d0 + 8 * H, w = 8, s = "A", ex = listOf(rec("kbgoblet", null)))
+        val a = Recovery.fatigueAt(d0 + 10 * H, listOf(blocs), emptyList())["Quadriceps"]!!
+        val b = Recovery.fatigueAt(d0 + 10 * H, listOf(vraie), emptyList())["Quadriceps"]!!
+        assertEquals(b, a, 1e-9)
+        // avant le bloc 3, ses exercices ne comptent pas encore
+        assertEquals(0.0, Recovery.fatigueAt(d0 + 4 * H, listOf(blocs), emptyList())["Quadriceps"]!!, 1e-9)
+    }
 }
