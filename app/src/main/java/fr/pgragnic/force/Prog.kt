@@ -743,7 +743,8 @@ object Prog {
      */
     fun phases(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>, limite: Boolean = true): List<Phase> {
         // durée maximale habituelle, ou celle du jour décidée avec le coach si elle est plus courte
-        val cap = if (!limite) null else listOfNotNull(gear.maxMin, Adapt.maxMin).minOrNull()?.let { it * 60.0 }
+        // bloc d'une séance en 3 fois : environ 20 minutes avec la pause choisie (Blocs)
+        val cap = if (!limite) null else listOfNotNull(gear.maxMin, Adapt.maxMin, if (Blocs.actif) Blocs.MINUTES else null).minOrNull()?.let { it * 60.0 }
         val ns = HashMap<String, Int>()
         var P = build(c, w, s, restS, st, log, ns)
         if (cap == null) return P
@@ -781,7 +782,8 @@ object Prog {
                 (if (tools.isNotEmpty()) t(" · Prévois aussi ", " · Also have ") + tools.joinToString(", ") else ""),
             dur = if (first != null) 20.0 else 10.0, pose = "circle")
         // séance adaptée (récupération ou coach) : échauffement et étirements choisis d'après les exercices proposés (Echauf)
-        val adaptee = Suite.only == null && exo.filter { it !in Balance.extraIds || it in sessEx(c, s) }.toSet() != sessEx(c, s).toSet()
+        // bloc d'une séance en 3 fois : échauffement de 3 minutes pour les muscles du bloc (Blocs)
+        val adaptee = Blocs.actif || Suite.only == null && exo.filter { it !in Balance.extraIds || it in sessEx(c, s) }.toSet() != sessEx(c, s).toSet()
         val warm = if (adaptee) Echauf.warm(S.warm, exo, Recup.etat().R, gear.limits) else S.warm
         val cool = if (adaptee) Echauf.cool(S.cool, exo) else S.cool
         warm.map { upg(WARM_UP, it, s) }.forEachIndexed { i, k ->
@@ -804,7 +806,9 @@ object Prog {
                 }
             }
             val invOn = e.inv && e.m != "time" && e.m != "alt"
-            val ns = nsOver[id] ?: if (id in Balance.extraIds && id !in sessEx(c, s)) 2 else max(1, adaptSets(W.s + extraSets(id, w)) - Recup.less(c, pre, id))
+            // bloc d'une séance en 3 fois : une série de plus sur les gros exercices, hors décharge (Blocs)
+            val bloc = if (Blocs.actif && gros(id) && id !in CORE && !isDl(w)) 1 else 0
+            val ns = nsOver[id] ?: if (id in Balance.extraIds && id !in sessEx(c, s)) 2 else max(1, adaptSets(W.s + extraSets(id, w) + bloc) - Recup.less(c, pre, id))
             for (i in 1..ns) {
                 P += Phase("work", ei = ei, set = i, inv = invOn, blk = t("Exercice ${ei + 1}/${exo.size} · Série $i/${ns}", "Exercise ${ei + 1}/${exo.size} · Set $i/${ns}"), n = e.n,
                     det = t("Série $i/${ns} · ${wk.label} · ${load(id, w, st)}", "Set $i/${ns} · ${wk.label} · ${tr(load(id, w, st))}"), tip = e.tip, dur = wk.dur, pose = e.pose, ex = id, nodb = e.tool != "db" && e.tool != "kb",

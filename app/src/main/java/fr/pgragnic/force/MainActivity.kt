@@ -120,6 +120,31 @@ class MainActivity : ComponentActivity() {
         val cur = Live.ses
         val gear by GearStore.g.collectAsState(); val setup by setupOpen.collectAsState()
         val notifPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+        // lancement d'une séance (onglets Séance et Coach)
+        fun lancer() {
+            val st = Store.st.value
+            // « Terminer la séance X » : seulement les exercices restants, ajoutés ensuite à la séance d'origine (Suite)
+            val su = if (Suite.armed) Suite.get(this@MainActivity, Store.log.value) else null; Suite.armed = false
+            // séance en 3 fois (Blocs) : bloc suivant d'une séance commencée, ou bloc 1 d'une nouvelle séance (réglage ou bouton « En 3 fois »)
+            val plan = when {
+                su?.blocs != null -> Blocs.Plan(su.c, su.w, su.s, su.faits, su.blocs)
+                su == null && Blocs.voulu() -> Blocs.split(Prog.orderEx(st.c, st.s, st.w, st)).takeIf { it.size > 1 }?.let { Blocs.Plan(st.c, st.w, st.s, 0, it) }
+                else -> null
+            }
+            Blocs.demande = false; Blocs.uneFois = false
+            val P = when {
+                plan != null -> { Suite.only = plan.blocs.first(); Blocs.actif = true
+                    try { Prog.phases(plan.c, plan.w, plan.s, st.rest, st, Store.log.value) } finally { Suite.only = null; Blocs.actif = false }
+                        .also { it.firstOrNull { p -> p.k == "prep" }?.blk = t("Bloc ${plan.no}/${plan.total} · Préparation", "Block ${plan.no}/${plan.total} · Getting ready") } }
+                su != null -> { Suite.only = su.reste; try { Prog.phases(su.c, su.w, su.s, st.rest, st, Store.log.value) } finally { Suite.only = null } }
+                else -> Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
+            }
+            if (plan != null) Blocs.begin(this@MainActivity, plan) else Blocs.clear(this@MainActivity)
+            if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            val ses = if (su != null) fr.pgragnic.force.ui.Session(su.c, su.w, su.s, P, Live.voice(this@MainActivity)).also { it.suiteOf = su.d }
+                else fr.pgragnic.force.ui.Session(plan?.c ?: st.c, plan?.w ?: st.w, plan?.s ?: st.s, P, Live.voice(this@MainActivity))
+            Live.begin(this@MainActivity, ses)
+        }
         LaunchedEffect(cur) { keepOn(cur != null) }
         // visite guidée au premier lancement (aide contextuelle, maquette ⑧), toujours sur l'onglet Séance
         LaunchedEffect(gear.done, setup, cur) { if (gear.done && !setup && cur == null && !Tour.seen(this@MainActivity) && Tour.step.value < 0) { kotlinx.coroutines.delay(900); Tour.start() } }
@@ -197,22 +222,9 @@ class MainActivity : ComponentActivity() {
                 }) { pad ->
                     Box(Modifier.padding(pad)) {
                         when (tab) {
-                            0 -> SeanceScreen(onStart = {
-                                val st = Store.st.value
-                                // « Terminer la séance X » : seulement les exercices restants, ajoutés ensuite à la séance d'origine (Suite)
-                                val su = if (Suite.armed) Suite.get(this@MainActivity, Store.log.value) else null; Suite.armed = false
-                                val P = if (su != null) { Suite.only = su.reste; try { Prog.phases(su.c, su.w, su.s, st.rest, st, Store.log.value) } finally { Suite.only = null } }
-                                    else Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
-                                if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-                                Live.begin(this@MainActivity, (if (su != null) fr.pgragnic.force.ui.Session(su.c, su.w, su.s, P, Live.voice(this@MainActivity)).also { it.suiteOf = su.d }
-                                    else fr.pgragnic.force.ui.Session(st.c, st.w, st.s, P, Live.voice(this@MainActivity))))
-                            })
+                            0 -> SeanceScreen(onStart = { lancer() })
                             1 -> CorpsScreen()
-                            2 -> fr.pgragnic.force.ui.CoachTab(onStart = {
-                                val st = Store.st.value
-                                val P = Prog.phases(st.c, st.w, st.s, st.rest, st, Store.log.value)
-                                Live.begin(this@MainActivity, fr.pgragnic.force.ui.Session(st.c, st.w, st.s, P, Live.voice(this@MainActivity)))
-                            })
+                            2 -> fr.pgragnic.force.ui.CoachTab(onStart = { lancer() })
                             3 -> ProgresScreen(onSeance = { tab = 0 })   // états vides de Progrès : « Voir ma première séance » ouvre l'onglet Séance
                             else -> ReglagesScreen()
                         }

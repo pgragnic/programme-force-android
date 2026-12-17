@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -114,6 +115,9 @@ fun SeanceScreen(onStart: () -> Unit) {
     val rv = Store.ver.collectAsState().value
     val order = remember(st.c, st.w, st.s, log, gear, av, rv) { Prog.orderEx(st.c, st.s, st.w, st) }
     val P = remember(st.c, st.w, st.s, st.rest, log, gear, av, rv) { Prog.phases(st.c, st.w, st.s, st.rest, st, log) }
+    // séance en 3 fois (Blocs) : blocs par muscles et leurs étapes, pour la durée et les séries affichées
+    val blocs = remember(order, gear.blocs3) { if (gear.blocs3) Blocs.split(order).takeIf { it.size > 1 } else null }
+    val PB = remember(blocs, st.rest, log, av, rv) { blocs?.map { Blocs.phases(st.c, st.w, st.s, it, st, log) } }
     // ajustements du jour selon la récupération (Recup) : liste affichée dans la carte, « Séance d'origine » pour les annuler
     val rawOrder = remember(st.c, st.w, st.s, log, gear, av, rv) { Recup.without { Prog.orderEx(st.c, st.s, st.w, st) } }
     val baseRaw = remember(st.c, st.w, st.s, log, gear, av, rv) { if (Adapt.on || CoachState.genes.isNotEmpty() || CoachState.noGear != null) Adapt.without { Recup.without { Prog.orderEx(st.c, st.s, st.w, st) } } else rawOrder }
@@ -251,7 +255,9 @@ fun SeanceScreen(onStart: () -> Unit) {
             val minutes = ((P.sumOf { it.dur } + 59) / 60).toInt()
             val (icTheme, theme, themeLong) = themeSemaine(st.w)
             FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                InfoPicto(Icons.Default.Schedule, "$minutes min", t("Environ $minutes minutes", "About $minutes minutes"))
+                if (PB != null) { val mb = PB.maxOf { ((it.sumOf { p -> p.dur } + 59) / 60).toInt() }
+                    InfoPicto(Icons.Default.Schedule, "${PB.size} × $mb min", t("${PB.size} blocs d'environ $mb minutes dans la journée", "${PB.size} blocks of about $mb minutes during the day")) }
+                else InfoPicto(Icons.Default.Schedule, "$minutes min", t("Environ $minutes minutes", "About $minutes minutes"))
                 InfoPicto(Icons.Default.DateRange, "S${Prog.weekNo(st.w)}/${Prog.blockLen(st.w)}", t("Semaine ${Prog.weekNo(st.w)} sur ${Prog.blockLen(st.w)}", "Week ${Prog.weekNo(st.w)} of ${Prog.blockLen(st.w)}"))
                 InfoPicto(icTheme, theme, themeLong)
                 // séance réellement raccourcie par la durée maximale
@@ -292,6 +298,15 @@ fun SeanceScreen(onStart: () -> Unit) {
             }
             // suite d'une séance interrompue aujourd'hui (Suite) : terminer les exercices restants
             val suite = remember(log, jour) { Suite.get(cctx0, log) }
+            val blocSuivant = suite?.let { su -> su.blocs?.let { "${su.faits + 1}/${su.faits + it.size}" } }
+            if (suite?.blocs != null) Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
+                // séance en 3 fois (Blocs) : bloc suivant, conseillé 4 heures après la fin du précédent
+                val no = suite.faits + 1; val tot = suite.faits + suite.blocs.size; val b = suite.blocs.first()
+                Text(t("Bloc $no/$tot · ${titreCourt(b)}", "Block $no/$tot · ${titreCourt(b)}"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Blocs.heureRappel(suite.fin)?.let { h0 -> val h = java.time.Instant.ofEpochMilli(h0).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+                    if (h0 > System.currentTimeMillis()) Text(t("Conseillé à partir de ${h.hour} h ${"%02d".format(h.minute)} (rappel prévu)", "Best from ${"%d:%02d".format(h.hour, h.minute)} (reminder set)"), color = C.muted, fontSize = 12.sp, lineHeight = 16.sp) }
+                Text(b.joinToString(", ") { tr(Prog.EX[it]?.n ?: it) }, color = C.muted, fontSize = 12.sp, lineHeight = 16.sp)
+            } else
             if (suite != null) Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bg).padding(12.dp)) {
                 val h = java.time.Instant.ofEpochMilli(suite.d).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
                 Text(t("Séance interrompue à ${h.hour} h ${"%02d".format(h.minute)} : ${suite.reste.size} exercice${if (suite.reste.size > 1) "s" else ""} restant${if (suite.reste.size > 1) "s" else ""}",
@@ -302,10 +317,18 @@ fun SeanceScreen(onStart: () -> Unit) {
                     modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { if (Suite.get(cctx0, Store.log.value) != null) { Suite.armed = true; onStart() } else Store.ver.value++ }.padding(vertical = 4.dp))
             }
             Row(Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp).tourTarget("start").clip(RoundedCornerShape(26.dp)).background(C.brand)
-                .clickable { if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                // bloc suivant d'une séance en 3 fois commencée aujourd'hui : le bouton le lance (Blocs) ; suite d'hier : l'écran se met à jour (B10)
+                .clickable { if (blocSuivant != null) { if (Suite.get(cctx0, Store.log.value) != null) { Suite.armed = true; onStart() } else Store.ver.value++ }
+                    else if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PlayArrow, null, tint = C.onBrand); Spacer(Modifier.width(6.dp))
-                Text(t("C'est parti", "Let's go"), color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(when { blocSuivant != null -> t("Bloc $blocSuivant · C'est parti", "Block $blocSuivant · Let's go"); PB != null -> t("Bloc 1/${PB.size} · C'est parti", "Block 1/${PB.size} · Let's go"); else -> t("C'est parti", "Let's go") },
+                    color = C.onBrand, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
+            // « En 3 fois » pour cette séance seulement, ou « En une fois » quand le réglage « Séance en 3 fois » est actif (Blocs)
+            if (order.size > 1 && blocSuivant == null) Text(if (gear.blocs3) t("En une fois", "All at once") else t("En 3 fois", "In 3 blocks"), color = C.brand, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                    .clickable { if (gear.blocs3) Blocs.uneFois = true else Blocs.demande = true; if (share >= .4 || over.isNotEmpty()) warn = true else onStart() }
+                    .padding(horizontal = 12.dp).wrapContentHeight(Alignment.CenterVertically))
         }
         // tuiles à un seul chiffre
         val steps = remember(days) { val d = java.time.LocalDate.now().toString(); days.firstOrNull { it.date == d }?.steps }
@@ -325,9 +348,17 @@ fun SeanceScreen(onStart: () -> Unit) {
                 Text(t("Ce que tu vas faire", "What you'll do"), color = C.muted, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text(t("${order.size} exercice${if (order.size > 1) "s" else ""}", "${order.size} exercise${if (order.size > 1) "s" else ""}"), color = C.muted, fontSize = 13.sp)
             }
-            order.forEachIndexed { i, id ->
+            // séance en 3 fois : exercices rangés par bloc, avec un titre par bloc (Blocs)
+            val liste = blocs?.flatten() ?: order
+            val PP = PB?.flatten() ?: P
+            liste.forEachIndexed { i, id ->
+                blocs?.indexOfFirst { it.firstOrNull() == id }?.takeIf { it >= 0 }?.let { k ->
+                    val mb = ((PB!![k].sumOf { p -> p.dur } + 59) / 60).toInt()
+                    Text(t("Bloc ${k + 1} · ${titreCourt(blocs!![k])} · $mb min", "Block ${k + 1} · ${titreCourt(blocs!![k])} · $mb min"), color = C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = if (k > 0) 14.dp else 4.dp, bottom = 2.dp).semantics { heading() })
+                }
                 val e = Prog.EX[id]!!; val wk = Prog.work(id, st.w)
-                val line = "${P.count { it.k == "work" && it.ex == id }.takeIf { it > 0 } ?: W.s} × ${wk.label}" + Prog.load(id, st.w, st).takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                val line = "${PP.count { it.k == "work" && it.ex == id }.takeIf { it > 0 } ?: W.s} × ${wk.label}" + Prog.load(id, st.w, st).takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
                 // toucher un exercice ouvre sa fiche (aide contextuelle, maquette ⑥) ; liste plus compacte, vignette de 68 dp et pastille
                 // de couleur du muscle principal (Philippe, 13 décembre 2026 5 h 56, proposition 3 : « Ok »)
                 val mp = remember(id) { musclePrincipal(id) }

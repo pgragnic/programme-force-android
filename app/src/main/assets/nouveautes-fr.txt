@@ -1,3 +1,6 @@
+1.2.50 · 18 décembre 2026
+• Séance en 3 fois : 3 blocs d'environ 20 minutes dans la journée, par muscles, rappel 4 h après chaque bloc (Réglages → Mon programme, ou « En 3 fois » sur la carte)
+
 1.2.49 · 17 décembre 2026
 • Charges : hausse jusqu'à +10 % par semaine pour tous (au lieu de +5 % après 50 ans ou pour un débutant), élastiques : un niveau de plus tous les 7 jours
 

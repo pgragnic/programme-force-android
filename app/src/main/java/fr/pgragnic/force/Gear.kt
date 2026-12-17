@@ -59,6 +59,8 @@ data class Gear(
     val bilans: List<Bilan> = emptyList(),
     /** semaines de décharge du programme sans fin (numéros de semaine) : déclenchées par la fatigue seulement */
     val dlWeeks: Set<Int> = emptySet(),
+    /** séance en 3 blocs d'environ 20 minutes dans la journée (Réglages → Mon programme → « Séance en 3 fois » ; voir Blocs) */
+    val blocs3: Boolean = false,
 ) {
     fun has(e: String) = e in items || e.isEmpty()
 

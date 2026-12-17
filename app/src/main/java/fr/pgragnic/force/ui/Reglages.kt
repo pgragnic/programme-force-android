@@ -177,6 +177,7 @@ fun ProgrammePage() {
     }
     SemainePanel(st, g)
     DureePanel()
+    BlocsPanel()
     AvantBrasPanel()
     Panel {
         Text(t("Pause entre séries", "Rest between sets"), color = C.ink, fontWeight = FontWeight.Bold)
@@ -523,6 +524,24 @@ fun AvantBrasPanel() {
                     else t("Il faut des haltères, et aucune gêne au coude.", "You need dumbbells and no elbow discomfort."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
             }
             Switch(checked = g.avantBras && ok, enabled = ok, onCheckedChange = { GearStore.save(ctx, g.copy(avantBras = it)) })
+        }
+    }
+}
+
+/** « Séance en 3 fois » : chaque séance en 3 blocs d'environ 20 minutes dans la journée (Blocs ; Philippe, 17 décembre 2026 : « Les deux »,
+ *  réglage permanent et bouton « En 3 fois » sur la carte Prochaine séance). */
+@Composable
+fun BlocsPanel() {
+    val g by GearStore.g.collectAsState(); val ctx = androidx.compose.ui.platform.LocalContext.current
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(t("Séance en 3 fois", "Workout in 3 blocks"), color = C.ink, fontWeight = FontWeight.Bold)
+                Text(t("Chaque séance en 3 blocs d'environ ${Blocs.MINUTES} minutes dans la journée, par muscles (haut du corps, jambes, gainage et isolation), avec un échauffement et une série de plus sur les gros exercices. Rappel ${Blocs.RAPPEL_H} heures après chaque bloc ; les 3 blocs comptent comme une seule séance.",
+                    "Each workout in 3 blocks of about ${Blocs.MINUTES} minutes during the day, by muscles (upper body, legs, core and isolation), with a warm-up and one more set on the big lifts. Reminder ${Blocs.RAPPEL_H} hours after each block; the 3 blocks count as one workout."),
+                    color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 4.dp))
+            }
+            Switch(checked = g.blocs3, onCheckedChange = { GearStore.save(ctx, g.copy(blocs3 = it)) })
         }
     }
 }

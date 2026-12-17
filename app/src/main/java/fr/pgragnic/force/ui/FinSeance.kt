@@ -105,6 +105,8 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     var bw by remember { mutableStateOf("") }
     val ctx0: android.content.Context? = androidx.compose.ui.platform.LocalContext.current
     var quitter by remember { mutableStateOf(false) }
+    // bloc d'une séance en 3 fois (Blocs)
+    val bplan = remember { ctx0?.let { Blocs.plan(it, ses.c, ses.w, ses.s) } }
     // même confirmation que dans le lecteur (revue du 12 décembre 2026, B6 : la séance s'effaçait d'un seul toucher, juste sous « Enregistrer »)
     if (quitter) AlertDialog(onDismissRequest = { quitter = false }, containerColor = C.surface,
         title = { Text(t("Quitter la séance ?", "Quit the workout?"), color = C.ink, fontWeight = FontWeight.Bold) },
@@ -117,7 +119,8 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
     var fini by remember { mutableStateOf<Pair<Int, List<Badges.Badge>>?>(null) }
     fini?.let { (h, nb) -> NouveauxBadges(nb, onDone) { Resume(ses, rows, st, h) }; return }
     Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Eyebrow(if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
+        Eyebrow(if (bplan != null && bplan.total > 1) t("Bloc ${bplan.no}/${bplan.total} ", "Block ${bplan.no}/${bplan.total} ") + (if (ses.partial) t("interrompu", "stopped early") else t("terminé", "complete"))
+            else if (ses.partial) t("Séance interrompue", "Workout stopped early") else t("Séance terminée", "Workout complete"))
         H1(if (ses.partial) t("Ce qui a été fait", "What you did") else "Bravo !")
         Resume(ses, rows, st)
         Text("Chaque série telle que notée pendant les pauses : répétitions et réserve (R, touche pour changer). Corrige si besoin.", color = C.muted, modifier = Modifier.padding(vertical = 8.dp))
@@ -134,10 +137,17 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             // exercices restants d'une séance interrompue : « Terminer la séance » plus tard dans la journée (Suite) ; séance allée jusqu'au bout,
             // même avec des exercices passés avec « Suivant » : pas de suite (Philippe, 12 décembre 2026 : « 4. Non »)
             val reste = if (ses.done) emptyList() else Suite.reste(ses.P.filter { p -> p.k == "work" }.mapNotNull { p -> p.ex }, ex.map { x -> x.id })
-            if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { Suite.save(it, m, reste) } }
+            // séance en 3 fois : blocs restants gardés jusqu'à minuit, rappel 4 heures après ce bloc (Blocs)
+            fun suite(c: android.content.Context, en: Entry) {
+                if (bplan == null) { Suite.save(c, en, reste); return }
+                val nx = Blocs.suivants(bplan, ex.map { x -> x.id })
+                Suite.saveBlocs(c, en, nx, bplan.faits + 1, e.d); Blocs.clear(c)
+                if (nx.isNotEmpty()) Blocs.rappel(c, e.d, bplan.faits + 1)
+            }
+            if (orig != null) { val m = Suite.merge(orig, ex, e.dur, e.kcal); Store.update(m); ctx0?.let { suite(it, m) } }
             else {
                 Store.add(e)
-                ctx0?.let { Suite.save(it, e, reste) }
+                ctx0?.let { suite(it, e) }
             }
             // prochaine séance : celle qui ménage le mieux les muscles qui viennent de travailler ; la semaine avance au calendrier (Store.rollWeek)
             val nx = Prog.nextSess(Store.st.value, Store.log.value, Store.days.value)

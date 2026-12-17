@@ -1,3 +1,6 @@
+1.2.50 · December 18, 2026
+• Workout in 3 blocks: 3 blocks of about 20 minutes during the day, by muscles, reminder 4 h after each block (Settings → My program, or "In 3 blocks" on the card)
+
 1.2.49 · December 17, 2026
 • Loads: increases of up to +10% a week for everyone (instead of +5% over 50 or for beginners), bands: one level up every 7 days
 

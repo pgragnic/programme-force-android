@@ -47,6 +47,7 @@
         <receiver android:name=".SessionAction" android:exported="false" />
         <receiver android:name=".CoachRemReceiver" android:exported="false" />
         <receiver android:name=".RappelReceiver" android:exported="false" />
+        <receiver android:name=".BlocReceiver" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
