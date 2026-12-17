@@ -104,6 +104,17 @@ class LogiqueTest {
     private fun seance(d: Long, id: String, kg: Double, done: Int, target: Int, f: String = "Juste bien") =
         Entry(d = d, w = 1, s = "A", ex = listOf(ExRec(id, id, kg, target, done = done, f = f)))
 
+    /** Répétitions en plus (Philippe, 17 décembre 2026 : « C ») : isolation, on repart du nombre réellement fait ; 3 de plus = facile. */
+    @Test fun repetitionsEnPlusComptees() {
+        val id = "curl"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
+        Prog.computeLoads(listOf(seance(0, id, k0, 14, 12)), st); assertEquals(15, Prog.isoReps(id))
+        Prog.computeLoads(listOf(seance(0, id, k0, 15, 12)), st)
+        assertTrue("15 pour 12 : charge au-dessus", Prog.kgOf(id, 1, st) > k0); assertEquals(12, Prog.isoReps(id))
+        assertEquals("Facile", Prog.feelOf(List(3) { SetRec(13) }, 10))
+        assertEquals("Juste bien", Prog.feelOf(List(3) { SetRec(12) }, 10))
+        assertEquals("Difficile", Prog.feelOf(listOf(SetRec(13, 0), SetRec(13)), 10))
+    }
+
     @Test fun chargeMonteApresSeancesReussies() {
         val id = "floor"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
         val log = listOf(0, 7, 15).map { seance(it * Prog.DAY, id, k0, 10, 10) }

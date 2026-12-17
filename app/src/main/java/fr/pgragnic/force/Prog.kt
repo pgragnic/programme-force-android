@@ -444,7 +444,9 @@ object Prog {
                 if (h.isNotEmpty() && x.kg > h.last().second + 1e-6) last[x.id] = e.d
                 if (h.lastOrNull()?.second != x.kg) h += e.d to x.kg
                 last.putIfAbsent(x.id, e.d)
-                val fe = x.f
+                // 3 répétitions ou plus au-delà de l'objectif à la série la plus dure : séance facile, même sans réserve notée
+                // (Philippe, 17 décembre 2026 9 h 07, à « A. 3 répétitions ou plus au-delà de l'objectif comptent comme « Facile » » : « C »)
+                val fe = if (x.f != "Difficile" && x.target > 0 && x.done >= x.target + 3) "Facile" else x.f
                 // charge qui ne monte pas : la raison, dans l'Historique (Philippe, 11 décembre 2026 11 h 15, floor press 14 · 14 · 13 · 14 pour 12
                 // sans « Prochaine fois » ; 11 h 20 : « Ok » à « afficher la raison quand une charge ne monte pas »)
                 val nm = t(x.n, tr(x.n)); val kg = loadTxt(x.id, q[0])
@@ -518,7 +520,11 @@ object Prog {
         val r = q[3].toInt().coerceIn(ISO_MIN, ISO_MAX); val nm = t(x.n, tr(x.n))
         if (x.done >= r && x.f != "Difficile") {
             q[2] = 0.0
-            if (r < ISO_MAX) { q[3] = r + 1.0; ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} : ${r + 1} répétitions", "$nm ${loadTxt(x.id, q[0])}: ${r + 1} reps")); return }
+            // on repart des répétitions réellement faites à la série la plus dure, pas seulement de l'objectif : 14 pour 12 → 15 la fois
+            // suivante, 15 pour 12 → charge au-dessus (Philippe, 17 décembre 2026 9 h 06 : « si je fais 15 répétitions pour un objectif
+            // de 12, c'est pris en compte pour la montée en charge ? » ; 9 h 07, à « C. Les deux » : « C »)
+            val fait = minOf(maxOf(x.done, r), ISO_MAX)
+            if (fait < ISO_MAX) { q[3] = fait + 1.0; ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} : ${fait + 1} répétitions", "$nm ${loadTxt(x.id, q[0])}: ${fait + 1} reps")); return }
             val nk = nextStep(x.id, q[0], 1)
             if (nk > q[0] && capOk(x.id, nk, d, h, last[x.id]!!)) {
                 ups.getOrPut(d) { mutableListOf() }.add("↑" + t("$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN répétitions", "$nm ${loadTxt(x.id, q[0])} → ${loadTxt(x.id, nk)}, $ISO_MIN reps"))
@@ -907,6 +913,7 @@ object Prog {
         val rs = sets.mapNotNull { it.res }
         if (sets.any { it.r < tgt } || rs.any { it == 0 }) return "Difficile"
         if (rs.isNotEmpty() && rs.size == sets.size && rs.all { it >= 3 }) return "Facile"
+        if (sets.isNotEmpty() && tgt > 0 && sets.all { it.r >= tgt + 3 }) return "Facile"   // 3 répétitions de plus à toutes les séries (« C », 17 décembre 2026)
         return "Juste bien"
     }
 
