@@ -150,11 +150,11 @@ class LogiqueTest {
     }
 
     @Test fun raisonQuandLaChargeNeMontePas() {
-        // floor press du 11 décembre 2026 : 14 répétitions pour 12, hausse bloquée par le plafond (50 ans et plus : + 5 %)
-        GearStore.g.value = base.copy(level = 1, obj = "muscle", born = 1974, dbMode = "fixed", fixed = listOf(20.0, 22.0))
+        // floor press du 11 décembre 2026 : hausse bloquée par le plafond (+ 10 % pour tous depuis le 17 décembre 2026 : 20 → 23 kg = + 15 %)
+        GearStore.g.value = base.copy(level = 1, obj = "muscle", born = 1974, dbMode = "fixed", fixed = listOf(20.0, 23.0))
         val id = "floor"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
         Prog.computeLoads(listOf(0, 2).map { seance(it * Prog.DAY, id, k0, 12, 12) }, st)
-        val l = Prog.ups[2 * Prog.DAY]!!.single(); assertTrue(l, l.startsWith("=") && "+5 %" in l && "au plus tard" in l)
+        val l = Prog.ups[2 * Prog.DAY]!!.single(); assertTrue(l, l.startsWith("=") && "+10 %" in l && "au plus tard" in l)
         // répétitions manquées, ressenti difficile : la raison est dite aussi
         Prog.computeLoads(listOf(seance(0, id, k0, 9, 12)), st); assertTrue("2 fois" !in Prog.ups[0]!!.single() && "9 répétitions sur 12" in Prog.ups[0]!!.single())
         Prog.computeLoads(listOf(seance(0, id, k0, 12, 12, "Difficile")), st); assertTrue("ressenti difficile" in Prog.ups[0]!!.single())
@@ -172,7 +172,7 @@ class LogiqueTest {
         assertTrue(Prog.kgOf(id, 1, st) > k0)
     }
 
-    @Test fun plafondHebdoPlusPrudentApres50Ans() {
+    @Test fun plafondHebdoDixPourCentPourTous() {
         val fixe = base.copy(level = 1, dbMode = "fixed", fixed = listOf(20.0, 21.0, 22.0, 24.0))
         val id = "floor"
         fun apres(g: Gear): Double {
@@ -182,10 +182,10 @@ class LogiqueTest {
             log = log + listOf(3L, 4L, 5L).map { seance(it * Prog.DAY, id, k1, 10, 10) }
             Prog.computeLoads(log, st); return Prog.kgOf(id, 1, st)
         }
-        // standard (+ 10 %) : 20 → 21 → 22 dans la semaine ; 50 ans et plus (+ 5 %) : 20 → 21 seulement
+        // + 10 % pour tous (Philippe, 17 décembre 2026, « 10 % pour tous ») : 20 → 21 → 22 dans la semaine, aussi à 50 ans et plus et pour un débutant
         assertEquals(22.0, apres(fixe), 1e-6)
-        assertEquals(21.0, apres(fixe.copy(born = java.time.LocalDate.now().year - 55)), 1e-6)
-        assertEquals(21.0, apres(fixe.copy(level = 0)), 1e-6)
+        assertEquals(22.0, apres(fixe.copy(born = java.time.LocalDate.now().year - 55)), 1e-6)
+        assertEquals(22.0, apres(fixe.copy(level = 0)), 1e-6)
     }
 
     @Test fun doubleProgressionIsolation() {
