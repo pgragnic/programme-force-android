@@ -573,6 +573,37 @@ object Prog {
     }
     var bwVer = 0; private set
 
+    /** Suite des variantes plus dures d'un exercice (étape B), dans l'ordre : la première faisable avec le matériel à chaque étape,
+     *  sinon la première de la liste (écran Réglages → Exercices). */
+    fun variantes(id: String, g: Gear = gear): List<String> {
+        val out = ArrayList<String>(); var cur = id
+        while (true) { val l = HARDER[cur]?.filter { it != id && it !in out } ?: break; val nx = l.firstOrNull { ok(it, g) } ?: l.firstOrNull() ?: break; out += nx; cur = nx }
+        return out
+    }
+
+    /** Charges des 8 prochaines semaines si chaque séance est réussie (objectif atteint, ressenti « Juste bien »), avec les mêmes règles que
+     *  la progression réelle (séances avant une hausse, plafond par semaine, double progression en isolation) ; hors semaines de décharge.
+     *  Rythme : nombre de séances de la semaine qui contiennent l'exercice. Écran Réglages → Exercices (Philippe, 17 décembre 2026 9 h 21 :
+     *  « je souhaiterais aussi pouvoir visualiser les futurs exercices avec le matériel que j'ai et avec les futures montées en charge ? » ;
+     *  « Prochaine charge et date », « Projection 8 semaines »). Remet l'état réel des charges à la fin. */
+    fun projection(id: String, log: List<Entry>, st: Settings, weeks: Int = 8): List<Pair<Long, Double>> {
+        if (!hasDb(id)) return emptyList()
+        val perWk = week(st.c).values.count { id in it }.coerceAtLeast(1)
+        val wf = if (isDl(st.w)) (0..12).firstOrNull { !isDl(it) } ?: st.w else st.w
+        val now = System.currentTimeMillis(); val n = EX[id]?.n ?: id
+        computeLoads(log, st)
+        val out = arrayListOf(now to (loads[id]?.get(0) ?: return emptyList())); val fake = ArrayList<Entry>()
+        try {
+            for (i in 1..weeks * perWk) {
+                val d = now + (i * 7.0 / perWk * DAY).toLong(); val kg = loads[id]?.get(0) ?: break
+                val tg = if (id in ISO_DP) isoReps(id) else work(id, wf).reps
+                fake += Entry(d = d, c = st.c, w = wf, s = "P", ex = listOf(ExRec(id, n, kg, tg, sets = List(3) { SetRec(tg, 1) }, done = tg)))
+                computeLoads(log + fake, st); out += d to (loads[id]?.get(0) ?: kg)
+            }
+        } finally { computeLoads(log, st) }
+        return out
+    }
+
     private fun bwStep(x: ExRec, d: Long) {
         val q = bwq.getOrPut(x.id) { doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0) }; val nm = t(x.n, tr(x.n))
         fun line(c: String, fr: String, en: String) { ups.getOrPut(d) { mutableListOf() }.add(c + t("$nm : $fr", "$nm: $en")) }

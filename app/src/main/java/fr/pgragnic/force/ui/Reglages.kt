@@ -67,6 +67,7 @@ fun ReglagesScreen() {
             H1(REG.first { it.k == sub }.t())
             when (sub) {
                 "prog" -> ProgrammePage()
+                "exercices" -> ExercicesPage()
                 "rappels" -> RappelPanel()
                 "coach" -> CoachSettingsPage()
                 "compte" -> { AccountPanel(); ExportPanel() }
@@ -105,7 +106,7 @@ fun ReglagesScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { H1(t("Réglages", "Settings"), Modifier.weight(1f)); HelpButton("reglages") }
         // encarts groupés façon Apple Fitness, icônes de couleur (choix de Philippe du 14 novembre, 11 h 15)
-        listOf(REG.take(5), REG.drop(5)).forEach { grp ->
+        listOf(REG.take(6), REG.drop(6)).forEach { grp ->
             Column(Modifier.fillMaxWidth().glam()) {
                 grp.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(color = C.line, thickness = .5.dp, modifier = Modifier.padding(start = 54.dp))
@@ -128,6 +129,7 @@ fun ReglagesScreen() {
 class RegItem(val k: String, val fr: String, val en: String, val ic: androidx.compose.ui.graphics.vector.ImageVector, val c: Long = 0) { fun t() = t(fr, en); val col get() = if (c == 0L) C.brand else Color(c) }
 val REG = listOf(
     RegItem("prog", "Mon programme", "My program", Icons.Default.FitnessCenter),
+    RegItem("exercices", "Exercices", "Exercises", Icons.Default.List, 0xFF30D158),
     RegItem("coach", "Coach", "Coach", Icons.Default.AutoAwesome),
     RegItem("rappels", "Rappels", "Reminders", Icons.Default.NotificationsNone, 0xFFFF453A),
     RegItem("compte", "Compte et sauvegarde", "Account and backup", Icons.Default.CloudDone, 0xFF0A84FF),

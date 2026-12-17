@@ -128,7 +128,7 @@ fun HelpButton(screen: String, modifier: Modifier = Modifier) {
 /** Fiche d'un exercice : animation 3D en boucle, muscles travaillés, consignes, erreurs à éviter, remplacement. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ExSheet(id: String, sub: String?, inSess: List<String>, swap: Boolean, onClose: () -> Unit) {
+fun ExSheet(id: String, sub: String?, inSess: List<String>, swap: Boolean, avenir: Boolean = false, onClose: () -> Unit) {
     val e = Prog.EX[id] ?: return
     val ctx = LocalContext.current
     val gear by GearStore.g.collectAsState()
@@ -178,6 +178,8 @@ fun ExSheet(id: String, sub: String?, inSess: List<String>, swap: Boolean, onClo
             if (e.avoid.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Head(t("À ÉVITER", "AVOID")); e.avoid.forEach { Line("✕", C.danger, tr(it)) }
             }
+            // ouverte depuis Réglages → Exercices : prochaine charge, projection, étapes suivantes
+            if (avenir) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ProgressionFiche(id) }
             if (swap) {
                 val base = Prog.origin(id, gear); val alts = remember(id, gear, inSess) { Prog.alternatives(id, inSess, gear) }
                 var open by remember { mutableStateOf(false) }
