@@ -108,8 +108,9 @@ class LogiqueTest {
     @Test fun repetitionsEnPlusComptees() {
         val id = "curl"; Prog.computeLoads(emptyList(), st); val k0 = Prog.kgOf(id, 1, st)
         Prog.computeLoads(listOf(seance(0, id, k0, 14, 12)), st); assertEquals(15, Prog.isoReps(id))
-        Prog.computeLoads(listOf(seance(0, id, k0, 15, 12)), st)
-        assertTrue("15 pour 12 : charge au-dessus", Prog.kgOf(id, 1, st) > k0); assertEquals(12, Prog.isoReps(id))
+        // la hausse de charge respecte le plafond hebdomadaire : deuxième séance trois semaines après la première
+        Prog.computeLoads(listOf(seance(0, id, k0, 12, 12), seance(21 * Prog.DAY, id, k0, 15, 13)), st)
+        assertTrue("15 pour 13 : charge au-dessus", Prog.kgOf(id, 1, st) > k0); assertEquals(12, Prog.isoReps(id))
         assertEquals("Facile", Prog.feelOf(List(3) { SetRec(13) }, 10))
         assertEquals("Juste bien", Prog.feelOf(List(3) { SetRec(12) }, 10))
         assertEquals("Difficile", Prog.feelOf(listOf(SetRec(13, 0), SetRec(13)), 10))
