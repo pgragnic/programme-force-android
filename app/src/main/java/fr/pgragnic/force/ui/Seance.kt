@@ -237,13 +237,14 @@ fun SeanceScreen(onStart: () -> Unit) {
             val worked = remember(order) { musclesCles(order) }
             // ligne « Adaptée : … au repos » retirée (Philippe, 4 décembre 2026 1 h 21 : « On enlève la ligne "Adaptée :..." ») :
             // le titre calculé dit déjà ce que contient la séance ; reste le lien « Séance d'origine »
+            // « +N » aligné sur la ligne des muscles (Philippe, 17 décembre 2026 19 h 20, capture : « +4 » plus bas que les muscles ; « Ok pour les 3 corrections »)
             if (worked.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // « +N » touché : tous les muscles, puis « Réduire » (Philippe, 13 décembre 2026 9 h 59 : « quand je clique sur +4 il ne sa passe rien »)
                 var tous by remember(order) { mutableStateOf(false) }
-                (if (tous) worked else worked.take(3)).forEach { m -> Row(Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                (if (tous) worked else worked.take(3)).forEach { m -> Row(Modifier.heightIn(min = 24.dp).align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
                     Pastille(couleurMuscle(m)); Text(mus(m), color = C.ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 6.dp)) } }
                 if (worked.size > 3) Text(if (tous) t("Réduire", "Less") else "+${worked.size - 3}", color = C.brand, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.heightIn(min = 48.dp).clickable { tous = !tous }.padding(horizontal = 6.dp).wrapContentHeight()
+                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp).clickable { tous = !tous }.padding(horizontal = 6.dp).wrapContentHeight(Alignment.CenterVertically)
                         .semantics { role = Role.Button; contentDescription = if (tous) t("Réduire la liste des muscles", "Show fewer muscles") else t("Voir aussi ", "Also show ") + worked.drop(3).joinToString(", ") { mus(it) } })
             }
             // type de séance : semaine de la boucle de 4 semaines (Philippe, 7 h 53 : « Les deux », thème en titre et semaine ici), en pictogrammes

@@ -1,4 +1,5 @@
 1.2.48 · 15 décembre 2026
+• Coach : suggestion du jour plus juste (pas du jour, muscles à ménager, sans lettre de séance)
 • Réglages → Exercices : tous les exercices par muscle, séances à venir, prochaine charge et projection sur 8 semaines
 • Répétitions en plus prises en compte : 3 de plus = séance facile ; en isolation, on repart de ce que tu as fait
 • Au maximum, variante plus dure : pompes, squat, fentes, crunch, dead bug, bird dog, dips, mollets

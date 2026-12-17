@@ -1,4 +1,5 @@
 1.2.48 · December 15, 2026
+• Coach: more accurate daily tip (today's steps, muscles to rest, no workout letters)
 • Settings → Exercises: every exercise by muscle, upcoming workouts, next load and 8-week projection
 • Extra reps now count: 3 more = easy workout; on isolation, the next target starts from what you did
 • At the maximum, a harder variation: push-ups, squat, lunges, crunch, dead bug, bird dog, dips, calves

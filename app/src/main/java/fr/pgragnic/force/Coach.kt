@@ -285,7 +285,10 @@ object CoachApi {
             runCatching { val now = System.currentTimeMillis(); Badges.recents(Badges.calcul(log, Badges.SEUIL, now), now) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { bs ->
                 putJsonArray("badges_recents") { bs.forEach { b -> addJsonObject { put("badge", Badges.nom(b)); put("date", java.time.Instant.ofEpochMilli(b.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()) } } }
             }
-            putJsonArray("activite_3_jours") { days.sortedByDescending { it.date }.take(3).forEach { d -> addJsonObject { put("date", d.date); put("pas", d.steps); put("activite", d.act); put("pas_avec_sac", d.rsteps) } } }
+            // date du jour et jour marqué, pour ne plus confondre hier et aujourd'hui (Philippe, 17 décembre 2026 19 h 20, capture de la
+            // suggestion « tu as déjà fait 15 000 pas hier... pardon, aujourd'hui » ; 19 h 22 : « Ok pour les 3 corrections »)
+            val auj = java.time.LocalDate.now().toString(); put("date_du_jour", auj)
+            putJsonArray("activite_3_jours") { days.sortedByDescending { it.date }.take(3).forEach { d -> addJsonObject { put("date", d.date); put("aujourd_hui", d.date == auj); put("pas", d.steps); put("activite", d.act); put("pas_avec_sac", d.rsteps) } } }
         }
     }
 
