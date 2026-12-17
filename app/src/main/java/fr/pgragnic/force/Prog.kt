@@ -785,7 +785,8 @@ object Prog {
         // bloc d'une séance en 3 fois : échauffement de 3 minutes pour les muscles du bloc (Blocs)
         val adaptee = Blocs.actif || Suite.only == null && exo.filter { it !in Balance.extraIds || it in sessEx(c, s) }.toSet() != sessEx(c, s).toSet()
         val warm = if (adaptee) Echauf.warm(S.warm, exo, Recup.etat().R, gear.limits) else S.warm
-        val cool = if (adaptee) Echauf.cool(S.cool, exo) else S.cool
+        // séance en 3 fois : aucun retour au calme dans les blocs (Philippe, 17 décembre 2026 23 h 40 : « Aucun en mode blocs »)
+        val cool = if (Blocs.actif) emptyList() else if (adaptee) Echauf.cool(S.cool, exo) else S.cool
         warm.map { upg(WARM_UP, it, s) }.forEachIndexed { i, k ->
             val x = WU[k]!!
             P += Phase("warm", blk = "Échauffement", n = x[1].jsonPrimitive.content, det = "${i + 1}/3 · 1 min", tip = x[2].jsonPrimitive.content,

@@ -44,6 +44,7 @@ class BlocsTest {
                 val P = Blocs.phases(1, w, s, bl, st, emptyList())
                 assertEquals("séance $s : exercices du bloc seulement", bl, P.filter { it.k == "work" }.mapNotNull { it.ex }.distinct())
                 assertEquals("séance $s : 3 minutes d'échauffement", 3, P.count { it.k == "warm" })
+                assertEquals("séance $s : pas de retour au calme", 0, P.count { it.k == "cool" })
                 // environ 20 minutes : au-delà, toutes les séries possibles ont déjà été retirées (jamais moins de 2)
                 val n = bl.associateWith { id -> P.count { it.k == "work" && it.ex == id } }
                 assertTrue("séance $s : bloc d'environ 20 minutes (${P.sumOf { it.dur } / 60} min, $n)", P.sumOf { it.dur } <= Blocs.MINUTES * 60.0 + 1 || n.values.all { it <= 2 })

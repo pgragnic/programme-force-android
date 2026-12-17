@@ -15,7 +15,7 @@ import androidx.core.app.NotificationCompat
  * choisie (Recommandé) », récupération « Après chaque bloc (Recommandé) »).
  *
  * Les exercices de la séance (Prog.orderEx) sont répartis par muscles : haut du corps, jambes, gainage et isolation. Chaque bloc a son
- * échauffement de 3 minutes, une série de plus sur les gros exercices, et vise 20 minutes avec la pause choisie. Le bloc 1 crée la séance
+ * échauffement de 3 minutes, une série de plus sur les gros exercices, pas de retour au calme, et vise 20 minutes avec la pause choisie. Le bloc 1 crée la séance
  * dans l'historique ; les suivants y sont ajoutés (Suite.merge) : les 3 blocs comptent comme une seule séance, et la récupération est à
  * jour dès la fin de chaque bloc. Les blocs restants sont gardés par Suite jusqu'à minuit ; un bloc pas fait dans la journée laisse une
  * séance interrompue. Rappel 4 heures après la fin du bloc précédent.
