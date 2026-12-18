@@ -1,3 +1,6 @@
+1.2.52 · December 18, 2026
+• Body: all muscles shown, no "Show less" button
+
 1.2.51 · December 18, 2026
 • Floor press: fixed animation (elbows at 45°, dumbbells above the shoulders at the top)
 

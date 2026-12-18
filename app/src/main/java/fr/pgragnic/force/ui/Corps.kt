@@ -54,13 +54,12 @@ fun CorpsScreen() {
     var sel by remember { mutableStateOf(Demo.muscle) }
     val colors = remember(MU, C.dark, sel) { Recovery.MUS.filter { sel == null || it == sel }.associateWith { pCol(MU.R[it]!!, MU.over(it)) } }   // muscle choisi seul en couleur, les autres gris clair
     val st by Store.st.collectAsState(); val gear by GearStore.g.collectAsState()
-    // liste complète dépliée (« Voir les 12 ») et muscle vers lequel faire défiler l'écran (toucher sur le personnage)
-    var all by remember { mutableStateOf(Demo.muscle != null) }
+    // muscle vers lequel faire défiler l'écran (toucher sur le personnage)
     var goTo by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val rowY = remember { mutableStateMapOf<String, Float>() }
     val scroll = rememberScrollState()
     val dens = androidx.compose.ui.platform.LocalDensity.current
-    val open = { m: String -> sel = m; all = true; goTo = m to ((goTo?.second ?: 0) + 1) }
+    val open = { m: String -> sel = m; goTo = m to ((goTo?.second ?: 0) + 1) }
     // ouverture d'une fiche : on laisse la bulle du personnage s'afficher un instant, puis on fait défiler jusqu'à la ligne du muscle
     LaunchedEffect(goTo) { val g = goTo ?: return@LaunchedEffect; kotlinx.coroutines.delay(600)
         rowY[g.first]?.let { y -> scroll.animateScrollTo((y - with(dens) { 8.dp.toPx() }).toInt().coerceAtLeast(0)) } }
@@ -140,21 +139,15 @@ fun CorpsScreen() {
                 if (sel == m) MuscleDetail(m, log, st, gear, MU.V[m]!!, MU.tot)
             }
         }
-        // à ménager : frise des 48 h retirée (Philippe, 14 décembre 2026 12 h 33 : « On enlève la timeline ») ; repliée, la liste montre
-        // les trois muscles les moins récupérés, « Voir les … » affiche tous les muscles
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Cap(if (tired.isNotEmpty()) t("À ménager", "Go easy on") else t("Tous tes muscles sont prêts", "All your muscles are ready"), Modifier.weight(1f))
-            Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).clickable { all = !all }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text(if (all) t("Réduire", "Show less") else t("Voir les ${Recovery.MUS.size}", "See all ${Recovery.MUS.size}"), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-        }
+        // à ménager : frise des 48 h retirée (Philippe, 14 décembre 2026 12 h 33 : « On enlève la timeline ») ; tous les muscles affichés,
+        // sans bouton « Voir les … » / « Réduire » (Philippe, 18 décembre 2026 20 h 26 : « Ici, enlève le bouton réduire et affiche tout »)
+        Cap(if (tired.isNotEmpty()) t("À ménager", "Go easy on") else t("Tous tes muscles sont prêts", "All your muscles are ready"), Modifier.padding(top = 6.dp))
         // jour de repos : prochaine vraie séance possible (repère bleu de l'ancienne frise, gardé en une ligne)
         if (reprise != null) Text(t("Prochaine séance possible : ", "Next workout possible: ") + Recup.quand(reprise), color = C.brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        if (all) {
-            tired.forEach { row(it) }
-            // liste dépliée : les muscles prêts ont leur propre titre, plus sous « À ménager » (Philippe, 10 décembre 2026 9 h 47 : « 2. Ok »)
-            if (tired.isNotEmpty() && ready.isNotEmpty()) Cap(t("Prêts à travailler", "Ready to train"), Modifier.padding(top = 6.dp))
-            ready.forEach { row(it) }
-        } else tired.take(3).forEach { row(it) }
+        tired.forEach { row(it) }
+        // les muscles prêts ont leur propre titre, plus sous « À ménager » (Philippe, 10 décembre 2026 9 h 47 : « 2. Ok »)
+        if (tired.isNotEmpty() && ready.isNotEmpty()) Cap(t("Prêts à travailler", "Ready to train"), Modifier.padding(top = 6.dp))
+        ready.forEach { row(it) }
     }
 }
 

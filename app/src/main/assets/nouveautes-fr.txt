@@ -1,3 +1,6 @@
+1.2.52 · 18 décembre 2026
+• Corps : tous les muscles affichés, sans bouton « Réduire »
+
 1.2.51 · 18 décembre 2026
 • Floor press : animation corrigée (coudes à 45°, haltères au-dessus des épaules en haut)
 
