@@ -1,3 +1,6 @@
+1.2.51 · December 18, 2026
+• Floor press: fixed animation (elbows at 45°, dumbbells above the shoulders at the top)
+
 1.2.50 · December 18, 2026
 • Workout in 3 blocks: 3 blocks of about 20 minutes during the day, by muscles, reminder 4 h after each block (Settings → My program, or "In 3 blocks" on the card)
 

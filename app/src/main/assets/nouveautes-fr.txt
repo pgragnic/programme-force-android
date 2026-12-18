@@ -1,3 +1,6 @@
+1.2.51 · 18 décembre 2026
+• Floor press : animation corrigée (coudes à 45°, haltères au-dessus des épaules en haut)
+
 1.2.50 · 18 décembre 2026
 • Séance en 3 fois : 3 blocs d'environ 20 minutes dans la journée, par muscles, rappel 4 h après chaque bloc (Réglages → Mon programme, ou « En 3 fois » sur la carte)
 
