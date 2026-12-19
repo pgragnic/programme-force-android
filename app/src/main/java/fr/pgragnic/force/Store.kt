@@ -278,7 +278,7 @@ object Store {
     /** Lien de confirmation d'e-mail ou de connexion reçu par l'appli. */
     fun handleLink(intent: Intent?) {
         val c = sb ?: return; val i = intent ?: return
-        if (i.data?.scheme != "fr.pgragnic.force") return
+        if (i.data?.scheme != "fr.pgragnic.force" || i.data?.host == "spotify") return
         // en PKCE, le lien de retour n'indique plus le type : le marqueur type=recovery est mis dans redirectUrl (resetPassword)
         if (i.dataString?.contains("type=recovery") == true) recovery.value = true
         runCatching { c.handleDeeplinks(i) { sync.value = "Adresse confirmée, connecté" } }

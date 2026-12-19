@@ -277,6 +277,22 @@ fun CoachSettingsPage() {
                 }
             }
         
+        // Musique de la séance sur Spotify : seulement les comptes UpRep de Spotify.COMPTES (Philippe, 19 décembre 2026 : « Seulement mon compte UpRep »)
+        if (Spotify.visible()) {
+            @Suppress("UNUSED_VARIABLE") val sv = Spotify.v
+            Cap(t("Musique (Spotify)", "Music (Spotify)"), Modifier.padding(top = 8.dp, start = 4.dp))
+            Column(Modifier.fillMaxWidth().glam().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(t("Le coach choisit la musique de chaque séance selon tes goûts ; bouton ♪ dans le lecteur. Playlist privée « UpRep » dans ton compte, remplacée à chaque séance.",
+                    "The coach picks each workout's music from your taste; ♪ button in the player. Private “UpRep” playlist in your account, replaced each workout."), color = C.muted, style = Ty.legende)
+                var g by remember { mutableStateOf(Spotify.gouts(ctx)) }
+                OutlinedTextField(g, { g = it.take(200); Spotify.setGouts(ctx, g) }, Modifier.fillMaxWidth(), label = { Text(t("Tes goûts musicaux", "Your music taste")) },
+                    placeholder = { Text(t("ex. rock des années 90, électro, rap français", "e.g. 90s rock, electro, hip-hop")) }, singleLine = true)
+                if (Spotify.connecte(ctx)) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Spotify connecté", "Spotify connected"), color = C.ink, style = Ty.texte, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { Spotify.deconnecter(ctx) }) { Text(t("Déconnecter", "Disconnect")) }
+                } else Button(onClick = { Spotify.connecter(ctx) }, Modifier.fillMaxWidth()) { Text(t("Connecter Spotify", "Connect Spotify")) }
+            }
+        }
         Cap(t("Ton du coach", "Coach's tone"), Modifier.padding(top = 8.dp, start = 4.dp))
         val tons = listOf("encourageant" to t("Encourageant", "Encouraging"), "neutre" to t("Neutre", "Neutral"), "direct" to t("Direct", "Direct"))
         Seg(tons.map { it.second to (d.ton == it.first) }, Modifier.fillMaxWidth(), check = false, small = true) { i -> CoachData.update { it.copy(ton = tons[i].first) } }

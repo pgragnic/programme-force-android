@@ -98,7 +98,10 @@ object CoachState {
     fun fmt(d: String) = runCatching { java.time.LocalDate.parse(d).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", L.loc)) }.getOrDefault(d)
 }
 @Serializable data class CoachReply(val texte: String = "", val choix: List<String> = emptyList(), val plan: CoachPlan? = null, val erreur: String? = null,
-                                    val restant: Int? = null, val retenir: List<String> = emptyList(), val usage: JsonObject? = null)
+                                    val restant: Int? = null, val retenir: List<String> = emptyList(), val usage: JsonObject? = null,
+                                    val musique: List<Morceau> = emptyList())
+/** Morceau proposé par le coach pour la musique de la séance (Spotify.kt). */
+@Serializable data class Morceau(val artiste: String = "", val titre: String = "")
 
 /** Adaptation de la séance du jour décidée avec le coach ; ne vaut que pour la date du jour. */
 object Adapt {

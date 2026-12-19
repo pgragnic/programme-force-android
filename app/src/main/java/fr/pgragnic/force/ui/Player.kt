@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import android.view.HapticFeedbackConstants
 import android.os.Build
 import fr.pgragnic.force.*
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import fr.pgragnic.force.gl.Body3D
 import fr.pgragnic.force.gl.BodyState
 import kotlin.math.ceil
@@ -261,6 +263,23 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
             var info by remember { mutableStateOf<String?>(null) }
             p.ex?.let { xid -> IconButton(onClick = { info = xid }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Info, t("Fiche de l'exercice", "Exercise sheet"), tint = C.muted) } }
             info?.let { xid -> ExSheet(xid, null, emptyList(), swap = false) { info = null } }
+            // musique de la séance choisie par le coach, sur Spotify (Philippe, 19 décembre 2026 : « Bouton dans le lecteur ») ; seulement les comptes de Spotify.COMPTES
+            if (fr.pgragnic.force.Spotify.visible()) {
+                val ctx = LocalContext.current; val scope = rememberCoroutineScope(); var att by remember { mutableStateOf(false) }
+                IconButton(onClick = {
+                    if (att) return@IconButton; att = true
+                    val noms = ses.P.mapNotNull { it.ex }.distinct().map { fr.pgragnic.force.tr(Prog.EX[it]?.n ?: it) }
+                    val cle = java.time.LocalDate.now().toString() + "|" + noms.joinToString().hashCode()
+                    scope.launch {
+                        val e = fr.pgragnic.force.Spotify.musique(ctx, cle, noms, max(10, (ses.totalDur / 60).toInt()))
+                        att = false
+                        android.widget.Toast.makeText(ctx, e ?: t("Musique lancée", "Music started"), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }, modifier = Modifier.size(40.dp)) {
+                    if (att) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = C.muted)
+                    else Icon(Icons.Default.MusicNote, t("Musique de la séance", "Workout music"), tint = C.muted)
+                }
+            }
             IconButton(onClick = { ses.voice.on = !ses.voice.on }, modifier = Modifier.size(44.dp)) {
                 Icon(if (ses.voice.on) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, fr.pgragnic.force.tr("Son"), tint = C.muted)
             }

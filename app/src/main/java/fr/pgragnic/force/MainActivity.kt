@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         // badges : au premier lancement de cette version, ceux déjà acquis sont marqués annoncés en silence (pas de célébration en rafale)
         Badges.init(this)
         C.load(this); Adapt.load(this); Recup.load(this); CoachState.load(this); CoachData.load(this); CoachRem.schedule(this); SessionService.channels(this); Reminder.schedule(this)
-        Store.handleLink(intent)
+        Store.handleLink(intent); spotifyLink(intent)
         Crash.sendPending(this)
         // bilan de la semaine écoulée, s'il n'a pas pu se faire lundi matin (téléphone éteint, pas de réseau) : Philippe, 3 décembre 2026 20 h 35, « 1. Automatique »
         if (!intent.hasExtra("seed") && !intent.hasExtra("noauth")) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { kotlinx.coroutines.delay(8000); runCatching { CoachRem.weekly(this@MainActivity) } }
@@ -77,7 +77,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         val i = if (BuildConfig.DEBUG) intent else sansOptionsDeControle(intent)
-        super.onNewIntent(i); setIntent(i); Store.handleLink(i)
+        super.onNewIntent(i); setIntent(i); Store.handleLink(i); spotifyLink(i)
+    }
+
+    /** Retour de la connexion Spotify (fr.pgragnic.force://spotify) : jetons demandés à Spotify, message court. */
+    private fun spotifyLink(i: Intent?) {
+        if (!Spotify.isLink(i)) return
+        lifecycleScope.launch {
+            val e = Spotify.finirConnexion(this@MainActivity, i!!)
+            Spotify.v++
+            android.widget.Toast.makeText(this@MainActivity, if (e == null) t("Spotify connecté", "Spotify connected") else t("Connexion Spotify impossible ($e)", "Spotify connection failed ($e)"), android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     // Options de contrôle (seed, demo, gear, perweek, noauth, play, theme, lang…) réservées à l'APK debug des captures automatiques
