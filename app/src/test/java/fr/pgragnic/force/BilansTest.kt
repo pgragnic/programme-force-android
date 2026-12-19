@@ -412,6 +412,11 @@ class BilansTest {
     @Test fun elastiquesEnNiveaux() {
         assertTrue(Charges.bande("bandrow")); assertFalse(Charges.bande("curl"))
         assertEquals("niveau 2/3", Prog.loadTxt("bandrow", 2.0))
+        // nombre d'haltères affiché (Philippe, 19 décembre 2026 : « 1x9,8 », « Ok ») ; barre en charge totale
+        assertEquals("2 × 7,8 kg", Prog.loadTxt("calf", 7.8).replace('\u00A0', ' '))
+        assertEquals("1 × 9,8 kg", Prog.loadTxt("calf1", 9.8).replace('\u00A0', ' '))
+        assertEquals("1 × 12 kg", Prog.loadTxt("kbcalf", 12.0).replace('\u00A0', ' '))
+        assertEquals("20 kg", Prog.loadTxt("bbrow", 20.0).replace('\u00A0', ' '))
         val e = Entry(d = now - Prog.DAY, w = 8, s = "A", ex = listOf(ExRec("bandrow", "bandrow", 2.0, 12, sets = List(3) { SetRec(12) }, done = 12)))
         assertEquals(3 * 12 * 2 * Volume.KG_NIVEAU, fr.pgragnic.force.ui.volOf(e, null), 1e-6)   // 5 kg par niveau dans le volume
         val l = Charges.lignes(listOf(e.copy(d = now - 10 * Prog.DAY, ex = listOf(e.ex[0].copy(kg = 1.0))), e), now).single()
@@ -445,7 +450,7 @@ class BilansTest {
         assertTrue(b.lines.joinToString(), b.lines.none { it.startsWith("Charges en hausse") })
         // une vraie hausse reste signalée
         val up = fr.pgragnic.force.ui.Bilan.auto(log + seance(sys("2026-12-08", 7), 8.8), emptyList(), st, mardi)
-        assertTrue(up.lines.joinToString(), up.lines.any { it.startsWith("Charges en hausse") && it.contains("7,8 → 8,8 kg") })
+        assertTrue(up.lines.joinToString(), up.lines.any { it.startsWith("Charges en hausse") && it.replace('\u00A0', ' ').let { s -> s.contains("7,8 kg → ") && s.contains("8,8 kg") } })
     }
 
     @Test fun depensePoidsDuProfil() {

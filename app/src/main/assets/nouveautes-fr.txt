@@ -1,6 +1,7 @@
 1.2.55 · 19 décembre 2026
 • Charges : les exercices de jambes (squats, fentes, soulevés de terre, mollets) montent de 2 kg à chaque hausse
 • Progrès → Charges : classement par nombre de hausses sur 4 semaines, puis par pourcentage gagné
+• Charges : nombre d'haltères affiché, « 2 × 7,8 kg » ou « 1 × 9,8 kg »
 • Séries par muscle : vert dès que le chiffre affiché atteint 10
 
 1.2.54 · 19 décembre 2026

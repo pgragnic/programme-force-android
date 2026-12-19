@@ -95,9 +95,11 @@ private fun LigneCharge(l: Charges.Ligne, next: Prochaine?, ouvert: Boolean, onC
                 val iso = l.iso
                 if (iso != null) {
                     // isolation : « 3,8 kg × 12 → 3,8 kg × 14 · +2 répétitions » ou, si la charge a changé, « … · +1 kg (+26 %) »
-                    val fin = "${Prog.fk(l.actuelle)} kg × ${iso.actuelles}"
+                    // « 2 × 8,8 kg, 11 rép. » : le « × » est réservé au nombre d'haltères (Philippe, 19 décembre 2026 10 h 41 : « Ok »)
+                    fun rep(n: Int) = t(", $n\u00A0rép.", ", $n\u00A0reps")
+                    val fin = Prog.loadTxt(l.id, l.actuelle) + rep(iso.actuelles)
                     val kg = kotlin.math.abs(l.gain) > 1e-6
-                    Text(if (!kg && iso.gain == 0) fin else "${Prog.fk(l.depart)} kg × ${iso.depart} → $fin · " +
+                    Text(if (!kg && iso.gain == 0) fin else Prog.loadTxt(l.id, l.depart) + rep(iso.depart) + " → $fin · " +
                         (if (kg) (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)"
                         else (if (iso.gain >= 0) "+" else "−") + kotlin.math.abs(iso.gain).let { n -> t("$n répétition${if (n > 1) "s" else ""}", "$n rep${if (n > 1) "s" else ""}") }),
                         color = C.ink, style = Ty.legende)
@@ -106,7 +108,7 @@ private fun LigneCharge(l: Charges.Ligne, next: Prochaine?, ouvert: Boolean, onC
                     val n = kotlin.math.abs(l.gain).roundToInt()
                     Text(Prog.loadTxt(l.id, l.depart) + " → " + Prog.loadTxt(l.id, l.actuelle) + if (n == 0) "" else " · " + (if (l.gain >= 0) "+" else "−") +
                         t("$n niveau${if (n > 1) "x" else ""}", "$n level${if (n > 1) "s" else ""}"), color = C.ink, style = Ty.legende)
-                } else Text("${Prog.fk(l.depart)} → ${Prog.fk(l.actuelle)} kg · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
+                } else Text(Prog.loadTxt(l.id, l.depart) + " → " + Prog.loadTxt(l.id, l.actuelle) + " · " + (if (l.gain >= 0) "+" else "−") + "${Prog.fk(kotlin.math.abs(l.gain))} kg (${if (l.pct >= 0) "+" else "−"}${kotlin.math.abs(l.pct).roundToInt()} %)",
                     color = C.ink, style = Ty.legende)
                 fun jour(d: Long) = Instant.ofEpochMilli(d).atZone(ZoneId.systemDefault()).toLocalDate().format(fmt)
                 val h = l.derniereHausse?.let { jour(it) }
@@ -117,7 +119,7 @@ private fun LigneCharge(l: Charges.Ligne, next: Prochaine?, ouvert: Boolean, onC
                     b != null -> t("Baissée le ${jour(b.first)}", "Lowered on ${jour(b.first)}") + (if (b.second.isNotEmpty()) " : ${b.second}".let { if (fr.pgragnic.force.L.en) it.drop(1) else it } else "")
                     h != null -> t("Dernière hausse : $h", "Last increase: $h")
                     else -> t("Pas encore de hausse", "No increase yet") }
-                Text(debut + (next?.let { val r = it.reps?.let { n -> " × $n" } ?: ""
+                Text(debut + (next?.let { val r = it.reps?.let { n -> t(", $n\u00A0rép.", ", $n\u00A0reps") } ?: ""
                         t(" · prochaine fois ${Prog.loadTxt(l.id, it.kg)}$r", " · next time ${Prog.loadTxt(l.id, it.kg)}$r") +
                         (if (it.decharge) t(" (semaine de décharge)", " (deload week)") else "") +
                         if (l.id in Prog.parCoach) t(" (fixé avec le coach)", " (set with the coach)") else "" } ?: ""),

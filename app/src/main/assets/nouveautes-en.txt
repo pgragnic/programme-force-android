@@ -1,6 +1,7 @@
 1.2.55 · December 19, 2026
 • Loads: leg exercises (squats, lunges, deadlifts, calves) go up 2 kg at each increase
 • Progress → Loads: ranked by number of increases over 4 weeks, then by percentage gained
+• Loads: number of dumbbells shown, “2 × 7.8 kg” or “1 × 9.8 kg”
 • Sets per muscle: green as soon as the displayed number reaches 10
 
 1.2.54 · December 19, 2026

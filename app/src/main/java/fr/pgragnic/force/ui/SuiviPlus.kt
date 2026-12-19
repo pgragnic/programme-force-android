@@ -45,7 +45,7 @@ object Bilan {
         val ups = LinkedHashMap<String, Pair<Double, Double>>()
         cur.filter { !Prog.isDl(it.w) }.forEach { e -> e.ex.forEach { x -> val b = before[x.id]; if (b != null && x.unit != "s" && x.kg > b + 1e-6) ups[x.id] = b to x.kg } }
         if (ups.isNotEmpty()) out += t("Charges en hausse : ", "Loads up: ") + ups.entries.joinToString(", ") { (id, p) -> "${tr(Prog.EX[id]?.n ?: id)} " +
-            (if (Charges.bande(id)) "${Prog.loadTxt(id, p.first)} → ${Prog.loadTxt(id, p.second)}" else "${Prog.fk(p.first)} → ${Prog.fk(p.second)} kg") } + "."
+            "${Prog.loadTxt(id, p.first)} → ${Prog.loadTxt(id, p.second)}" } + "."
         val hard = cur.flatMap { it.ex }.filter { it.f == "Difficile" }.map { Prog.EX[it.id]?.n ?: it.n }.distinct()
         if (hard.isNotEmpty()) out += t("Ressenti difficile sur : ${hard.joinToString(", ") { tr(it) }}. La charge restera la même la prochaine fois.", "Felt hard on: ${hard.joinToString(", ") { tr(it) }}. The load will stay the same next time.")
         val ld = LocalDate.now(); val steps = (0..6).mapNotNull { i -> days.firstOrNull { it.date == ld.minusDays(i.toLong()).toString() }?.steps?.takeIf { it > 0 } }

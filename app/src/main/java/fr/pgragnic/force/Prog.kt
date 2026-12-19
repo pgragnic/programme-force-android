@@ -413,7 +413,13 @@ object Prog {
         return st.lastOrNull { it <= target + 1e-6 } ?: st.first()
     }
 
-    fun loadTxt(id: String, v: Double) = if (EX[id]?.lt == "band") t("niveau ${v.toInt()}/${gear.bands}", "level ${v.toInt()}/${gear.bands}") else "${fk(v)} kg"
+    /** Charge affichée : niveau d'élastique ; barre en charge totale (« 20 kg ») ; haltères et kettlebells avec leur nombre, « 2 × 7,8 kg » ou « 1 × 9,8 kg »
+     *  (Philippe, 19 décembre 2026 10 h 38, mollets debout à 7,8 kg et sur une jambe à 9,8 kg pris pour une incohérence : « Oui » à « 2 × 7,8 kg » ;
+     *  10 h 40 : « 2. 1x9,8 » ; 10 h 41 : « Ok » à « partout où une charge est indiquée », barre sans « 1 × », kettlebell « 1 × 12 kg »).
+     *  Espaces insécables : « 4,8 / kg » ne se coupe plus en fin de ligne. */
+    fun loadTxt(id: String, v: Double) = if (EX[id]?.lt == "band") t("niveau ${v.toInt()}/${gear.bands}", "level ${v.toInt()}/${gear.bands}") else nbTxt(id) + "${fk(v)}\u00A0kg"
+    /** « 2 × » ou « 1 × » devant la charge des haltères et kettlebells, rien pour la barre. */
+    fun nbTxt(id: String) = if (toolOf(id) == "db" || toolOf(id) == "kb") "${nDb(id)}\u00A0×\u00A0" else ""
 
     // ---------- plafond de progression hebdomadaire ----------
     // Demande de Philippe (10 novembre 2026) : « Oui pour un plafond de progression hebdomadaire, plus prudent pour les débutants et après 50 ans ».
