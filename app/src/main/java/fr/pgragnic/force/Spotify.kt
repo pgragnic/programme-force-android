@@ -24,7 +24,7 @@ import java.security.SecureRandom
  *  privée « UpRep » du compte (remplacée à chaque séance) et lance la lecture. */
 object Spotify {
     /** Identifiant de l'appli créée par Philippe sur developer.spotify.com (pas un secret). Vide : fonction cachée. */
-    const val CLIENT_ID = ""
+    const val CLIENT_ID = "f62784196c924988b9991f99f10b6511"
     /** Adresses des comptes UpRep qui voient la fonction (Philippe : « Seulement mon compte UpRep »). */
     private val COMPTES = setOf<String>()
     private const val REDIRECT = "fr.pgragnic.force://spotify"
