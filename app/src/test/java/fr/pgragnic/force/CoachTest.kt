@@ -71,4 +71,13 @@ class CoachTest {
         assertEquals("2026-12-25", m.st?.noGear)
         assertEquals(ici, CoachData.merge(ici, null))
     }
+
+    @Test fun lettreDeSeanceRetiree() {
+        // Philippe, 19 décembre 2026 14 h : « Le coach écrit encore « ta séance E »
+        assertEquals("Aujourd'hui, ta séance (bas du corps) est prévue.", CoachApi.sansLettre("Aujourd'hui, ta séance E (bas du corps) est prévue."))
+        assertEquals("la séance reste une bonne option", CoachApi.sansLettre("la séance D reste une bonne option"))
+        assertEquals("Your workout is planned.", CoachApi.sansLettre("Your workout E is planned."))
+        // « séance à » et les mots ordinaires ne bougent pas
+        assertEquals("une séance à 18 h, Séance Express", CoachApi.sansLettre("une séance à 18 h, Séance Express"))
+    }
 }

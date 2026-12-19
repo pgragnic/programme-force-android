@@ -359,13 +359,19 @@ object CoachApi {
         if (!p.getBoolean("coach_ok", false) || Store.user.value == null) return null
         // gardée pour la journée, mais refaite après une nouvelle séance ou si la séance proposée change
         val d = java.time.LocalDate.now().toString() + "/" + (Store.log.value.maxOfOrNull { it.d } ?: 0) + "/" + Store.st.value.s
-        p.getString("coachsug", null)?.let { if (it.startsWith("$d|")) return it.substringAfter("|").ifBlank { null } }
+        p.getString("coachsug", null)?.let { if (it.startsWith("$d|")) return sansLettre(it.substringAfter("|")).ifBlank { null } }
         val r = ask(listOf("user" to t("Une suggestion pour aujourd'hui ?", "A suggestion for today?")), "suggestion")
         // échec gardé pour la journée (revue du 12 décembre 2026, point C11) : la suggestion n'est plus redemandée à chaque affichage
         // de l'écran Séance ; seule l'absence de compte ou de session n'est pas retenue (rien n'a été envoyé)
         if (r.erreur != null) { if (r.erreur != "compte" && r.erreur != "session") p.edit().putString("coachsug", "$d|").apply(); return null }
-        p.edit().putString("coachsug", "$d|${r.texte.trim()}").apply(); return r.texte.trim().ifBlank { null }
+        val txt = sansLettre(r.texte.trim())
+        p.edit().putString("coachsug", "$d|$txt").apply(); return txt.ifBlank { null }
     }
+    /** Lettre de séance retirée du texte du coach : « ta séance E (bas du corps…) » → « ta séance (bas du corps…) ». La consigne donnée au coach
+     *  (« jamais de lettre de séance », 17 décembre 2026) n'était pas toujours suivie (Philippe, 19 décembre 2026 14 h, capture de l'écran Séance :
+     *  « Le coach écrit encore « ta séance E »). */
+    private val LETTRE = Regex("""\b([Ss]éance|[Ww]orkout|[Ss]ession) [A-H]\b(?![\p{L}'’])""")
+    fun sansLettre(s: String) = LETTRE.replace(s) { it.groupValues[1] }
     /** Bilan automatique de la semaine écoulée (lundi au dimanche), rangé dans « Bilans » sous la date du lundi.
      *  Philippe, 3 décembre 2026 20 h 34, « Je ne vois plus de bilans ? » (le bilan n'était fait qu'à la demande) ; 20 h 35, à « automatique
      *  chaque lundi, ou à la demande ? » et « une notification quand il est prêt ? » : « 1. Automatique », « 2. Oui pour notification ».
