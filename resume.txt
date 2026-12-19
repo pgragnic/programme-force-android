@@ -1,0 +1,2 @@
+59 poses sans remarque sur 78 ; poses modifiées : supermanw
+Aucune régression.
