@@ -1,3 +1,6 @@
+1.2.56 · December 19, 2026
+• Progress → Loads: “Back to your starting load on …” when a lowered load is regained, instead of “No increase yet”
+
 1.2.55 · December 19, 2026
 • Loads: leg exercises (squats, lunges, deadlifts, calves) go up 2 kg at each increase
 • Progress → Loads: ranked by number of increases over 4 weeks, then by percentage gained

@@ -118,6 +118,7 @@ private fun LigneCharge(l: Charges.Ligne, next: Prochaine?, ouvert: Boolean, onC
                 val debut = when {
                     b != null -> t("Baissée le ${jour(b.first)}", "Lowered on ${jour(b.first)}") + (if (b.second.isNotEmpty()) " : ${b.second}".let { if (fr.pgragnic.force.L.en) it.drop(1) else it } else "")
                     h != null -> t("Dernière hausse : $h", "Last increase: $h")
+                    Charges.retourDepart(l) != null -> Charges.retourDepart(l)!!.let { t("Revenu à ta charge de départ le ${jour(it)}", "Back to your starting load on ${jour(it)}") }
                     else -> t("Pas encore de hausse", "No increase yet") }
                 Text(debut + (next?.let { val r = it.reps?.let { n -> t(", $n\u00A0rép.", ", $n\u00A0reps") } ?: ""
                         t(" · prochaine fois ${Prog.loadTxt(l.id, it.kg)}$r", " · next time ${Prog.loadTxt(l.id, it.kg)}$r") +

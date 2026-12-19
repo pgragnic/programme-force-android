@@ -1,3 +1,6 @@
+1.2.56 · 19 décembre 2026
+• Progrès → Charges : « Revenu à ta charge de départ le … » quand une charge baissée est retrouvée, au lieu de « Pas encore de hausse »
+
 1.2.55 · 19 décembre 2026
 • Charges : les exercices de jambes (squats, fentes, soulevés de terre, mollets) montent de 2 kg à chaque hausse
 • Progrès → Charges : classement par nombre de hausses sur 4 semaines, puis par pourcentage gagné

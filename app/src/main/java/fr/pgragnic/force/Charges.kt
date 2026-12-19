@@ -83,6 +83,16 @@ object Charges {
         return Ligne(id, p.map { it.d to it.kg }, dep.kg, act.kg, il4.kg, hausse, etat, Iso(dep.reps, act.reps, niveau), n)
     }
 
+    /** Retour à la charge de départ après une baisse, sans jamais l'avoir dépassée : date de la séance où elle est retrouvée, sinon null.
+     *  Affiché « Revenu à ta charge de départ le … » à la place de « Pas encore de hausse », qui contredisait la courbe montante
+     *  (Philippe, 19 décembre 2026 12 h 41 : « Option C » ; développé militaire 4,8 → 3,8 → 4,8 kg, « +0 kg » et « Pas encore de hausse »).
+     *  Revenir à sa charge n'est toujours pas une hausse (Philippe, 11 décembre 2026 13 h 54). */
+    fun retourDepart(l: Ligne): Long? {
+        if (l.derniereHausse != null || kotlin.math.abs(l.actuelle - l.depart) > 1e-6) return null
+        val bas = l.pts.indexOfLast { it.second < l.depart - 1e-6 }; if (bas < 0) return null
+        return l.pts.drop(bas + 1).firstOrNull { it.second >= l.depart - 1e-6 }?.first
+    }
+
     /** Nombre de hausses sur les 4 dernières semaines, tous exercices confondus, à la place des « kg cumulés » qui additionnaient kg par haltère,
      *  kg de barre et niveaux d'élastique (Philippe, 12 décembre 2026 13 h 16 : « Oui » à « N hausses en 4 semaines », isolation comprise).
      *  Semaines de décharge et nouveau départ après une baisse voulue exclus. */

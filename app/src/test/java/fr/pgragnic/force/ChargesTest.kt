@@ -35,6 +35,17 @@ class ChargesTest {
         assertEquals(Charges.Etat.HAUSSE, l.single().etat); assertEquals(8.0, l.single().il4, 1e-6)
     }
 
+    @Test fun retourALaChargeDeDepart() {
+        // développé militaire 4,8 → 3,8 → 4,8 kg : pas une hausse, mais « Revenu à ta charge de départ » (Philippe, 19 décembre 2026 : « Option C »)
+        val l = Charges.lignes(listOf(e(20, "ohp" to 4.8), e(12, "ohp" to 3.8), e(6, "ohp" to 4.8), e(1, "ohp" to 4.8)), now).single()
+        assertNull(l.derniereHausse); assertEquals(0.0, l.gain, 1e-6)
+        assertEquals(now - 6 * 86_400_000L, Charges.retourDepart(l))
+        // jamais descendu, toujours en dessous, ou déjà dépassé : rien à dire de plus
+        assertNull(Charges.retourDepart(Charges.lignes(listOf(e(20, "a" to 4.8), e(1, "a" to 4.8)), now).single()))
+        assertNull(Charges.retourDepart(Charges.lignes(listOf(e(20, "a" to 4.8), e(1, "a" to 3.8)), now).single()))
+        assertNull(Charges.retourDepart(Charges.lignes(listOf(e(20, "a" to 4.8), e(12, "a" to 3.8), e(1, "a" to 5.8)), now).single()))
+    }
+
     // ---------- Isolation : répétitions d'abord, puis la charge (Philippe, 10 décembre 2026 21 h 19) ----------
     private fun iso(day: Long, kg: Double, done: Int, target: Int) = Entry(d = now - day * 86_400_000L, w = 8, s = "A", ex = listOf(ExRec("revfly", "Oiseau", kg, target, done = done)))
     private fun un(vararg l: Entry) = Charges.lignes(l.toList(), now).single()
