@@ -288,7 +288,19 @@ class LogiqueTest {
         val e = Entry(d = 0L, w = 8, s = "A", ex = listOf(
             ExRec("curl", "curl", 7.8, 12, sets = List(3) { SetRec(12) }, done = 12),
             ExRec("kbgoblet", "goblet", 16.0, 10, sets = List(3) { SetRec(10) }, done = 10)))
-        assertEquals(3 * 12 * 7.8 * 2 + 3 * 10 * 16.0, fr.pgragnic.force.ui.volOf(e), 1e-6)
+        // sans poids du corps connu : seulement les kg ; avec 80 kg, 70 % du corps en plus au goblet squat, rien au curl
+        assertEquals(3 * 12 * 7.8 * 2 + 3 * 10 * 16.0, fr.pgragnic.force.ui.volOf(e, null), 1e-6)
+        assertEquals(3 * 12 * 7.8 * 2 + 3 * 10 * (16.0 + .7 * 80), fr.pgragnic.force.ui.volOf(e, 80.0), 1e-6)
+    }
+
+    // Poids du corps dans le volume (Philippe, 19 décembre 2026 : « Haltère + part du corps (Recommandé) »)
+    @Test fun volumeCompteLePoidsDuCorps() {
+        val e = Entry(d = 0L, w = 8, s = "A", bw = 75.0, ex = listOf(
+            ExRec("pushup", "pushup", 0.0, 10, sets = List(3) { SetRec(10) }, done = 10),
+            ExRec("plank", "plank", 0.0, 40, sets = List(3) { SetRec(40) }, done = 40, unit = "s")))
+        assertEquals(3 * 10 * .64 * 75, fr.pgragnic.force.ui.volOf(e), 1e-6)   // gainage en secondes : rien
+        // tous les exercices de la table existent
+        Volume.PART.keys.forEach { assertNotNull(it, Prog.EX[it]) }
     }
 
     // Charge montée par le coach ou à la main : le délai de 14 jours repart (Philippe, 11 décembre 2026 13 h 54)

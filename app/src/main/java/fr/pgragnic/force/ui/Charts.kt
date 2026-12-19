@@ -108,4 +108,8 @@ fun monday(t: Long): Long = Calendar.getInstance().apply {
 fun nbCharges(id: String) = if (Prog.EX[id]?.l?.startsWith("2 ") == true) 2 else 1
 
 /** Volume en kg soulevés : les élastiques (niveaux de résistance, pas des kg) n'y comptent pas (revue du 12 décembre 2026, D5). */
-fun volOf(e: Entry) = e.ex.sumOf { x -> if (x.kg > 0 && x.unit != "s" && !Charges.bande(x.id)) (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * x.kg * nbCharges(x.id) else 0.0 }
+// part du poids du corps comprise, exercices au poids du corps et lestés (Volume ; Philippe, 19 décembre 2026 : « Haltère + part du corps (Recommandé) »)
+fun volOf(e: Entry, bw: Double? = e.bw ?: GearStore.g.value.bw) = e.ex.sumOf { x ->
+    if (x.unit == "s" || Charges.bande(x.id)) 0.0
+    else (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * ((if (x.kg > 0) x.kg * nbCharges(x.id) else 0.0) + Volume.corps(x.id, bw))
+}
