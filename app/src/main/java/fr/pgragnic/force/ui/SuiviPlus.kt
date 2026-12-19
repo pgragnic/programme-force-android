@@ -149,8 +149,10 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
         Text(t("Séries par muscle, cette semaine (objectif ${Balance.VOLUME_MUSCLE.toInt()})", "Sets per muscle this week (goal ${Balance.VOLUME_MUSCLE.toInt()})"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 14.dp))
         val sem = L.filter { it.d >= m0 }
         Balance.GRANDS.forEach { mu ->
-            val v = seriesMuscle(sem, mu); val ok = v >= Balance.VOLUME_MUSCLE - 1e-6
-            val txt = (Math.round(v * 2) / 2.0).let { if (it % 1.0 == 0.0) "${it.toInt()}" else Prog.fk(it) }
+            // vert dès que le chiffre affiché (arrondi à la demi-série) atteint l'objectif : plus de « 10 / 10 » en bleu
+            // (Philippe, 19 décembre 2026 9 h 55 : « Oui »)
+            val v = seriesMuscle(sem, mu); val arr = Math.round(v * 2) / 2.0; val ok = arr >= Balance.VOLUME_MUSCLE - 1e-6
+            val txt = arr.let { if (it % 1.0 == 0.0) "${it.toInt()}" else Prog.fk(it) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Text(mus(mu), color = C.ink, fontSize = 13.sp, modifier = Modifier.width(96.dp))
                 Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(C.line)) {
