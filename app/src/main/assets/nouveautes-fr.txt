@@ -1,3 +1,8 @@
+1.2.55 · 19 décembre 2026
+• Charges : les exercices de jambes (squats, fentes, soulevés de terre, mollets) montent de 2 kg à chaque hausse
+• Progrès → Charges : classement par nombre de hausses sur 4 semaines, puis par pourcentage gagné
+• Séries par muscle : vert dès que le chiffre affiché atteint 10
+
 1.2.54 · 19 décembre 2026
 • Progrès → Charges : séries par semaine et séries par muscle (objectif 10), sous le volume ; bilan de la semaine et fin de séance en séries plutôt qu'en kg
 

@@ -48,7 +48,9 @@ object Charges {
             // une seule séance : rien à comparer, « Première séance » (même jour : l'extension triceps couché était en « Plateau »)
             val etat = when { p.size == 1 -> Etat.DEPART; actuelle > il4 + 1e-6 -> Etat.HAUSSE; actuelle < il4 - 1e-6 -> Etat.BAISSE; else -> Etat.PLATEAU }
             Ligne(id, p, depart, actuelle, il4, hausse, etat, hausses = n)
-        }.sortedWith(compareByDescending<Ligne> { it.tri }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
+        // classement : nombre de hausses sur 4 semaines, puis le % gagné (Philippe, 19 décembre 2026 10 h 07, « 2. Que me recommandes-tu? » ;
+        // à ma question : « Hausses sur 4 semaines (Recommandé) ») ; avant : le % seul, qui gonflait les petites charges de départ
+        }.sortedWith(compareByDescending<Ligne> { it.hausses }.thenByDescending { it.tri }.thenByDescending { it.gain }.thenByDescending { it.iso?.gain ?: 0 })
     }
 
     private class P(val d: Long, val kg: Double, val reps: Int, val target: Int)

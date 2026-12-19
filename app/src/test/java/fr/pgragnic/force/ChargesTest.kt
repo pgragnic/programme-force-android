@@ -114,4 +114,12 @@ class ChargesTest {
         assertEquals(listOf("rdl", "bandrow", "curl"), l.map { it.id })   // +30 %, 1 niveau = +20 %, +10 %
         assertEquals(20.0, l[1].tri, 1e-6)
     }
+
+    /** Classement par nombre de hausses sur 4 semaines, puis le % (Philippe, 19 décembre 2026 : « Hausses sur 4 semaines (Recommandé) ») */
+    @Test fun classementParHaussesPuisPourcentage() {
+        // « a » : une hausse de 4,8 à 10,8 kg (+125 %) ; « b » : deux hausses, 8,8 → 9,8 → 10,8 kg (+23 %)
+        val log = listOf(e(20, "a" to 4.8, "b" to 8.8), e(10, "a" to 4.8, "b" to 9.8), e(2, "a" to 10.8, "b" to 10.8))
+        val l = Charges.lignes(log, now)
+        assertEquals(listOf("b", "a"), l.map { it.id }); assertEquals(2, l[0].hausses); assertEquals(1, l[1].hausses)
+    }
 }

@@ -371,8 +371,15 @@ object Prog {
         return st.minByOrNull { kotlin.math.abs(it - kg) } ?: kg
     }
 
+    /** Exercices de jambes dont la charge monte de 2 kg à chaque hausse (squats, fentes, soulevés de terre, mollets), au lieu du plus petit cran
+     *  (Philippe, 19 décembre 2026 10 h 07 : « 1. Hausses de 2kg » ; à ma question sur les exercices : « Jambes seulement »). Les baisses restent d'un cran. */
+    val JAMBES_2KG = setOf("squat", "kbgoblet", "kbsumo", "lunge", "fwdlunge", "kblunge", "rdl", "bbrdl", "kbrdl", "sldl", "calf", "calf1", "kbcalf")
+    const val HAUSSE_JAMBES = 2.0
+
     private fun nextStep(id: String, cur: Double, dir: Int): Double {
         val st = gear.steps(toolOf(id)); if (st.isEmpty()) return cur
+        if (dir > 0 && id in JAMBES_2KG && EX[id]?.lt == "kg")   // +2 kg, ou la charge disponible juste au-dessus (sinon la plus lourde)
+            return st.firstOrNull { it >= cur + HAUSSE_JAMBES - 1e-6 } ?: st.lastOrNull { it > cur + 1e-6 } ?: cur
         return if (dir > 0) st.firstOrNull { it > cur + 1e-6 } ?: cur else st.lastOrNull { it < cur - 1e-6 } ?: cur
     }
 
@@ -425,6 +432,8 @@ object Prog {
         // (Philippe, 17 décembre 2026 : « 7 jours pour tous » ; avant : 14 jours pour un débutant ou à partir de 50 ans)
         if (EX[id]?.lt == "band") return d - last >= 7 * DAY
         val ref = hist.lastOrNull { it.first <= d - 7 * DAY }?.second ?: hist.firstOrNull()?.second ?: return true
+        // jambes : une hausse de 2 kg reste permise même au-delà de +10 % (Philippe, 19 décembre 2026 : « +2 kg toujours permis (Recommandé) »)
+        if (id in JAMBES_2KG && nk <= ref + HAUSSE_JAMBES + 1e-6) return true
         return nk <= ref * (1 + weeklyCap(g)) + 1e-6 || wait
     }
 
