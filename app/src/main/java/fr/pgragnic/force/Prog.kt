@@ -520,7 +520,9 @@ object Prog {
      *  « Pas de souci sur l'oiseau, charge trop lourde pour de l'isolation » ; 12 à 15 répétitions, poids ajouté seulement quand le haut
      *  de la fourchette est atteint proprement sur toutes les séries ; à mes questions : tous les objectifs, bras et épaules,
      *  tempo et décharge de la boucle gardés). */
-    val ISO_DP = setOf("revcurl", "wristcurl", "revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull")
+    val ISO_DP = setOf("revcurl", "wristcurl", "revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull",
+        // superman lesté : de 12 à 15 répétitions puis la charge (Philippe, 19 décembre 2026 17 h 55 : « Option B »)
+        "supermanw")
     const val ISO_MIN = 12
     const val ISO_MAX = 15
     /** Répétitions par série visées pour un exercice d'isolation (12 à 15). */
@@ -581,7 +583,9 @@ object Prog {
      *  convient, pour le bird dog : dead Bug lesté »). Premier exercice faisable avec le matériel ; la variante a ensuite sa propre progression. */
     val HARDER = mapOf("wallpush" to listOf("incline"), "incline" to listOf("pushup"), "squatpdc" to listOf("lungebw"),
         "lungebw" to listOf("bulgarian"), "crunchbw" to listOf("crunch", "medcrunch"), "deadbug" to listOf("dbugw"),
-        "chairdip" to listOf("dips"), "calfbw" to listOf("calf1"), "birddog" to listOf("dbugw"))
+        "chairdip" to listOf("dips"), "calfbw" to listOf("calf1"), "birddog" to listOf("dbugw"),
+        // superman au maximum : superman lesté (Philippe, 19 décembre 2026 17 h 55 : « Option B »)
+        "superman" to listOf("supermanw"))
     fun bwMax(id: String) = (bwq[id]?.get(4) ?: 0.0) > 0
     /** Exercice proposé à la place de [id] s'il est au maximum (en chaîne : pompes contre le mur → sur les genoux → classiques). */
     fun harder(id: String, g: Gear = gear, taken: Set<String> = emptySet()): String {
@@ -899,7 +903,7 @@ object Prog {
     /** Pause entre deux séries choisie selon l'exercice (Philippe, 1er décembre 2026 18 h 31 : « Choisis les temps de pause en fonction des exercices » ;
      *  18 h 33 : « 1. B » (réglage Courte / Normale / Longue qui décale toutes les pauses), « 2. Max 60 secondes ») :
      *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s (15 s au moins) ; Longue : 120 s, 75 s et 60 s (15 décembre 2026). */
-    val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "abwheel", "kneeraise", "kbhalo")
+    val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "supermanw", "abwheel", "kneeraise", "kbhalo")
     val PAUSE_45 = setOf("revcurl", "wristcurl", "curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
         "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
     /** Réglage « Pause entre séries » (gardé en secondes dans le compte : 30, 45, 60, et 90 pour les anciennes versions) → −1 Courte, 0 Normale, 1 Longue. */

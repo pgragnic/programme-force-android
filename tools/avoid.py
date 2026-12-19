@@ -75,7 +75,7 @@ X = {
  'mbsquat': 'genoux talons', 'bosusquat': 'genoux bosu', 'kbsumo': 'genoux dosrond',
  'bridge': 'hauttrop bassin', 'mbbridge': 'hauttrop genoux',
  'crunch': 'nuque dossol', 'crunchbw': 'nuque dossol', 'medcrunch': 'nuque dossol',
- 'mbslam': 'dosrond ballon', 'pronet': 'tete epaules', 'superman': 'tete hauttrop',
+ 'mbslam': 'dosrond ballon', 'pronet': 'tete epaules', 'superman': 'tete hauttrop', 'supermanw': 'tete hauttrop',
  'pullup': 'balance demi', 'kneeraise': 'balance vite',
  'revfly': 'dosrond epaules', 'bandpull': 'epaules cambrer', 'lateral': 'haut elan', 'bandlat': 'haut epaules',
  'stepup': 'pousserbas sauter', 'abwheel': 'troploin fesses', 'birddog': 'bassin jambe',

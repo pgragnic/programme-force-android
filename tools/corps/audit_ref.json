@@ -908,5 +908,33 @@
     2.2
    ]
   ]
+ },
+ "supermanw": {
+  "main R censée posée mais en l'air (cm)": [
+   [
+    0.0,
+    3.5
+   ],
+   [
+    0.08,
+    5.4
+   ]
+  ],
+  "main L censée posée mais en l'air (cm)": [
+   [
+    0.0,
+    3.5
+   ],
+   [
+    0.08,
+    5.4
+   ]
+  ],
+  "haltère dans le corps (points)": [
+   [
+    0,
+    47
+   ]
+  ]
  }
 }

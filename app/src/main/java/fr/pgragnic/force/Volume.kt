@@ -21,7 +21,7 @@ object Volume {
         "bridge" to .60, "ballcurl" to .30, "sldlbw" to .50, "sldl" to .50,
         // abdominaux et dos
         "crunchbw" to .30, "crunch" to .30, "medcrunch" to .30, "kneeraise" to .30, "abwheel" to .45,
-        "deadbug" to .15, "dbugw" to .15, "birddog" to .15, "superman" to .30,
+        "deadbug" to .15, "dbugw" to .15, "birddog" to .15, "superman" to .30, "supermanw" to .30,
         // gainage en secondes
         "plank" to .50, "wallsit" to .70,
         // élastiques qui déplacent aussi le corps

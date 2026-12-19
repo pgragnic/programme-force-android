@@ -80,7 +80,11 @@ class PoidsDuCorpsTest {
         assertEquals("pushup", Prog.harder("wallpush"))
     }
 
-    @Test fun pasDeVariantePourLeSuperman() { auMaximum("superman"); assertEquals("superman", Prog.harder("superman")) }
+    @Test fun supermanAuMaximumDevientSupermanLeste() {   // Philippe, 19 décembre 2026 17 h 55 : « Option B »
+        auMaximum("superman"); assertEquals("supermanw", Prog.harder("superman"))
+        assertEquals("sans haltères, on garde le superman", "superman", Prog.harder("superman", base.copy(items = setOf("mat"))))
+        assertTrue(Prog.EX.containsKey("supermanw")); assertTrue("supermanw" in Prog.ISO_DP)
+    }
 
     @Test fun chargesInchangees() {
         Prog.computeLoads(emptyList(), st); assertFalse(Prog.bwDp("floor")); assertFalse(Prog.bwDp("plank"))
