@@ -202,7 +202,7 @@ fun CoachTab(onStart: () -> Unit) {
         SecHead(t("Bilan de la semaine", "Weekly review"), t("Archives", "Archive"), fb) { sheet = "bilans" }
         if (fb.value) Column(Modifier.fillMaxWidth().glam().clickable { sheet = "bilans" }.padding(12.dp)) {
             run { Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(b.key).format(DateTimeFormatter.ofPattern("d MMMM", L.loc)) }.getOrDefault(b.key), color = C.muted, style = Ty.legende)
-                Text(b.value, color = C.ink, style = Ty.texte, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
+                Text(CoachApi.sansLettre(b.value), color = C.ink, style = Ty.texte, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
         }
         }
 
@@ -220,7 +220,7 @@ fun CoachTab(onStart: () -> Unit) {
         "bilans" -> Sheet(t("Bilans", "Reviews"), { sheet = null }) {
             d.bilans.entries.sortedByDescending { it.key }.forEach { (k, v) -> Column(Modifier.fillMaxWidth().glam().padding(14.dp)) {
                 Text(t("Semaine du ", "Week of ") + runCatching { LocalDate.parse(k).format(DateTimeFormatter.ofPattern("d MMMM yyyy", L.loc)) }.getOrDefault(k), color = C.muted, style = Ty.legende)
-                Text(v, color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 4.dp)) } }
+                Text(CoachApi.sansLettre(v), color = C.ink, style = Ty.texte, modifier = Modifier.padding(top = 4.dp)) } }
         }
     }
 

@@ -327,7 +327,9 @@ object CoachApi {
             when {
                 code == 401 -> r.copy(erreur = "session")
                 code !in 200..299 && r.erreur == null -> r.copy(erreur = if (code == 404) "absent" else "api")
-                else -> r
+                // lettre de séance retirée de toutes les réponses (discussion, debrief, bilan du lundi, suggestion) : Philippe, 19 décembre 2026
+                // 18 h 16, à « faut-il aussi retirer la lettre de séance du bilan du lundi et de la discussion avec le coach ? » : « Oui »
+                else -> r.copy(texte = sansLettre(r.texte))
             }
         }.getOrElse { CoachReply(erreur = "reseau") }
     }
