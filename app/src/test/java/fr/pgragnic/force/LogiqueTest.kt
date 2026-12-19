@@ -298,7 +298,8 @@ class LogiqueTest {
         val e = Entry(d = 0L, w = 8, s = "A", bw = 75.0, ex = listOf(
             ExRec("pushup", "pushup", 0.0, 10, sets = List(3) { SetRec(10) }, done = 10),
             ExRec("plank", "plank", 0.0, 40, sets = List(3) { SetRec(40) }, done = 40, unit = "s")))
-        assertEquals(3 * 10 * .64 * 75, fr.pgragnic.force.ui.volOf(e), 1e-6)   // gainage en secondes : rien
+        // gainage : 40 s tenues = 13,3 répétitions à 50 % du poids
+        assertEquals(3 * 10 * .64 * 75 + 3 * (40 / 3.0) * .5 * 75, fr.pgragnic.force.ui.volOf(e), 1e-6)
         // tous les exercices de la table existent
         Volume.PART.keys.forEach { assertNotNull(it, Prog.EX[it]) }
     }

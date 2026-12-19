@@ -1,5 +1,5 @@
 1.2.53 · December 19, 2026
-• Weekly volume: bodyweight exercises now count (part of your weight: about 64% for push-ups, 70% for squats), weighted ones included
+• Weekly volume: bodyweight exercises now count (part of your weight: about 64% for push-ups, 70% for squats), weighted ones included; core holds (3 s = 1 rep) and bands (5 kg per level) too
 
 1.2.52 · December 18, 2026
 • Body: all muscles shown, no "Show less" button

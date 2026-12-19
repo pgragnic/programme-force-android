@@ -110,6 +110,8 @@ fun nbCharges(id: String) = if (Prog.EX[id]?.l?.startsWith("2 ") == true) 2 else
 /** Volume en kg soulevés : les élastiques (niveaux de résistance, pas des kg) n'y comptent pas (revue du 12 décembre 2026, D5). */
 // part du poids du corps comprise, exercices au poids du corps et lestés (Volume ; Philippe, 19 décembre 2026 : « Haltère + part du corps (Recommandé) »)
 fun volOf(e: Entry, bw: Double? = e.bw ?: GearStore.g.value.bw) = e.ex.sumOf { x ->
-    if (x.unit == "s" || Charges.bande(x.id)) 0.0
-    else (if (x.sets.isNotEmpty()) x.sets.size else 3) * x.done * ((if (x.kg > 0) x.kg * nbCharges(x.id) else 0.0) + Volume.corps(x.id, bw))
+    val n = if (x.sets.isNotEmpty()) x.sets.size else 3
+    // gainage en secondes : 3 s tenues = 1 répétition ; élastiques : 5 kg par niveau (Philippe, 19 décembre 2026 8 h 06)
+    if (x.unit == "s") n * (x.done / Volume.SEC_PAR_REP) * Volume.corps(x.id, bw)
+    else n * x.done * ((if (Charges.bande(x.id)) x.kg * Volume.KG_NIVEAU else if (x.kg > 0) x.kg * nbCharges(x.id) else 0.0) + Volume.corps(x.id, bw))
 }

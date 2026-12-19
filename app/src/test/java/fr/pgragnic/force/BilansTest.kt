@@ -413,7 +413,7 @@ class BilansTest {
         assertTrue(Charges.bande("bandrow")); assertFalse(Charges.bande("curl"))
         assertEquals("niveau 2/3", Prog.loadTxt("bandrow", 2.0))
         val e = Entry(d = now - Prog.DAY, w = 8, s = "A", ex = listOf(ExRec("bandrow", "bandrow", 2.0, 12, sets = List(3) { SetRec(12) }, done = 12)))
-        assertEquals(0.0, fr.pgragnic.force.ui.volOf(e), 1e-6)   // pas de kg dans le volume
+        assertEquals(3 * 12 * 2 * Volume.KG_NIVEAU, fr.pgragnic.force.ui.volOf(e, null), 1e-6)   // 5 kg par niveau dans le volume
         val l = Charges.lignes(listOf(e.copy(d = now - 10 * Prog.DAY, ex = listOf(e.ex[0].copy(kg = 1.0))), e), now).single()
         assertEquals(1, l.hausses); assertEquals(Charges.Etat.HAUSSE, l.etat)
     }

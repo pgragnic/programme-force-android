@@ -1,5 +1,5 @@
 1.2.53 · 19 décembre 2026
-• Volume par semaine : les exercices au poids du corps comptent (part de ton poids : environ 64 % aux pompes, 70 % au squat), lestés compris
+• Volume par semaine : les exercices au poids du corps comptent (part de ton poids : environ 64 % aux pompes, 70 % au squat), lestés compris ; gainage (3 s = 1 répétition) et élastiques (5 kg par niveau) aussi
 
 1.2.52 · 18 décembre 2026
 • Corps : tous les muscles affichés, sans bouton « Réduire »
