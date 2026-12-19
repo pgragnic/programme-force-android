@@ -108,6 +108,13 @@ fun monday(t: Long): Long = Calendar.getInstance().apply {
 fun nbCharges(id: String) = if (Prog.EX[id]?.l?.startsWith("2 ") == true) 2 else 1
 
 /** Volume en kg soulevés : les élastiques (niveaux de résistance, pas des kg) n'y comptent pas (revue du 12 décembre 2026, D5). */
+/** séries de travail d'une séance (échauffement et étirements exclus) ; « Séries par semaine » (Philippe, 19 décembre 2026 8 h 50 :
+ *  « Toutes les séries de travail (Recommandé) ») */
+fun seriesOf(e: Entry) = e.ex.sumOf { x -> if (x.sets.isNotEmpty()) x.sets.size else 3 }
+
+/** séries pondérées par muscle (1 au muscle principal, part de sollicitation aux autres), comme pour l'objectif de 10 séries (Balance) */
+fun seriesMuscle(l: List<Entry>, mu: String) = l.sumOf { e -> e.ex.sumOf { x -> (if (x.sets.isNotEmpty()) x.sets.size else 3) * (Prog.MAP[x.id]?.get(mu) ?: 0.0) } }
+
 // part du poids du corps comprise, exercices au poids du corps et lestés (Volume ; Philippe, 19 décembre 2026 : « Haltère + part du corps (Recommandé) »)
 fun volOf(e: Entry, bw: Double? = e.bw ?: GearStore.g.value.bw) = e.ex.sumOf { x ->
     val n = if (x.sets.isNotEmpty()) x.sets.size else 3

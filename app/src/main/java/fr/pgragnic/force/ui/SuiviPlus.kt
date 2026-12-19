@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,8 +37,9 @@ object Bilan {
         // séances comptées sans lettre (les lettres ne sont plus affichées nulle part, Philippe, 4 décembre 2026 13 h 29 : « A »)
         val per = GearStore.g.value.perWeek
         out += t("Séances : ${cur.size} sur $per cette semaine.", "Workouts: ${cur.size} of $per this week.")
-        val v = cur.sumOf { volOf(it) }; val vp = prev.sumOf { volOf(it) }
-        if (v > 0) out += t("Volume soulevé : ${Prog.fk((v).roundToInt().toDouble())} kg", "Volume lifted: ${Prog.fk((v).roundToInt().toDouble())} kg") + if (vp > 0) t(" (${if (v >= vp) "+" else "−"}${(kotlin.math.abs(v - vp) / vp * 100).roundToInt()} % par rapport au même moment de la semaine dernière).", " (${if (v >= vp) "+" else "−"}${(kotlin.math.abs(v - vp) / vp * 100).roundToInt()}% vs the same point last week).") else "."
+        // séries de travail à la place du volume en kg (Philippe, 19 décembre 2026 8 h 50 : « Remplacer par les séries (Recommandé) »)
+        val v = cur.sumOf { seriesOf(it) }; val vp = prev.sumOf { seriesOf(it) }
+        if (v > 0) out += t("Séries de travail : $v", "Working sets: $v") + if (vp > 0) t(" (${if (v >= vp) "+" else "−"}${kotlin.math.abs(v - vp)} par rapport au même moment de la semaine dernière).", " (${if (v >= vp) "+" else "−"}${kotlin.math.abs(v - vp)} vs the same point last week).") else "."
         // charges en hausse, semaines de décharge ignorées (sinon tout « monte » la semaine qui suit une décharge, D1) ; élastiques en niveaux (D5)
         val before = HashMap<String, Double>(); L.filter { it.d < m0 && !Prog.isDl(it.w) }.forEach { e -> e.ex.forEach { x -> if (x.kg > 0 && x.unit != "s") before[x.id] = x.kg } }
         val ups = LinkedHashMap<String, Pair<Double, Double>>()
@@ -134,5 +136,28 @@ fun ProgressPanel(chargeParExercice: Boolean = true) {
             Bar("${cal.get(Calendar.DAY_OF_MONTH)}/${cal.get(Calendar.MONTH) + 1}", es.sumOf { volOf(it) }.roundToInt().toDouble(), if (es.isNotEmpty()) t("${es.size} s.", "${es.size} w.") else "")
         }.let { b -> val i = b.indexOfFirst { it.n.isNotEmpty() }; if (i > 0) b.drop(i) else b }
         BarChart(bars, t("Le volume apparaîtra après ta première séance.", "The volume will appear after your first workout."))
+
+        // séries par semaine et par muscle, ajoutées sous le volume (Philippe, 19 décembre 2026 8 h 50 : « Ajouter en dessous »)
+        Text(t("Séries par semaine (séries de travail · nombre de séances)", "Sets per week (working sets · number of workouts)"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 14.dp))
+        val sb = (7 downTo 0).map { i ->
+            val m = m0 - i * wk; val es = L.filter { it.d >= m && it.d < m + wk }
+            val cal = Calendar.getInstance().apply { timeInMillis = m }
+            Bar("${cal.get(Calendar.DAY_OF_MONTH)}/${cal.get(Calendar.MONTH) + 1}", es.sumOf { seriesOf(it) }.toDouble(), if (es.isNotEmpty()) t("${es.size} s.", "${es.size} w.") else "")
+        }.let { b -> val i = b.indexOfFirst { it.n.isNotEmpty() }; if (i > 0) b.drop(i) else b }
+        BarChart(sb, t("Les séries apparaîtront après ta première séance.", "Sets will appear after your first workout."))
+
+        Text(t("Séries par muscle, cette semaine (objectif ${Balance.VOLUME_MUSCLE.toInt()})", "Sets per muscle this week (goal ${Balance.VOLUME_MUSCLE.toInt()})"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 14.dp))
+        val sem = L.filter { it.d >= m0 }
+        Balance.GRANDS.forEach { mu ->
+            val v = seriesMuscle(sem, mu); val ok = v >= Balance.VOLUME_MUSCLE - 1e-6
+            val txt = (Math.round(v * 2) / 2.0).let { if (it % 1.0 == 0.0) "${it.toInt()}" else Prog.fk(it) }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                Text(mus(mu), color = C.ink, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+                Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(C.line)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth((v / Balance.VOLUME_MUSCLE).toFloat().coerceIn(0f, 1f)).clip(RoundedCornerShape(5.dp)).background(if (ok) C.effort else C.brand))
+                }
+                Text("$txt / ${Balance.VOLUME_MUSCLE.toInt()}", color = if (ok) C.effort else C.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp).width(56.dp))
+            }
+        }
     }
 }

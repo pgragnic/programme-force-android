@@ -225,13 +225,11 @@ private fun Resume(ses: Session, rows: List<EdRow>, st: Settings, apres: Int? = 
     // recalculé quand une série, une réserve ou un ressenti change
     val cle = rows.joinToString("|") { r -> r.id + r.sets.joinToString(",") { "${it.r}/${it.res}" } + r.f.value }
     val e = remember(cle) { brouillon(ses, rows, st) }
-    val vol = remember(cle) { volOf(Entry(d = e.d, w = e.w, s = e.s, ex = recsOf(rows))) }
     // après l'enregistrement : hausses réellement calculées ; avant : prévues si la séance est enregistrée telle quelle
     val hausses = apres ?: remember(cle) { if (rows.isEmpty()) 0 else haussesPrevues(e, st) }
     val series = rows.sumOf { it.sets.size }
     val total = ses.P.count { it.k == "work" }
     val prevues = total.takeIf { series < it }
-    val kg = java.text.NumberFormat.getIntegerInstance(L.loc).format(Math.round(vol))
     val min = (ses.runSec / 60).toInt().coerceAtLeast(1)
     data class Tuile(val icon: androidx.compose.ui.graphics.vector.ImageVector, val cap: String, val big: String, val unit: String, val dit: String)
     val tuiles = buildList {
@@ -239,8 +237,7 @@ private fun Resume(ses: Session, rows: List<EdRow>, st: Settings, apres: Int? = 
             t("Durée : $min minutes", "Time: $min minutes")))
         add(Tuile(Icons.Filled.CheckCircle, t("Séries", "Sets"), "$series", prevues?.let { " / $it" } ?: "",
             t("$series séries faites", "$series sets done") + (prevues?.let { t(" sur $it", " of $it") } ?: "")))
-        if (vol > 0) add(Tuile(Icons.Filled.FitnessCenter, t("Volume", "Volume"), kg, " kg",
-            t("Volume soulevé : ${Math.round(vol)} kilos", "Volume lifted: ${Math.round(vol)} kilograms")))
+        // tuile « Volume » en kg retirée : les séries la remplacent (Philippe, 19 décembre 2026 8 h 50 : « Remplacer par les séries (Recommandé) »)
         if (hausses > 0) add(Tuile(Icons.AutoMirrored.Filled.TrendingUp, t("Hausses", "Increases"), "$hausses", "",
             t("$hausses hausse${if (hausses > 1) "s" else ""} de charge prévue${if (hausses > 1) "s" else ""} pour la prochaine fois", "$hausses load increase${if (hausses > 1) "s" else ""} planned for next time")))
     }
