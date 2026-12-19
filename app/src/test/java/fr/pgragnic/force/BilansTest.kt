@@ -430,8 +430,8 @@ class BilansTest {
         val b = fr.pgragnic.force.ui.Bilan.auto(log, emptyList(), st, mardi)
         assertEquals("Semaine complète, bravo", b.title)
         assertTrue(b.lines.joinToString(), b.lines.any { it.startsWith("Séances : 2 sur 2 cette semaine.") })
-        // 2 séances contre 1 au même moment de la semaine dernière : +100 %, pas −50 %
-        assertTrue(b.lines.joinToString(), b.lines.any { it.contains("(+100 %") })
+        // 2 séances contre 1 au même moment de la semaine dernière : 6 séries de travail, +3 (en séries depuis le 19 décembre 2026)
+        assertTrue(b.lines.joinToString(), b.lines.any { it.startsWith("Séries de travail : 6 (+3 ") })
         // plus de lettres de séance
         assertTrue(b.lines.none { it.contains("(A") || it.contains(": A ") })
         GearStore.g.value = base.copy(perWeek = 4)
