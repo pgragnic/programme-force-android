@@ -26,7 +26,7 @@ object Spotify {
     /** Identifiant de l'appli créée par Philippe sur developer.spotify.com (pas un secret). Vide : fonction cachée. */
     const val CLIENT_ID = "f62784196c924988b9991f99f10b6511"
     /** Adresses des comptes UpRep qui voient la fonction (Philippe : « Seulement mon compte UpRep »). */
-    private val COMPTES = setOf<String>()
+    private val COMPTES = setOf("pgragnic@hotmail.com")
     private const val REDIRECT = "fr.pgragnic.force://spotify"
     private const val SCOPES = "playlist-modify-private playlist-modify-public user-modify-playback-state user-read-playback-state"
     private val json = Json { ignoreUnknownKeys = true }
