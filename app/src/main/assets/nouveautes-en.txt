@@ -1,3 +1,6 @@
+1.2.59 · December 21, 2026
+• Player: the voice stops as soon as you tap Pause
+
 1.2.58 · December 19, 2026
 • Superman maxed out: on to the weighted superman (dumbbell held in both hands, 12 to 15 reps then the load)
 • Coach: no more workout letter in the Monday review or the chat

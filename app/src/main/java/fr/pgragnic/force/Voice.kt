@@ -84,5 +84,8 @@ class Voice(ctx: Context) : TextToSpeech.OnInitListener {
         }
     }
 
+    /** Coupe la phrase et le bip en cours et rend tout de suite le son aux autres applis : bouton Pause du lecteur (Philippe, 21 décembre 2026
+     *  12 h 29 : « Quand je clique sur le bouton Stop, le son continue » ; à ma question : « Bouton pause », « La voix continue »). */
+    fun stop() { runCatching { tts.stop(); tone?.stopTone(); h.removeCallbacks(release); release.run() } }
     fun close() { runCatching { h.removeCallbacks(release); release.run(); tts.stop(); tts.shutdown(); tone?.release() } }
 }

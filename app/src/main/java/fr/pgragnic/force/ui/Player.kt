@@ -157,7 +157,7 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
 
     fun next() { leave(); enter(pi + 1) }
     fun prev() { if (pt > 3 || pi == 0) enter(pi) else { leave(); enter(pi - 1) } }
-    fun toggle() { run = !run; last = SystemClock.elapsedRealtime() }
+    fun toggle() { run = !run; last = SystemClock.elapsedRealtime(); if (!run) voice.stop() }
 
     /** k d'animation, côté et libellé du mouvement en cours. */
     fun anim(): Triple<Double, Boolean, String> {
