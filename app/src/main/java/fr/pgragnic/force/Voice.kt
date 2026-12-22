@@ -17,7 +17,10 @@ import java.util.Locale
 
 /** Voix (synthèse vocale du téléphone, en français), bips et vibrations. */
 class Voice(ctx: Context) : TextToSpeech.OnInitListener {
-    private val tts = TextToSpeech(ctx.applicationContext, this)
+    private val app = ctx.applicationContext
+    private var tts = TextToSpeech(app, this)
+    /** erreur de la synthèse (moteur arrêté par le téléphone, appli en arrière-plan) : voix recréée à l'annonce suivante */
+    @Volatile private var casse = false
     private var ready = false
     var on = true
     private val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 80) }.getOrNull()
@@ -29,7 +32,7 @@ class Voice(ctx: Context) : TextToSpeech.OnInitListener {
     // musique) : demande de « focus audio » passager avec baisse du volume des autres applis, rendu peu après la fin de l'annonce.
     private val am = runCatching { ctx.getSystemService(AudioManager::class.java) }.getOrNull()
     private val focus = runCatching { AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         .setOnAudioFocusChangeListener { }.build() }.getOrNull()
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var held = false
@@ -47,21 +50,29 @@ class Voice(ctx: Context) : TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts.setLanguage(L.loc); tts.setSpeechRate(1.05f); ready = true
+            tts.setLanguage(L.loc); tts.setSpeechRate(1.05f); ready = true; casse = false
+            // voix jouée comme un guidage (GPS) : faite pour parler par-dessus les autres applis et quand UpRep est en arrière-plan
+            // (Philippe, 22 décembre 2026 11 h 44 : « Quand je switche sur une autre application, je n'ai plus le son venant de l'application UpRep » ;
+            // notification qui décompte toujours, autre appli eToro, sans son)
+            runCatching { tts.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()) }
             runCatching { tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onDone(id: String?) { h.post { if (id == cur) duck(400, extend = false) } }
-                @Deprecated("Deprecated in Java") override fun onError(id: String?) { h.post { if (id == cur) duck(400, extend = false) } }
+                @Deprecated("Deprecated in Java") override fun onError(id: String?) { casse = true; h.post { if (id == cur) duck(400, extend = false) } }
+                override fun onError(id: String?, code: Int) { casse = true; h.post { if (id == cur) duck(400, extend = false) } }
             }) }
         }
     }
 
     fun say(t: String) {
-        if (!on || !ready || t.isBlank()) return
+        if (!on || t.isBlank()) return
+        if (casse) { casse = false; ready = false; runCatching { tts.shutdown() }; tts = TextToSpeech(app, this); return }
+        if (!ready) return
         if (tts.voice?.locale?.language != L.loc.language) runCatching { tts.setLanguage(L.loc) }
         val id = "pf${++n}"; cur = id
         duck(8000)
-        tts.speak(tr(t), TextToSpeech.QUEUE_FLUSH, null, id)
+        if (tts.speak(tr(t), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) casse = true
     }
 
     /** Bip court (aigu) ou long (grave). */

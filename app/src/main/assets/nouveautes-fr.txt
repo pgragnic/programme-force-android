@@ -1,5 +1,6 @@
 1.2.59 · 21 décembre 2026
 • Lecteur : la voix se tait dès que tu appuies sur Pause
+• Voix : toujours entendue quand tu passes sur une autre appli pendant la séance
 
 1.2.58 · 19 décembre 2026
 • Superman au maximum : place au superman lesté (haltère tenu à deux mains, de 12 à 15 répétitions puis la charge)
