@@ -90,10 +90,16 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
     }
 
     /** fin de l'étape en cours : une série allée jusqu'au bout est notée (objectif pré-rempli), sinon rien (B2) */
-    fun leave() {
+    fun leave(court: Boolean = false) {
         val p = P.getOrNull(pi) ?: return
-        if (p.k != "work" || p.ex == null || !ranEnough(pt, p.dur)) return
-        ran += "${p.ex}#${p.set}"; slot(p.ex!!, p.set, tgtOf(p))
+        if (p.k != "work" || p.ex == null) return
+        if (ranEnough(pt, p.dur)) { ran += "${p.ex}#${p.set}"; slot(p.ex!!, p.set, tgtOf(p)); return }
+        // série écourtée avec « Suivant » : carte affichée et série comptée avec les répétitions faites, à corriger dans la carte
+        // (Philippe, 23 décembre 2026 12 h 33, à « que faire d'une série terminée plus tôt avec ⏭ ? » : « Afficher la carte quand même (Recommandé) » ;
+        // remplace « On ne la compte pas » du 12 décembre) ; aucune répétition faite : série passée, rien de noté
+        if (!court) return
+        val fait = repsFaites(p.reps, p.m == "time", pt, p.dur); if (fait < 1) return
+        ran += "${p.ex}#${p.set}"; slot(p.ex!!, p.set, tgtOf(p)); sets[p.ex!!]!![p.set - 1] = SetRec(fait)
     }
 
     fun enter(i: Int) {
@@ -155,7 +161,7 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
 
     private fun quietEnter(i: Int) { val v = voice.on; voice.on = false; enter(i); voice.on = v }
 
-    fun next() { leave(); enter(pi + 1) }
+    fun next() { leave(court = true); enter(pi + 1) }
     fun prev() { if (pt > 3 || pi == 0) enter(pi) else { leave(); enter(pi - 1) } }
     fun toggle() { run = !run; last = SystemClock.elapsedRealtime(); if (!run) voice.stop() }
 
@@ -202,6 +208,9 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
 
     companion object {
         /** une série a vraiment tourné si au moins un tiers de sa durée (3 s au moins) est passé (B2) */
+        /** répétitions (ou secondes tenues) faites quand une série est écourtée avec « Suivant », d'après le temps passé */
+        fun repsFaites(reps: Int, temps: Boolean, pt: Double, dur: Double) =
+            if (temps) floor(pt).toInt() else if (dur <= 0.0) 0 else min(reps, floor(reps * pt / dur + 1e-6).toInt())
         fun ranEnough(pt: Double, dur: Double) = pt >= dur - 0.05 // série écourtée avec « Suivant » jamais comptée (Philippe, 12 décembre 2026 : « On ne la compte pas »)
     }
 

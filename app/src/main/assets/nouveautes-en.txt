@@ -1,3 +1,6 @@
+1.2.61 · December 23, 2026
+• Set ended early with ⏭: card shown, set counted with the reps done
+
 1.2.60 · December 23, 2026
 • Loads: back to +1 kg per increase for leg exercises
 

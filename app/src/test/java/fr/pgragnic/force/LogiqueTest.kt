@@ -409,4 +409,12 @@ class LogiqueTest {
         assertEquals(5, e2.pi); assertEquals(12.5, e2.pt, 1e-9); assertEquals(setOf("squat#1"), e2.ran); assertEquals(listOf(SetRec(10, 2)), e2.sets["squat"])
         assertTrue(Reprise.valable("2026-12-12", "2026-12-12")); assertFalse(Reprise.valable("2026-12-11", "2026-12-12"))
     }
+
+    /** Série écourtée avec « Suivant » : comptée avec les répétitions faites (Philippe, 23 décembre 2026 : « Afficher la carte quand même ») */
+    @Test fun repetitionsFaitesSerieEcourtee() {
+        assertEquals(6, fr.pgragnic.force.ui.Session.repsFaites(12, false, 20.0, 40.0))
+        assertEquals(0, fr.pgragnic.force.ui.Session.repsFaites(12, false, 2.0, 40.0))
+        assertEquals(12, fr.pgragnic.force.ui.Session.repsFaites(12, false, 40.0, 40.0))
+        assertEquals(25, fr.pgragnic.force.ui.Session.repsFaites(0, true, 25.4, 40.0))
+    }
 }

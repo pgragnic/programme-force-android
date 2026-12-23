@@ -1,3 +1,6 @@
+1.2.61 · 23 décembre 2026
+• Série terminée plus tôt avec ⏭ : carte affichée, série comptée avec les répétitions faites
+
 1.2.60 · 23 décembre 2026
 • Charges : retour à +1 kg par hausse pour les exercices de jambes
 
