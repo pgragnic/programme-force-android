@@ -202,10 +202,12 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { keepOn() },
                         title = { Text(t("Quitter la séance ?", "Quit the workout?")) },
                         text = { Text(t("Sans enregistrement, la séance en cours est perdue.", "Unless you save it, the workout in progress is lost.")) },
-                        confirmButton = { TextButton(onClick = { confirmQuit = false; Live.end(this@MainActivity) }) { Text(t("Quitter", "Quit")) } },
-                        dismissButton = { Row {
+                        // boutons les uns sous les autres : côte à côte, « Continuer la séance » était coupé lettre par lettre
+                        // (Philippe, 23 décembre 2026 17 h 29, capture de « Quitter la séance ? »)
+                        confirmButton = { Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = { keepOn() }) { Text(t("Continuer la séance", "Keep going")) }
                             if (cur.sets.values.any { it.isNotEmpty() }) TextButton(onClick = { confirmQuit = false; cur.partial = true; ending = true }) { Text(t("Enregistrer ce qui est fait", "Save what I did")) }
-                            TextButton(onClick = { keepOn() }) { Text(t("Continuer la séance", "Keep going")) } } })
+                            TextButton(onClick = { confirmQuit = false; Live.end(this@MainActivity) }) { Text(t("Quitter sans enregistrer", "Quit without saving")) } } })
                 }
                 else -> Scaffold(containerColor = C.bg, bottomBar = {
                     // barre d'onglets flottante en capsule blanche (style épuré, Philippe 14 novembre : « Partons sur le bleu vif »)

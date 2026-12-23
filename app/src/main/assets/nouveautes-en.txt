@@ -1,3 +1,6 @@
+1.2.62 · December 23, 2026
+• “Quit the workout?”: buttons stacked, easier to read
+
 1.2.61 · December 23, 2026
 • ⏭ during a set: asks to confirm, timer paused meanwhile
 • Set ended early with ⏭: card shown, set counted with the reps done

@@ -1,3 +1,6 @@
+1.2.62 · 23 décembre 2026
+• « Quitter la séance ? » : boutons les uns sous les autres, lisibles
+
 1.2.61 · 23 décembre 2026
 • ⏭ pendant une série : confirmation demandée, chrono en pause le temps de répondre
 • Série terminée plus tôt avec ⏭ : carte affichée, série comptée avec les répétitions faites
