@@ -188,10 +188,10 @@ class LogiqueTest {
         assertEquals(22.0, apres(fixe.copy(level = 0)), 1e-6)
     }
 
-    /** Jambes : +2 kg à chaque hausse, même au-delà de +10 % par semaine ; haut du corps : un cran (Philippe, 19 décembre 2026 : « Hausses de 2kg », « Jambes seulement », « +2 kg toujours permis (Recommandé) ») */
-    @Test fun jambesDeuxKgParHausse() {
+    /** Un cran à chaque hausse pour tous, jambes comprises (Philippe, 23 décembre 2026 : « Je souhaite remettre les pas de progression à 1 kg? ») */
+    @Test fun unCranParHausseJambesComprises() {
         GearStore.g.value = base.copy(level = 1, dbMode = "fixed", fixed = listOf(8.8, 9.8, 10.8, 11.8, 12.8))
-        for ((id, attendu) in listOf("squat" to 12.8, "calf" to 12.8, "floor" to 11.8)) {
+        for ((id, attendu) in listOf("squat" to 11.8, "calf" to 11.8, "floor" to 11.8)) {
             Prog.computeLoads(listOf(0L, 2L, 4L).map { seance(it * Prog.DAY, id, 10.8, 10, 10) }, Settings(upBack = 1, upLeg = 1, upTop = 1))
             assertEquals(id, attendu, Prog.kgOf(id, 1, Settings(upBack = 1, upLeg = 1, upTop = 1)), 1e-6)
         }

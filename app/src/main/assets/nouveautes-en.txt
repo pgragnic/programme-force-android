@@ -1,3 +1,6 @@
+1.2.60 · December 23, 2026
+• Loads: back to +1 kg per increase for leg exercises
+
 1.2.59 · December 21, 2026
 • Player: the voice stops as soon as you tap Pause
 • Voice: still heard when you switch to another app during a workout

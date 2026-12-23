@@ -1,3 +1,6 @@
+1.2.60 · 23 décembre 2026
+• Charges : retour à +1 kg par hausse pour les exercices de jambes
+
 1.2.59 · 21 décembre 2026
 • Lecteur : la voix se tait dès que tu appuies sur Pause
 • Voix : toujours entendue quand tu passes sur une autre appli pendant la séance
