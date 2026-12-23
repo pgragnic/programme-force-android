@@ -346,7 +346,19 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
             FilledIconButton(onClick = { ses.toggle() }, modifier = Modifier.size(88.dp), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(containerColor = C.brand)) {
                 Icon(if (ses.run) Icons.Default.Pause else Icons.Default.PlayArrow, fr.pgragnic.force.tr(if (ses.run) "Pause" else "Reprendre"), tint = C.onBrand, modifier = Modifier.size(40.dp))
             }
-            RoundBtn(Icons.Default.SkipNext, t("Suivant", "Next")) { ses.next() }
+            // confirmation avant de terminer une série en cours, chrono en pause le temps de répondre (Philippe, 23 décembre 2026 12 h 41 :
+            // « Quand le clique sur ⏭, il faudrait demander confirmation » ; à mes questions : « Seulement pendant une série (Recommandé) »,
+            // « Oui, en pause le temps de répondre (Recommandé) ») ; pause, échauffement et étirements : passage direct
+            var askNext by remember { mutableStateOf(false) }; var wasRun by remember { mutableStateOf(false) }
+            RoundBtn(Icons.Default.SkipNext, t("Suivant", "Next")) {
+                if (ses.P[ses.pi].k == "work") { wasRun = ses.run; if (ses.run) ses.toggle(); askNext = true } else ses.next()
+            }
+            if (askNext) AlertDialog(
+                onDismissRequest = { askNext = false; if (wasRun && !ses.run) ses.toggle() },
+                title = { Text(t("Terminer la série maintenant ?", "End the set now?")) },
+                text = { Text(t("Elle comptera avec les répétitions faites, que tu pourras corriger pendant la pause.", "It will count with the reps done, which you can fix during the rest.")) },
+                confirmButton = { TextButton(onClick = { askNext = false; ses.next(); if (wasRun && !ses.run) ses.toggle() }) { Text(t("Terminer la série", "End the set")) } },
+                dismissButton = { TextButton(onClick = { askNext = false; if (wasRun && !ses.run) ses.toggle() }) { Text(t("Continuer", "Keep going")) } })
         }
     }
 }
