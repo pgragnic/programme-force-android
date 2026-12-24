@@ -417,4 +417,18 @@ class LogiqueTest {
         assertEquals(12, fr.pgragnic.force.ui.Session.repsFaites(12, false, 40.0, 40.0))
         assertEquals(25, fr.pgragnic.force.ui.Session.repsFaites(0, true, 25.4, 40.0))
     }
+
+    /** Exercices au banc (Philippe, 24 décembre 2026 8 h 34) : remplacements seulement quand le banc est coché, assis seulement si le dos est ménagé. */
+    @Test fun exercicesAuBanc() {
+        val plat = base.copy(items = base.items + "bench"); val inc = plat.copy(items = plat.items + "incbench")
+        for (id in listOf("bridge", "row1", "row2", "pull", "skull", "press")) assertEquals("sans banc", id, Prog.pick(id, base))
+        for ((id, au) in listOf("bridge" to "hipthrust", "row1" to "benchrow", "pull" to "pullbench", "skull" to "skullbench")) assertEquals(au, Prog.pick(id, plat))
+        assertEquals("banc plat : rowing penché gardé", "row2", Prog.pick("row2", plat)); assertEquals("chestrow", Prog.pick("row2", inc))
+        assertEquals("dos en forme : debout", "press", Prog.pick("press", inc)); assertEquals("seatpress", Prog.pick("press", inc.copy(limits = setOf("dos"))))
+        val poses = prog["POSES3"]!!.jsonObject
+        for (id in listOf("hipthrust", "benchrow", "chestrow", "pullbench", "skullbench", "seatpress")) {
+            assertTrue(id, Prog.EX.containsKey(id) && Prog.MAP.containsKey(id) && poses.containsKey(id)); assertTrue("$id : à éviter", Prog.EX[id]!!.avoid.isNotEmpty())
+        }
+        assertEquals("hip thrust : 1 haltère", 1, Prog.nDb("hipthrust")); assertTrue("skullbench" in Prog.ISO_DP)
+    }
 }

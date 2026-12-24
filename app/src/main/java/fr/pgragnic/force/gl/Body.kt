@@ -153,6 +153,8 @@ class Body(ctx: Context) {
     fun propTop(id: String): Float? = P3(id)?.get("prop")?.jsonObject?.get("y")?.jsonPrimitive?.floatOrNull
     /** place fixe de l'accessoire au sol (profondeur z, cm), quand la pose la donne : balle de massage */
     fun propZ(id: String): Float? = P3(id)?.get("prop")?.jsonObject?.get("z")?.jsonPrimitive?.floatOrNull
+    /** réglages propres au banc (exercices au banc, 24 décembre 2026) : « a » angle du dossier en degrés, « f » dossier vers l'avant, « r » banc en travers */
+    fun propNum(id: String, k: String): Float? = P3(id)?.get("prop")?.jsonObject?.get(k)?.jsonPrimitive?.floatOrNull
     fun poseTool(id: String) = P3(id)?.get("tool")?.jsonPrimitive?.contentOrNull
     fun dbs(id: String): List<String> = P3(id)?.get("db")?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
     fun twoHand(id: String) = flag(id, "two")

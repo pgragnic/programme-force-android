@@ -77,4 +77,13 @@ DATA = {
 "Étirement pectoraux": "Chest stretch", "Étirement dorsal": "Lat stretch", "Étirement triceps": "Triceps stretch", "Étirement quadriceps": "Quad stretch", "Étirement ischios": "Hamstring stretch", "Rouleau sur le haut du dos": "Foam roll the upper back", "Balle de massage sous le pied": "Massage ball under the foot",
 "Poids libres": "Free weights", "Kettlebell": "Kettlebell", "Banc": "Bench", "Banc de musculation": "Weight bench", "Le banc est inclinable": "The bench is adjustable (incline)", "Barres": "Bars", "Élastiques": "Bands", "Maison": "Home", "Chaise": "Chair", "Tapis": "Mat",
 "Step ou marche": "Step or stair", "Accessoires": "Accessories", "Rouleau de massage": "Foam roller", "Serviette": "Towel", "Bâton (PVC)": "Stick (PVC)", "Balle de massage": "Massage ball",
+# exercices au banc (Philippe, 24 décembre 2026)
+"Hip thrust": "Hip thrust", "Haut du dos sur le banc, haltère sur les hanches, monte jusqu’à aligner épaules, hanches et genoux": "Upper back on the bench, dumbbell on the hips, rise until shoulders, hips and knees line up",
+"Pousse dans les talons": "Push through the heels", "Serre les fessiers en haut": "Squeeze the glutes at the top",
+"Rowing un bras au banc": "One-arm bench row", "Un genou et une main sur le banc, dos plat, tire vers la hanche": "One knee and one hand on the bench, flat back, pull towards the hip",
+"Rowing poitrine appuyée": "Chest-supported row", "Poitrine sur le dossier incliné, bras pendants, tire les coudes vers l’arrière": "Chest on the inclined backrest, arms hanging, pull the elbows back",
+"Poitrine collée au dossier": "Chest against the backrest", "Pull-over au banc": "Bench pullover",
+"Allongé sur le banc, bras légèrement fléchis, côtes basses": "Lying on the bench, arms slightly bent, ribs down", "Bas du dos sur le banc": "Lower back on the bench",
+"Extension triceps au banc": "Bench triceps extension", "Allongé sur le banc, coudes fixes pointés vers le plafond, descends vers le front": "Lying on the bench, elbows still and pointing at the ceiling, lower towards the forehead",
+"Développé militaire assis": "Seated overhead press", "Dossier presque droit, dos appuyé, pousse au-dessus de la tête": "Backrest almost upright, back supported, press overhead", "Dos collé au dossier": "Back against the backrest",
 }

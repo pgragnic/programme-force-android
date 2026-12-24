@@ -1,4 +1,5 @@
-1.2.62 · 23 décembre 2026
+1.2.62 · 24 décembre 2026
+• Banc : 6 exercices en plus (hip thrust, rowing un bras, rowing poitrine appuyée, pull-over, extension triceps, développé militaire assis si ton dos est ménagé)
 • « Quitter la séance ? » : boutons les uns sous les autres, lisibles
 
 1.2.61 · 23 décembre 2026

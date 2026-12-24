@@ -134,15 +134,17 @@ def objects(id, ex, Q, R, T, dy, nodb=False):
             back = -19 if x < 100 else 19
             O.append((box_tris(np.array([0, 66 + dy_, z + back]), np.array([21, 20, 1.25])), PROP))
         elif t == 'bench':
-            dy_ = (top or 43) - 43
-            O.append((box_tris(np.array([0, 40 + dy_, z]), np.array([14, 3, 57.5]), n=6), PROP))
-            for lz in (-45, 45): O.append((box_tris(np.array([0, (37 + dy_) / 2, z + lz]), np.array([11, (37 + dy_) / 2, 2]), n=2), HANDLE))
+            dy_ = (top or 43) - 43; tr = pr.get('r')   # r : banc en travers (hip thrust)
+            sw = lambda v: np.array([v[2], v[1], v[0]], float) if tr else np.array(v, float)
+            O.append((box_tris(np.array([0, 40 + dy_, z]), sw([14, 3, 57.5]), n=6), PROP))
+            for l in (-45, 45): O.append((box_tris(np.array([0, (37 + dy_) / 2, z]) + sw([0, 0, l]), sw([11, (37 + dy_) / 2, 2]), n=2), HANDLE))
         elif t == 'incbench':
-            dy_ = (top or 43) - 43
-            O.append((box_tris(np.array([0, 40 + dy_, z + 20]), np.array([14, 3, 22.5]), n=4), PROP))
-            Rb = rt.rot_between(np.array([0, 0, 1.]), nrm([0, .7, -.71]))
-            O.append((box_tris(np.array([0, 66 + dy_, z - 22]), np.array([14, 3, 35]), Rb, n=6), PROP))
-            for lz in (-10, 40): O.append((box_tris(np.array([0, (37 + dy_) / 2, z + lz]), np.array([11, (37 + dy_) / 2, 2]), n=2), HANDLE))
+            # a : angle du dossier (45° par défaut), f : banc retourné (dossier vers l'avant)
+            dy_ = (top or 43) - 43; f = -1 if pr.get('f') else 1; an = math.radians(pr.get('a', 44.6))
+            db_ = np.array([0, math.sin(an), -math.cos(an) * f]); hg = np.array([0, 41.5 + dy_, z + 2.9 * f])
+            O.append((box_tris(np.array([0, 40 + dy_, z + 20 * f]), np.array([14, 3, 22.5]), n=4), PROP))
+            O.append((box_tris(hg + db_ * 35, np.array([14, 3, 35]), rt.rot_between(np.array([0, 0, 1.]), db_), n=6), PROP))
+            for lz in (0 if 'a' in pr else -10, 40): O.append((box_tris(np.array([0, (37 + dy_) / 2, z + lz * f]), np.array([11, (37 + dy_) / 2, 2]), n=2), HANDLE))
         elif t == 'pullbar':
             gr, gl = grip('R'), grip('L'); y = (gr[1] + gl[1]) / 2 + 1.5; zz = (gr[2] + gl[2]) / 2
             seg(np.array([-60, y, zz]), np.array([60, y, zz]), 1.6, HANDLE)

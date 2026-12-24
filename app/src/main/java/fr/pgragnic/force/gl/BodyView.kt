@@ -444,8 +444,13 @@ class BodyRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
                 }
                 "bench" -> {
                     val dy = (b.propTop(id) ?: 43f) - 43f
-                    objs += Triple(box, mat(V3(0f, 40f + dy, z), 28f, 6f, 115f), pc)
-                    listOf(-45f, 45f).forEach { lz -> objs += Triple(box, mat(V3(0f, (37f + dy) / 2, z + lz), 22f, 37f + dy, 4f), handle) }
+                    if (b.propNum(id, "r") != null) { // banc en travers, sous les omoplates (hip thrust)
+                        objs += Triple(box, mat(V3(0f, 40f + dy, z), 115f, 6f, 28f), pc)
+                        listOf(-45f, 45f).forEach { lx -> objs += Triple(box, mat(V3(lx, (37f + dy) / 2, z), 4f, 37f + dy, 22f), handle) }
+                    } else {
+                        objs += Triple(box, mat(V3(0f, 40f + dy, z), 28f, 6f, 115f), pc)
+                        listOf(-45f, 45f).forEach { lz -> objs += Triple(box, mat(V3(0f, (37f + dy) / 2, z + lz), 22f, 37f + dy, 4f), handle) }
+                    }
                 }
                 "pullbar" -> {
                     val gr = b.grip("R"); val gl = b.grip("L"); val y = (gr.y + gl.y) / 2 + 1.5f; val zz = (gr.z + gl.z) / 2
@@ -458,10 +463,13 @@ class BodyRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
                 }
                 "incbench" -> {
                     val dy = (b.propTop(id) ?: 43f) - 43f
-                    objs += Triple(box, mat(V3(0f, 40f + dy, z + 20f), 28f, 6f, 45f), pc)
-                    val back = Q4.fromUnit(V3(0f, 0f, 1f), V3(0f, .7f, -.71f)).mat()
-                    objs += Triple(box, mat(V3(0f, 66f + dy, z - 22f), 28f, 6f, 70f, floatArrayOf(back[0], back[1], back[2], 0f, back[3], back[4], back[5], 0f, back[6], back[7], back[8], 0f, 0f, 0f, 0f, 1f)), pc)
-                    listOf(-10f, 40f).forEach { lz -> objs += Triple(box, mat(V3(0f, (37f + dy) / 2, z + lz), 22f, 37f + dy, 4f), handle) }
+                    val an = b.propNum(id, "a"); val f = if (b.propNum(id, "f") != null) -1f else 1f
+                    objs += Triple(box, mat(V3(0f, 40f + dy, z + 20f * f), 28f, 6f, 45f), pc)
+                    // dossier : 45° par défaut (développé incliné), sinon angle de la pose, articulé au bord de l'assise
+                    val r = Math.toRadians((an ?: 44.6f).toDouble()); val dir = V3(0f, kotlin.math.sin(r).toFloat(), -kotlin.math.cos(r).toFloat() * f)
+                    val back = Q4.fromUnit(V3(0f, 0f, 1f), dir).mat()
+                    objs += Triple(box, mat(V3(0f, 41.5f + dy + dir.y * 35f, z + 2.9f * f + dir.z * 35f), 28f, 6f, 70f, floatArrayOf(back[0], back[1], back[2], 0f, back[3], back[4], back[5], 0f, back[6], back[7], back[8], 0f, 0f, 0f, 0f, 1f)), pc)
+                    listOf(if (an != null) 0f else -10f, 40f).forEach { lz -> objs += Triple(box, mat(V3(0f, (37f + dy) / 2, z + lz * f), 22f, 37f + dy, 4f), handle) }
                 }
                 "door" -> {
                     objs += Triple(box, mat(V3(0f, 100f, z + 3f), 82f, 200f, 4f), pc)

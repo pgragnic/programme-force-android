@@ -396,7 +396,7 @@ object Prog {
         return st.lastOrNull { it <= target + 1e-6 } ?: st.first()
     }
     /** Exercices d'isolation dont la charge de départ estimée est réduite (oiseau, élévations latérales, extensions triceps). */
-    val ISO_DEPART = setOf("revcurl", "wristcurl", "revfly", "lateral", "skull", "ohtri")
+    val ISO_DEPART = setOf("revcurl", "wristcurl", "revfly", "lateral", "skull", "skullbench", "ohtri")
 
     /** Charge de départ d'un exercice qui en remplace un autre : charge de l'ancien ajustée de la difficulté relative des deux
      *  (Philippe, 26 novembre 13 h 48 : « 2. A » ; 13 h 56 : « 2. Ok »), jamais au-dessus de 1,5 fois la charge de départ habituelle. */
@@ -513,7 +513,7 @@ object Prog {
      *  « Pas de souci sur l'oiseau, charge trop lourde pour de l'isolation » ; 12 à 15 répétitions, poids ajouté seulement quand le haut
      *  de la fourchette est atteint proprement sur toutes les séries ; à mes questions : tous les objectifs, bras et épaules,
      *  tempo et décharge de la boucle gardés). */
-    val ISO_DP = setOf("revcurl", "wristcurl", "revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull",
+    val ISO_DP = setOf("revcurl", "wristcurl", "revfly", "lateral", "curl", "hammer", "bbcurl", "kbcurl", "ohtri", "kbohtri", "skull", "skullbench",
         // superman lesté : de 12 à 15 répétitions puis la charge (Philippe, 19 décembre 2026 17 h 55 : « Option B »)
         "supermanw")
     const val ISO_MIN = 12
@@ -897,7 +897,7 @@ object Prog {
      *  18 h 33 : « 1. B » (réglage Courte / Normale / Longue qui décale toutes les pauses), « 2. Max 60 secondes ») :
      *  gros exercices et polyarticulaires 60 s, isolation 45 s, gainage et abdos 30 s ; Courte −15 s (15 s au moins) ; Longue : 120 s, 75 s et 60 s (15 décembre 2026). */
     val PAUSE_30 = setOf("plank", "wallsit", "birddog", "deadbug", "dbugw", "crunch", "crunchbw", "medcrunch", "superman", "supermanw", "abwheel", "kneeraise", "kbhalo")
-    val PAUSE_45 = setOf("revcurl", "wristcurl", "curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "bandext", "lateral", "bandlat", "revfly", "pronet",
+    val PAUSE_45 = setOf("revcurl", "wristcurl", "curl", "bbcurl", "hammer", "kbcurl", "bandcurl", "ohtri", "kbohtri", "skull", "skullbench", "bandext", "lateral", "bandlat", "revfly", "pronet",
         "bandpull", "calf", "calf1", "calfbw", "kbcalf", "bridge", "mbbridge", "ballcurl")
     /** Réglage « Pause entre séries » (gardé en secondes dans le compte : 30, 45, 60, et 90 pour les anciennes versions) → −1 Courte, 0 Normale, 1 Longue. */
     fun restLevel(restS: Int) = if (restS <= 30) -1 else if (restS >= 60) 1 else 0
@@ -918,7 +918,7 @@ object Prog {
      *  jambe levée, la gauche en pose de base (Philippe, 13 novembre 16 h 35 : « Pour soulevé de terre sur une jambe, la gauche et la
      *  droite sont inversés »).
      *  (Philippe, capture du rowing unilatéral, 13 novembre : « C'est indiqué gauche pour le bras droit et vice versa ») */
-    private val FIRST_RIGHT = setOf("row1", "stepup")
+    private val FIRST_RIGHT = setOf("row1", "benchrow", "stepup")
     /** côté travaillé : h = 0 première moitié de la série, 1 seconde moitié (en miroir) */
     fun uniRight(pose: String?, h: Int) = (pose in FIRST_RIGHT) == (h == 0)
     fun uniPos(q: Phase, pt: Double): Triple<Int, Double, Boolean> {

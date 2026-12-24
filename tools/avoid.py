@@ -55,6 +55,7 @@ A = {
  'cou': ("Avancer la tête", "Pushing your head forward"),
  'tetehalo': ("Pencher la tête pour laisser passer la kettlebell", "Tilting your head to let the kettlebell pass"),
  'porte': ("Te pencher en arrière sans tenir fermement la serviette", "Leaning back without a firm grip on the towel"),
+ 'decolle': ("Décoller la poitrine du dossier", "Lifting the chest off the backrest"),
  'bosu': ("Regarder tes pieds", "Looking at your feet"),
 }
 X = {
@@ -81,6 +82,9 @@ X = {
  'stepup': 'pousserbas sauter', 'abwheel': 'troploin fesses', 'birddog': 'bassin jambe',
  'wallsit': 'mains glisser', 'ballcurl': 'fessesbas vite', 'towelrow': 'tirerbras porte',
  'benchpress': 'coudesecart rebond', 'inclinepress': 'coudesecart rebond',
+ # exercices au banc (Philippe, 24 décembre 2026)
+ 'hipthrust': 'hauttrop talonbas', 'benchrow': 'dosrond tourner', 'chestrow': 'decolle epaules', 'pullbench': 'cambrer brastendus',
+ 'skullbench': 'coudesfixes coudesecart', 'seatpress': 'cambrer rebond',
  'kbswing': 'brasswing squatswing', 'kbhalo': 'tetehalo cambrer',
 }
 EN = {fr: en for fr, en in A.values()}

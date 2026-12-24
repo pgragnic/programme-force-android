@@ -936,5 +936,25 @@
     47
    ]
   ]
- }
+ },
+ "hipthrust": {
+  "haltère dans le corps (points)": [
+   [
+    0,
+    8
+   ]
+  ]
+ },
+ "benchrow": {},
+ "chestrow": {},
+ "pullbench": {
+  "haltère dans le corps (points)": [
+   [
+    0,
+    27
+   ]
+  ]
+ },
+ "skullbench": {},
+ "seatpress": {}
 }

@@ -18,7 +18,7 @@ object Volume {
         "squatpdc" to .70, "medsquat" to .70, "bosusquat" to .70, "squat" to .70, "kbgoblet" to .70, "kbsumo" to .70,
         "lungebw" to .70, "lunge" to .70, "kblunge" to .70, "fwdlunge" to .70, "bulgarian" to .80, "stepup" to .90,
         "calfbw" to 1.0, "calf" to 1.0, "calf1" to 1.0, "kbcalf" to 1.0,
-        "bridge" to .60, "ballcurl" to .30, "sldlbw" to .50, "sldl" to .50,
+        "bridge" to .60, "hipthrust" to .50, "ballcurl" to .30, "sldlbw" to .50, "sldl" to .50,
         // abdominaux et dos
         "crunchbw" to .30, "crunch" to .30, "medcrunch" to .30, "kneeraise" to .30, "abwheel" to .45,
         "deadbug" to .15, "dbugw" to .15, "birddog" to .15, "superman" to .30, "supermanw" to .30,
