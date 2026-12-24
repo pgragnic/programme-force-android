@@ -304,7 +304,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                             OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bar = v)) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                             Text("Disques disponibles pour UN haltère", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
-                            Disques(listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5), g.plates) { set(g.copy(plates = it)) }
+                            Disques(listOf(10.0, 5.0, 2.5, 2.0, 1.25, 1.0, 0.5), g.plates) { set(g.copy(plates = it)) }
                             val w = g.dbWeights()
                             Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
                         }
@@ -330,7 +330,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                         }
                         Text(if (g.partage) t("Les disques de tes 2 haltères sont déjà comptés. Disques en plus, pour la barre :", "The plates of your 2 dumbbells are already counted. Extra plates, for the barbell:")
                             else t("Nombre total de disques de chaque poids", "Total number of plates of each weight"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
-                        Disques(listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25), g.bbPlates) { set(g.copy(bbPlates = it)) }
+                        Disques(listOf(20.0, 15.0, 10.0, 5.0, 2.5, 2.0, 1.25, 1.0, 0.5), g.bbPlates) { set(g.copy(bbPlates = it)) }
                         if (g.partage) Text(t("En tout : ", "In total: ") + g.bbStock().joinToString(", ") { "${it.n} × ${Gear.disqueTxt(it.kg)}" } + ".", color = C.muted, style = Ty.legende)
                         Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, style = Ty.legende)
                     
@@ -346,11 +346,13 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
 
 /** Disques par poids, du plus lourd au plus léger, avec − et + (par paires) ; « Ajouter un poids… » pour un disque absent de la liste
  *  (Philippe, 24 décembre 2026 9 h 46 : « Je viens d'acheter des disques de 10kg, est-ce qu'on pourrait prévoir la possibilité de
- *  rajouter de façon dynamique ? »). Un poids ajouté disparaît de la liste quand il revient à 0. */
+ *  rajouter de façon dynamique ? »). Seuls les poids possédés sont affichés (18 h 59 : « Il faudrait pouvoir enlever les poids inutiles ») :
+ *  un poids disparaît à 0, et « Ajouter un poids… » propose les poids courants absents ou une saisie libre. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Disques(courants: List<Double>, plates: List<Plate>, set: (List<Plate>) -> Unit) {
     var autre by remember { mutableStateOf<String?>(null) }
-    (courants + plates.map { it.kg }).distinct().sortedDescending().forEach { kg ->
+    plates.filter { it.n > 0 }.map { it.kg }.distinct().sortedDescending().forEach { kg ->
         val n = plates.firstOrNull { it.kg == kg }?.n ?: 0; val nom = Gear.disqueTxt(kg)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(nom, color = C.ink, modifier = Modifier.weight(1f))
@@ -361,14 +363,20 @@ private fun Disques(courants: List<Double>, plates: List<Plate>, set: (List<Plat
     }
     val a = autre
     if (a == null) TextButton(onClick = { autre = "" }) { Text(t("Ajouter un poids…", "Add a weight…"), color = C.brand, fontWeight = FontWeight.Bold) }
-    else Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    else {
+      val absents = courants.filter { kg -> plates.none { it.kg == kg && it.n > 0 } }
+      if (absents.isNotEmpty()) FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        absents.forEach { kg -> PChip(Gear.disqueTxt(kg), false) { set(Gear.avecDisques(plates, kg, 2)); autre = null } }
+      }
+      Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         val v = Gear.lireDisque(a)
-        OutlinedTextField(a, { autre = it }, label = { Text(t("Poids d'un disque (kg)", "Weight of one plate (kg)")) }, singleLine = true,
+        OutlinedTextField(a, { autre = it }, label = { Text(t("Autre poids (kg)", "Other weight (kg)")) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
         // champ vide : on referme ; poids déjà dans la liste : gardé tel quel, sinon une paire ajoutée
         TextButton(enabled = a.isBlank() || v != null, onClick = { if (v != null && plates.none { it.kg == v }) set(Gear.avecDisques(plates, v, 2)); autre = null }) {
             Text(if (a.isBlank()) t("Fermer", "Close") else t("Ajouter", "Add"), color = if (a.isBlank() || v != null) C.brand else C.muted, fontWeight = FontWeight.Bold)
         }
+      }
     }
 }
 

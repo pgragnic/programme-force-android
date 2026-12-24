@@ -1,5 +1,6 @@
 1.2.65 · 24 décembre 2026
 • Réglages : bon sous-titre pour « Exercices »
+• Mon matériel : seuls tes disques sont affichés ; les autres poids sont dans « Ajouter un poids… »
 
 1.2.64 · 24 décembre 2026
 • Récupération : un muscle en appui (les fessiers au squat) ne bloque plus un exercice à partir de 60 % ; le muscle visé reste à 80 %
