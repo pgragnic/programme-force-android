@@ -1,3 +1,6 @@
+1.2.65 · December 24, 2026
+• Settings: correct subtitle for "Exercises"
+
 1.2.64 · December 24, 2026
 • Recovery: a supporting muscle (glutes in the squat) no longer blocks an exercise from 60%; the target muscle stays at 80%
 • Body: "I feel ready" in a muscle's details, for the day

@@ -101,6 +101,7 @@ fun ReglagesScreen() {
             when (fr.pgragnic.force.L.mode) { "fr" -> "Français"; "en" -> "English"; else -> t("Langue du téléphone", "Phone language") }
         "avis" -> t("Une idée, un souci ?", "An idea, a problem?")
         "coach" -> t("Ce que sait le coach, ton, rappels, données envoyées", "What the coach knows, tone, reminders, data sent")
+        "exercices" -> t("Tous les exercices, séances à venir, charges", "All exercises, upcoming workouts, loads")
         else -> t("Nouveautés, version, confidentialité", "What's new, version, privacy")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
