@@ -652,25 +652,33 @@ object Prog {
     fun platesFor(kg: Double, st: Settings): String {
         val g = gear
         if (g.dbMode == "fixed") return t("haltères de ${fk(kg)} kg", "${fk(kg)} kg dumbbells")
-        return montage(r1((kg - g.bar) / 2), g.plates.map { it.kg to it.n })
+        return montage((kg - g.bar) / 2, g.plates.map { it.kg to it.n })
     }
 
-    /** Disques de chaque côté pour [rem] kg par côté avec les disques [plates] (poids, nombre total) ; « (incomplet) » si le compte n'y est pas,
-     *  « barre seule » sans disque (revue du 12 décembre 2026, D11 et E3). */
+    /** Disques de chaque côté pour [rem0] kg par côté avec les disques [plates] (poids, nombre total) ; « (incomplet) » si le compte n'y est pas,
+     *  « barre seule » sans disque (revue du 12 décembre 2026, D11 et E3). Les plus lourds d'abord, mais toutes les combinaisons sont essayées :
+     *  avec des poids ajoutés à la main (24 décembre 2026), 6 kg se fait en 3 × 2 kg même si un disque de 5 kg est là. */
     fun montage(rem0: Double, plates: List<Pair<Double, Int>>): String {
-        var rem = rem0; if (rem <= 0) return t("barre seule", "bar only")
-        val parts = ArrayList<String>()
-        plates.sortedByDescending { it.first }.forEach { (kg, nb) ->
-            val n = min(nb / 2, floor(rem / kg + 1e-6).toInt())
-            if (n > 0) { parts += (if (n > 1) "$n × " else "") + fk(kg) + " kg"; rem = r1(rem - n * kg) }
+        val tol = .06   // les charges sont arrondies au dixième : 0,05 kg d'écart par côté au plus
+        if (rem0 <= tol) return t("barre seule", "bar only")
+        val l = plates.filter { it.first > 0 && it.second >= 2 }.sortedByDescending { it.first }
+        val reste = DoubleArray(l.size + 1); for (i in l.indices.reversed()) reste[i] = reste[i + 1] + l[i].first * (l[i].second / 2)
+        fun exact(i: Int, rem: Double): List<Int>? {
+            if (rem <= tol) return List(l.size - i) { 0 }
+            if (rem > reste[i] + tol) return null
+            for (n in min(l[i].second / 2, floor((rem + tol) / l[i].first).toInt()) downTo 0) exact(i + 1, rem - n * l[i].first)?.let { return listOf(n) + it }
+            return null
         }
-        val inc = if (rem > 0) t(" (incomplet)", " (incomplete)") else ""
+        val ok = exact(0, rem0)
+        val ns = ok ?: run { var rem = rem0; l.map { (kg, nb) -> min(nb / 2, floor((rem + tol) / kg).toInt()).also { rem -= it * kg } } }
+        val parts = l.indices.filter { ns[it] > 0 }.map { (if (ns[it] > 1) "${ns[it]} × " else "") + Gear.disqueTxt(l[it].first).replace('\u00A0', ' ') }
+        val inc = if (ok == null) t(" (incomplet)", " (incomplete)") else ""
         return if (parts.isEmpty()) t("barre seule", "bar only") + inc else parts.joinToString(" + ") + t(" par côté", " per side") + inc
     }
 
     /** Disques de chaque côté de la barre longue. */
     fun bbPlates(kg: Double): String {
-        val g = gear; return montage(r1((kg - g.bbBar) / 2), g.bbPlates.map { it.kg to it.n })
+        val g = gear; return montage((kg - g.bbBar) / 2, g.bbPlates.map { it.kg to it.n })
     }
 
     fun nDb(id: String) = if (EX[id]!!.l.startsWith("1")) 1 else 2

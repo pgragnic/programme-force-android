@@ -101,6 +101,12 @@ data class Gear(
         val ZONES = listOf("bras" to "Bras", "ventre" to "Ventre", "jambes" to "Jambes", "poitrine" to "Poitrine", "dos" to "Dos")
         val ZONE_MUS = mapOf("bras" to setOf("Biceps", "Triceps", "Avant-bras"), "ventre" to setOf("Abdos"), "jambes" to setOf("Quadriceps", "Ischios", "Fessiers", "Mollets"),
             "poitrine" to setOf("Pectoraux"), "dos" to setOf("Dos", "Lombaires"))
+        /** disques [plates] avec [n] disques de [kg] (0 ou moins : poids retiré) */
+        fun avecDisques(plates: List<Plate>, kg: Double, n: Int): List<Plate> = (plates.filter { it.kg != kg } + Plate(kg, n)).filter { it.n > 0 }
+        /** poids d'un disque saisi à la main, au quart de kilo près (0,25 à 50 kg), sinon null */
+        fun lireDisque(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 4) / 4.0 }?.takeIf { it in .25..50.0 }
+        /** « 10 kg », « 1,25 kg » (sans l'arrondi à 1,3 kg) */
+        fun disqueTxt(kg: Double): String = (if (kg == Math.floor(kg)) kg.toLong().toString() else kg.toString()).let { if (L.en) it else it.replace('.', ',') } + "\u00A0kg"
         /** pause conseillée (s) et répétitions en plus selon l'objectif */
         fun restFor(obj: String?) = when (obj) { "poids" -> 30; "muscle" -> 60; else -> 45 }
         fun repsFor(obj: String?) = when (obj) { "poids", "forme" -> 2; else -> 0 }

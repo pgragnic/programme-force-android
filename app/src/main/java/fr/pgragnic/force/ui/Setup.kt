@@ -304,15 +304,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                             OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bar = v)) } }, label = { Text("Poids d'une barre d'haltère (kg)") }, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                             Text("Disques disponibles pour UN haltère", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
-                            listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5).forEach { kg ->
-                                val n = g.plates.firstOrNull { it.kg == kg }?.n ?: 0
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
-                                    OutlinedButton(onClick = { set(g.copy(plates = (g.plates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 })) }) { Text("−") }
-                                    Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    OutlinedButton(onClick = { set(g.copy(plates = g.plates.filter { it.kg != kg } + Plate(kg, n + 2))) }) { Text("+") }
-                                }
-                            }
+                            Disques(listOf(5.0, 2.5, 2.0, 1.25, 1.0, 0.5), g.plates) { set(g.copy(plates = it)) }
                             val w = g.dbWeights()
                             Text(t("Charges possibles par haltère : de ${Prog.fk(w.first())} à ${Prog.fk(w.last())} kg (${w.size} réglages).", "Possible loads per dumbbell: ${Prog.fk(w.first())} to ${Prog.fk(w.last())} kg (${w.size} settings)."), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 6.dp))
                         }
@@ -328,15 +320,7 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                         OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bbBar = v)) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                         Text("Nombre total de disques de chaque poids", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
-                        listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25).forEach { kg ->
-                            val n = g.bbPlates.firstOrNull { it.kg == kg }?.n ?: 0
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${Prog.fk(kg)} kg", color = C.ink, modifier = Modifier.weight(1f))
-                                OutlinedButton(onClick = { set(g.copy(bbPlates = (g.bbPlates.filter { it.kg != kg } + Plate(kg, maxOf(0, n - 2))).filter { it.n > 0 })) }) { Text("−") }
-                                Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                OutlinedButton(onClick = { set(g.copy(bbPlates = g.bbPlates.filter { it.kg != kg } + Plate(kg, n + 2))) }) { Text("+") }
-                            }
-                        }
+                        Disques(listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25), g.bbPlates) { set(g.copy(bbPlates = it)) }
                         Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, style = Ty.legende)
                     
             }
@@ -345,6 +329,34 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                         Seg(listOf("1", "2", "3", "4", "5"), g.bands - 1) { set(g.copy(bands = it + 1)) }
                     
             }
+        }
+    }
+}
+
+/** Disques par poids, du plus lourd au plus léger, avec − et + (par paires) ; « Ajouter un poids… » pour un disque absent de la liste
+ *  (Philippe, 24 décembre 2026 9 h 46 : « Je viens d'acheter des disques de 10kg, est-ce qu'on pourrait prévoir la possibilité de
+ *  rajouter de façon dynamique ? »). Un poids ajouté disparaît de la liste quand il revient à 0. */
+@Composable
+private fun Disques(courants: List<Double>, plates: List<Plate>, set: (List<Plate>) -> Unit) {
+    var autre by remember { mutableStateOf<String?>(null) }
+    (courants + plates.map { it.kg }).distinct().sortedDescending().forEach { kg ->
+        val n = plates.firstOrNull { it.kg == kg }?.n ?: 0; val nom = Gear.disqueTxt(kg)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(nom, color = C.ink, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { set(Gear.avecDisques(plates, kg, n - 2)) }, modifier = Modifier.semantics { contentDescription = t("Retirer 2 disques de $nom", "Remove 2 plates of $nom") }) { Text("−") }
+            Text("$n", color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = TextAlign.Center)
+            OutlinedButton(onClick = { set(Gear.avecDisques(plates, kg, n + 2)) }, modifier = Modifier.semantics { contentDescription = t("Ajouter 2 disques de $nom", "Add 2 plates of $nom") }) { Text("+") }
+        }
+    }
+    val a = autre
+    if (a == null) TextButton(onClick = { autre = "" }) { Text(t("Ajouter un poids…", "Add a weight…"), color = C.brand, fontWeight = FontWeight.Bold) }
+    else Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val v = Gear.lireDisque(a)
+        OutlinedTextField(a, { autre = it }, label = { Text(t("Poids d'un disque (kg)", "Weight of one plate (kg)")) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+        // champ vide : on referme ; poids déjà dans la liste : gardé tel quel, sinon une paire ajoutée
+        TextButton(enabled = a.isBlank() || v != null, onClick = { if (v != null && plates.none { it.kg == v }) set(Gear.avecDisques(plates, v, 2)); autre = null }) {
+            Text(if (a.isBlank()) t("Fermer", "Close") else t("Ajouter", "Add"), color = if (a.isBlank() || v != null) C.brand else C.muted, fontWeight = FontWeight.Bold)
         }
     }
 }

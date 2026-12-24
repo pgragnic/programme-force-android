@@ -1,3 +1,6 @@
+1.2.63 · 24 décembre 2026
+• Mon matériel : « Ajouter un poids… » pour tes disques, haltères et barre (10 kg par exemple)
+
 1.2.62 · 24 décembre 2026
 • Banc : 6 exercices en plus (hip thrust, rowing un bras, rowing poitrine appuyée, pull-over, extension triceps, développé militaire assis si ton dos est ménagé)
 • « Quitter la séance ? » : boutons les uns sous les autres, lisibles

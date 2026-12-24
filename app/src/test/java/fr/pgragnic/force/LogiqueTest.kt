@@ -237,6 +237,24 @@ class LogiqueTest {
         assertTrue(Prog.platesFor(4.8, st).contains("0,5 kg"))
     }
 
+    /** Disques ajoutés à la main (Philippe, 24 décembre 2026 : « Je viens d'acheter des disques de 10kg »). */
+    @Test fun disquesAjoutes() {
+        assertEquals(10.0, Gear.lireDisque("10")!!, 1e-9); assertEquals(1.25, Gear.lireDisque(" 1,25 ")!!, 1e-9)
+        for (x in listOf("", "abc", "0", "-5", "80")) assertNull(x, Gear.lireDisque(x))
+        assertEquals("1,25\u00A0kg", Gear.disqueTxt(1.25)); assertEquals("10\u00A0kg", Gear.disqueTxt(10.0))
+        val siens = listOf(Plate(5.0, 2), Plate(2.0, 4), Plate(0.5, 6))
+        val g = base.copy(plates = Gear.avecDisques(siens, 10.0, 2))
+        assertEquals("22,8 kg avant, 42,8 kg avec 2 disques de 10 kg", 42.8, g.dbWeights().last(), 1e-6)
+        assertEquals(siens.toSet(), Gear.avecDisques(g.plates, 10.0, 0).toSet())
+        GearStore.g.value = g
+        assertEquals("10 kg + 2 kg par côté", Prog.platesFor(25.8, st)); assertEquals("10 kg + 5 kg + 2 × 2 kg + 3 × 0,5 kg par côté", Prog.platesFor(42.8, st))
+        // toutes les charges proposées ont un montage complet, 1,25 kg compris
+        for (d in listOf(g, base.copy(plates = listOf(Plate(5.0, 2), Plate(2.0, 6), Plate(1.25, 2))))) { GearStore.g.value = d
+            for (w in d.dbWeights()) assertFalse("$w : ${Prog.platesFor(w, st)}", Prog.platesFor(w, st).contains("incomplet")) }
+        assertEquals("3 × 2 kg par côté", Prog.montage(6.0, listOf(5.0 to 2, 2.0 to 6)))
+        assertTrue(Prog.montage(30.0, listOf(5.0 to 2)).contains("incomplet"))
+    }
+
     @Test fun fusionSynchroSansPerte() {
         val a = Entry(d = 1, w = 0, s = "A", _id = "a"); val b = Entry(d = 2, w = 0, s = "B", _id = "b")
         val c = Entry(d = 3, w = 0, s = "C", _id = "c"); val bModif = b.copy(f = "Facile")

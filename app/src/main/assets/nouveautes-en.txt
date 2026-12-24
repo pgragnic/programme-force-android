@@ -1,3 +1,6 @@
+1.2.63 · December 24, 2026
+• My equipment: “Add a weight…” for your plates, dumbbells and barbell (10 kg for example)
+
 1.2.62 · December 24, 2026
 • Bench: 6 more exercises (hip thrust, one-arm row, chest-supported row, pullover, triceps extension, seated overhead press if you spare your back)
 • “Quit the workout?”: buttons stacked, easier to read
