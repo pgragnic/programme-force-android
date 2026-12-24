@@ -1,0 +1,2 @@
+63 poses sans remarque sur 84 ; poses modifiées : benchrow chestrow hipthrust pullbench seatpress skullbench
+Aucune régression.
