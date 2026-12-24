@@ -1,5 +1,7 @@
 1.2.63 · December 24, 2026
 • My equipment: “Add a weight…” for your plates, dumbbells and barbell (10 kg for example)
+• Barbell and dumbbells: “Same plates as the dumbbells”, one shared stock; exercises grouped so you swap plates less
+• Barbell: plate changes announced between exercises, with the setup
 
 1.2.62 · December 24, 2026
 • Bench: 6 more exercises (hip thrust, one-arm row, chest-supported row, pullover, triceps extension, seated overhead press if you spare your back)

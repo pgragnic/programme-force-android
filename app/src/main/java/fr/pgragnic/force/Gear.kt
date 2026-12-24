@@ -24,6 +24,9 @@ data class Gear(
     /** barre longue : poids de la barre et disques disponibles (nombre total de disques de chaque poids) */
     val bbBar: Double = 20.0,
     val bbPlates: List<Plate> = listOf(Plate(10.0, 2), Plate(5.0, 2), Plate(2.5, 2), Plate(1.25, 2)),
+    /** disques des haltères réglables montés aussi sur la barre : un seul stock (Philippe, 24 décembre 2026 9 h 50 : « Oui c'est un stock commun ») ;
+     *  [bbPlates] ne compte alors que les disques en plus, gardés pour la barre */
+    val commun: Boolean = false,
     /** nombre de niveaux de résistance des bandes à poignées */
     val bands: Int = 3,
     /** 0 = débutant, 1 = intermédiaire, 2 = confirmé ; null = profil non renseigné (premières versions) */
@@ -78,9 +81,16 @@ data class Gear(
         return s.map { Prog.r1(bar + it) }.sorted()
     }
 
+    /** stock commun haltères + barre réellement utilisable (haltères réglables cochés) */
+    val partage: Boolean get() = commun && dbMode != "fixed" && "db" in items
+
+    /** Disques disponibles pour la barre longue, au total : les siens, plus ceux des 2 haltères si le stock est commun. */
+    fun bbStock(): List<Plate> = if (!partage) bbPlates
+        else (plates.map { Plate(it.kg, it.n * 2) } + bbPlates).groupBy { it.kg }.map { (kg, l) -> Plate(kg, l.sumOf { it.n }) }.sortedByDescending { it.kg }
+
     fun bbWeights(): List<Double> {
         var s = setOf(0.0)
-        bbPlates.forEach { p -> val per = p.n / 2; val nx = HashSet<Double>(); s.forEach { b -> for (c in 0..per) nx += Prog.r1(b + 2 * c * p.kg) }; s = nx }
+        bbStock().forEach { p -> val per = p.n / 2; val nx = HashSet<Double>(); s.forEach { b -> for (c in 0..per) nx += Prog.r1(b + 2 * c * p.kg) }; s = nx }
         return s.map { Prog.r1(bbBar + it) }.sorted()
     }
 

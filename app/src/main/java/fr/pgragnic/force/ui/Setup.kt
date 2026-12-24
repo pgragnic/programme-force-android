@@ -319,8 +319,19 @@ private fun Detail(id: String, g0: Gear, set: (Gear) -> Unit) {
                         var bar by remember { mutableStateOf(Prog.fk(g.bbBar)) }
                         OutlinedTextField(bar, { bar = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> set(g.copy(bbBar = v)) } }, label = { Text("Poids de la barre (kg)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                        Text("Nombre total de disques de chaque poids", color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
+                        // un seul stock de disques pour les haltères et la barre (Philippe, 24 décembre 2026 9 h 50 : « Oui c'est un stock commun »)
+                        val possible = "db" in g.items && g.dbMode != "fixed"
+                        if (possible) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Mêmes disques que les haltères", "Same plates as the dumbbells"), color = C.ink, modifier = Modifier.weight(1f))
+                            Switch(checked = g.commun, onCheckedChange = { on ->
+                                // liste jamais touchée : on ne garde pas les disques d'exemple, ils s'ajouteraient à ceux des haltères
+                                set(g.copy(commun = on, bbPlates = if (on && g.bbPlates == Gear().bbPlates) emptyList() else if (!on && g.bbPlates.isEmpty()) Gear().bbPlates else g.bbPlates))
+                            })
+                        }
+                        Text(if (g.partage) t("Les disques de tes 2 haltères sont déjà comptés. Disques en plus, pour la barre :", "The plates of your 2 dumbbells are already counted. Extra plates, for the barbell:")
+                            else t("Nombre total de disques de chaque poids", "Total number of plates of each weight"), color = C.muted, style = Ty.legende, modifier = Modifier.padding(top = 8.dp))
                         Disques(listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25), g.bbPlates) { set(g.copy(bbPlates = it)) }
+                        if (g.partage) Text(t("En tout : ", "In total: ") + g.bbStock().joinToString(", ") { "${it.n} × ${Gear.disqueTxt(it.kg)}" } + ".", color = C.muted, style = Ty.legende)
                         Text(t("Charge maximale : ${Prog.fk(g.bbWeights().last())} kg.", "Maximum load: ${Prog.fk(g.bbWeights().last())} kg."), color = C.muted, style = Ty.legende)
                     
             }

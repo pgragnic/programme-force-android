@@ -255,6 +255,37 @@ class LogiqueTest {
         assertTrue(Prog.montage(30.0, listOf(5.0 to 2)).contains("incomplet"))
     }
 
+    /** Disques communs aux haltères et à la barre (Philippe, 24 décembre 2026 9 h 50 : « Oui c'est un stock commun ») : 2 haltères équipés
+     *  de 2 × 5, 4 × 2 et 6 × 0,5 kg, plus 2 disques de 10 kg, barre de 10 kg. */
+    @Test fun stockCommunHalteresEtBarre() {
+        val g = base.copy(items = base.items + "barbell", bbBar = 10.0, commun = true, plates = listOf(Plate(5.0, 2), Plate(2.0, 4), Plate(0.5, 6)), bbPlates = listOf(Plate(10.0, 2)))
+        assertEquals(setOf(Plate(10.0, 2), Plate(5.0, 4), Plate(2.0, 8), Plate(0.5, 12)), g.bbStock().toSet())
+        assertEquals("62 kg de disques et la barre", 72.0, g.bbWeights().last(), 1e-6)
+        assertEquals("sans stock commun, la barre n'a que ses disques", 30.0, g.copy(commun = false).bbWeights().last(), 1e-6)
+        GearStore.g.value = g; Prog.computeLoads(emptyList(), st)
+        fun charge(id: String, kg: Double) { Prog.loads[id] = doubleArrayOf(kg, 0.0, 0.0, 12.0) }
+        charge("floor", 8.8); charge("curl", 8.8)
+        // 40 kg : 10 + 5 kg par côté, rien à prendre aux haltères : tout est prêt dès la préparation
+        charge("bbrow", 40.0); Prog.simDb(listOf("floor", "bbrow", "curl"), 1, st).let { r ->
+            assertTrue(r.preDb); assertEquals("10 kg + 5 kg par côté", r.preBb); assertTrue(r.steps.all { it == null }) }
+        // 60 kg : il manque des petits disques, on démonte les haltères, puis la barre
+        charge("bbrow", 60.0); Prog.simDb(listOf("floor", "bbrow", "curl"), 1, st).let { r ->
+            assertTrue(r.preDb); assertNull(r.preBb); assertNull(r.steps[0])
+            assertTrue(r.steps[1]!!.bb && r.steps[1]!!.demonte); assertEquals("10 kg + 2 × 5 kg + 2 × 2 kg + 2 × 0,5 kg par côté", r.steps[1]!!.disques)
+            assertTrue(!r.steps[2]!!.bb && r.steps[2]!!.demonte); assertEquals(2, r.steps[2]!!.c) }
+        // la barre en premier : les haltères attendent
+        Prog.simDb(listOf("bbrow", "floor"), 1, st).let { r -> assertFalse(r.preDb); assertNotNull(r.preBb); assertTrue(r.steps[1]!!.demonte) }
+        for (c in cycles()) for (s in seances(c)) assertTrue(Prog.phases(c, 1, s, 45, st, emptyList()).any { it.k == "work" })
+    }
+
+    /** Deux exercices à la barre de charges différentes : le changement de disques est annoncé, sans stock commun aussi. */
+    @Test fun changementDeDisquesALaBarre() {
+        GearStore.g.value = base.copy(items = base.items + "barbell"); Prog.computeLoads(emptyList(), st)
+        Prog.loads["bbrow"] = doubleArrayOf(40.0, 0.0, 0.0, 12.0); Prog.loads["bbcurl"] = doubleArrayOf(25.0, 0.0, 0.0, 12.0)
+        val r = Prog.simDb(listOf("bbrow", "bbcurl"), 1, st)
+        assertEquals("10 kg par côté", r.preBb); assertEquals("2,5 kg par côté", r.steps[1]!!.disques); assertFalse(r.steps[1]!!.demonte)
+    }
+
     @Test fun fusionSynchroSansPerte() {
         val a = Entry(d = 1, w = 0, s = "A", _id = "a"); val b = Entry(d = 2, w = 0, s = "B", _id = "b")
         val c = Entry(d = 3, w = 0, s = "C", _id = "c"); val bModif = b.copy(f = "Facile")

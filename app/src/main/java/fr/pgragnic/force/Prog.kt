@@ -659,26 +659,34 @@ object Prog {
      *  « barre seule » sans disque (revue du 12 décembre 2026, D11 et E3). Les plus lourds d'abord, mais toutes les combinaisons sont essayées :
      *  avec des poids ajoutés à la main (24 décembre 2026), 6 kg se fait en 3 × 2 kg même si un disque de 5 kg est là. */
     fun montage(rem0: Double, plates: List<Pair<Double, Int>>): String {
-        val tol = .06   // les charges sont arrondies au dixième : 0,05 kg d'écart par côté au plus
-        if (rem0 <= tol) return t("barre seule", "bar only")
-        val l = plates.filter { it.first > 0 && it.second >= 2 }.sortedByDescending { it.first }
-        val reste = DoubleArray(l.size + 1); for (i in l.indices.reversed()) reste[i] = reste[i + 1] + l[i].first * (l[i].second / 2)
-        fun exact(i: Int, rem: Double): List<Int>? {
-            if (rem <= tol) return List(l.size - i) { 0 }
-            if (rem > reste[i] + tol) return null
-            for (n in min(l[i].second / 2, floor((rem + tol) / l[i].first).toInt()) downTo 0) exact(i + 1, rem - n * l[i].first)?.let { return listOf(n) + it }
-            return null
-        }
-        val ok = exact(0, rem0)
-        val ns = ok ?: run { var rem = rem0; l.map { (kg, nb) -> min(nb / 2, floor((rem + tol) / kg).toInt()).also { rem -= it * kg } } }
-        val parts = l.indices.filter { ns[it] > 0 }.map { (if (ns[it] > 1) "${ns[it]} × " else "") + Gear.disqueTxt(l[it].first).replace('\u00A0', ' ') }
+        if (rem0 <= TOL) return t("barre seule", "bar only")
+        val ok = parCote(rem0, plates)
+        val ns = ok ?: run { var rem = rem0; plates.sortedByDescending { it.first }.map { (kg, nb) -> val n = min(nb / 2, floor((rem + TOL) / kg).toInt()); rem -= n * kg; kg to n }.filter { it.second > 0 } }
+        val parts = ns.map { (kg, n) -> (if (n > 1) "$n × " else "") + Gear.disqueTxt(kg).replace('\u00A0', ' ') }
         val inc = if (ok == null) t(" (incomplet)", " (incomplete)") else ""
         return if (parts.isEmpty()) t("barre seule", "bar only") + inc else parts.joinToString(" + ") + t(" par côté", " per side") + inc
+    }
+    /** les charges sont arrondies au dixième : 0,05 kg d'écart par côté au plus */
+    private const val TOL = .06
+    /** Disques d'un côté (poids, nombre) pour [rem0] kg, les plus lourds d'abord ; vide pour la barre seule, null si c'est impossible. */
+    fun parCote(rem0: Double, plates: List<Pair<Double, Int>>): List<Pair<Double, Int>>? {
+        val l = plates.filter { it.first > 0 && it.second >= 2 }.sortedByDescending { it.first }
+        val reste = DoubleArray(l.size + 1); for (i in l.indices.reversed()) reste[i] = reste[i + 1] + l[i].first * (l[i].second / 2)
+        fun exact(i: Int, rem: Double): List<Pair<Double, Int>>? {
+            if (rem <= TOL) return emptyList()
+            if (rem > reste[i] + TOL) return null
+            for (n in min(l[i].second / 2, floor((rem + TOL) / l[i].first).toInt()) downTo 0) {
+                val r = exact(i + 1, rem - n * l[i].first) ?: continue
+                return if (n > 0) listOf(l[i].first to n) + r else r
+            }
+            return null
+        }
+        return exact(0, rem0)
     }
 
     /** Disques de chaque côté de la barre longue. */
     fun bbPlates(kg: Double): String {
-        val g = gear; return montage((kg - g.bbBar) / 2, g.bbPlates.map { it.kg to it.n })
+        val g = gear; return montage((kg - g.bbBar) / 2, g.bbStock().map { it.kg to it.n })
     }
 
     fun nDb(id: String) = if (EX[id]!!.l.startsWith("1")) 1 else 2
@@ -711,21 +719,67 @@ object Prog {
         return Work(n * rt + (if (e.m == "uni") SWAP else 0.0), reps, rt, tp, "$reps" + (if (e.m == "uni") t(" / côté", " / side") else " reps") + tient)
     }
 
-    private class Sim(val ch: Int, val stops: Int, val steps: List<IntArray?>, val kgs: List<Double>)
-    private fun simDb(order: List<String>, w: Int, st: Settings): Sim {
-        var cur: DoubleArray? = null; var ch = 0; var stops = 0; val steps = ArrayList<IntArray?>(); val kgs = ArrayList<Double>()
-        order.forEach { id ->
-            val kg = kgOf(id, w, st); kgs += kg
-            if (kg <= 0 || toolOf(id) != "db" || gear.dbMode == "fixed") { steps += null; return@forEach }
-            val n = nDb(id)
-            if (cur == null) { cur = doubleArrayOf(kg, kg); steps += null; return@forEach }
-            var c = 0
-            val s = cur!!
-            if (n == 2) { c = (if (s[0] != kg) 1 else 0) + (if (s[1] != kg) 1 else 0); s[0] = kg; s[1] = kg }
-            else if (s[0] != kg && s[1] != kg) { c = 1; s[1] = kg }
-            ch += c; if (c > 0) stops++; steps += if (c > 0) intArrayOf(c, n) else null
+    /** Changement de disques avant un exercice : [c] haltères à recharger pour un exercice à [n] haltères, ou la barre ([bb]) ;
+     *  [demonte] : stock commun, l'autre matériel est à démonter d'abord ; [disques] : montage de la barre. */
+    class Pas(val c: Int, val n: Int, val bb: Boolean = false, val demonte: Boolean = false, val disques: String = "")
+    /** [preDb], [preBb] : haltères et barre réglés dès la préparation (montage de la barre, null si elle attend). */
+    class Sim(val ch: Int, val stops: Int, val steps: List<Pas?>, val kgs: List<Double>, val preDb: Boolean, val preBb: String?)
+    /** Montages déjà calculés pour une même séance (l'ordre des exercices en essaie des milliers). */
+    private class Montages(val g: Gear) {
+        private val haltere = HashMap<Double, Map<Double, Int>>(); private val barre = HashMap<List<Double>, Map<Double, Int>?>()
+        /** disques d'un haltère : poids → nombre */
+        fun db(kg: Double) = haltere.getOrPut(kg) { (parCote((kg - g.bar) / 2, g.plates.map { it.kg to it.n }) ?: emptyList()).associate { it.first to it.second * 2 } }
+        /** disques de la barre à [kg] quand les haltères sont à [s] (null : démontés) ; null si le stock n'y suffit pas */
+        fun bb(kg: Double, s: DoubleArray?): Map<Double, Int>? = barre.getOrPut(listOf(kg) + (if (g.partage && s != null) s.sorted() else emptyList())) {
+            val pris = HashMap<Double, Int>()
+            if (g.partage) s?.forEach { v -> db(v).forEach { (p, n) -> pris[p] = (pris[p] ?: 0) + n } }
+            parCote((kg - g.bbBar) / 2, g.bbStock().map { it.kg to it.n - (pris[it.kg] ?: 0) })?.associate { it.first to it.second * 2 }
         }
-        return Sim(ch, stops, steps, kgs)
+        /** les haltères à [s] et la barre déjà chargée avec [b] tiennent-ils ensemble dans le stock ? */
+        fun ensemble(s: DoubleArray, b: Map<Double, Int>): Boolean {
+            if (!g.partage) return true
+            val pris = HashMap(b); s.forEach { v -> db(v).forEach { (p, n) -> pris[p] = (pris[p] ?: 0) + n } }
+            val stock = g.bbStock().associate { it.kg to it.n }
+            return pris.all { (p, n) -> n <= (stock[p] ?: 0) }
+        }
+        fun texte(b: Map<Double, Int>) = if (b.isEmpty()) t("barre seule", "bar only") else montage(b.entries.sumOf { it.key * it.value } / 2, b.map { it.key to it.value })
+    }
+    fun simDb(order: List<String>, w: Int, st: Settings): Sim = simDb(order, w, st, Montages(gear))
+    private fun simDb(order: List<String>, w: Int, st: Settings, M: Montages): Sim {
+        val g = M.g; val steps = ArrayList<Pas?>(); val kgs = order.map { kgOf(it, w, st) }; var ch = 0; var stops = 0
+        fun estDb(i: Int) = kgs[i] > 0 && toolOf(order[i]) == "db" && g.dbMode != "fixed"
+        fun estBb(i: Int) = kgs[i] > 0 && toolOf(order[i]) == "bb"
+        // préparation : haltères et barre réglés pour leur premier exercice ; stock commun insuffisant : seulement le premier des deux à servir
+        val d0 = order.indices.firstOrNull { estDb(it) }; val b0 = order.indices.firstOrNull { estBb(it) }
+        var cur: DoubleArray? = d0?.let { doubleArrayOf(kgs[it], kgs[it]) }; var bar: Map<Double, Int>? = null; var barKg = 0.0
+        if (b0 != null) {
+            bar = M.bb(kgs[b0], cur)
+            if (bar == null && (d0 == null || b0 < d0)) { cur = null; bar = M.bb(kgs[b0], null) ?: emptyMap() }
+            if (bar != null) barKg = kgs[b0]
+        }
+        val preDb = cur != null; val preBb = bar?.let { M.texte(it) }
+        order.indices.forEach { i ->
+            val kg = kgs[i]
+            if (estDb(i)) {
+                val n = nDb(order[i]); var c = 0
+                // haltères démontés : un exercice à un haltère n'en recharge qu'un
+                val s = cur?.copyOf() ?: doubleArrayOf(g.bar, g.bar)
+                if (n == 2) { c = (if (s[0] != kg) 1 else 0) + (if (s[1] != kg) 1 else 0); s[0] = kg; s[1] = kg }
+                else if (s[0] != kg && s[1] != kg) { c = 1; s[1] = kg }
+                cur = s
+                val dem = c > 0 && bar?.let { !M.ensemble(s, it) } == true
+                if (dem) { bar = null; barKg = 0.0 }
+                ch += c + (if (dem) 1 else 0); if (c > 0) stops++
+                steps += if (c > 0) Pas(c, n, demonte = dem) else null
+            } else if (estBb(i) && barKg != kg) {
+                var b = M.bb(kg, cur); val dem = b == null && cur != null
+                if (b == null) { cur = null; b = M.bb(kg, null) ?: emptyMap() }
+                bar = b; barKg = kg
+                ch += 1 + (if (dem) 2 else 0); stops++
+                steps += Pas(1, 1, bb = true, demonte = dem, disques = M.texte(b))
+            } else steps += null
+        }
+        return Sim(ch, stops, steps, kgs, preDb, preBb)
     }
 
     private fun prim(id: String) = (MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys
@@ -735,11 +789,11 @@ object Prog {
     fun orderEx(c: Int, s: String, w: Int, st: Settings): List<String> {
         val ex = sessEx(c, s)
         val core = ex.filter { it in CORE }; val rest = ex.filter { it !in CORE }
-        var best: List<String>? = null; var bc = 1e9
+        var best: List<String>? = null; var bc = 1e9; val M = Montages(gear)
         fun perm(a: List<String>, pre: List<String>) {
             if (a.isEmpty()) {
                 val o = pre + core
-                val sd = simDb(o, w, st)
+                val sd = simDb(o, w, st, M)
                 // regroupement par poids prioritaire (demande de Philippe) : d'abord le moins d'arrêts pour changer les disques, puis le moins d'haltères à recharger
                 var cost = sd.stops * 200.0 + sd.ch * 100.0
                 for (i in 1 until o.size) { val p = prim(o[i - 1]); if (prim(o[i]).any { it in p }) cost += 8 }
@@ -798,10 +852,10 @@ object Prog {
         val need = exo.mapNotNull { EX[it]?.eq }.flatten().flatMap { it.split("|").take(1) }.toSet()
         val tools = listOfNotNull(if ("kb" in need) t("ta kettlebell", "your kettlebell") else null, if ("band" in need) t("ta bande à poignées", "your handle band") else null, if ("mini" in need) t("ta mini-bande", "your mini band") else null,
             if (exo.any { EX[it]?.eq?.any { q -> "chair" in q } == true }) t("une chaise stable", "a sturdy chair") else null, if ("bench" in need || "incbench" in need) t("ton banc", "your bench") else null,
-            exo.firstOrNull { toolOf(it) == "bb" }?.let { t("la barre à ${fk(kgOf(it, w, st))} kg (${bbPlates(kgOf(it, w, st))})", "the barbell at ${fk(kgOf(it, w, st))} kg (${bbPlates(kgOf(it, w, st))})") },
+            exo.firstOrNull { toolOf(it) == "bb" }?.let { sim.preBb?.let { d -> t("la barre à ${fk(kgOf(it, w, st))} kg ($d)", "the barbell at ${fk(kgOf(it, w, st))} kg ($d)") } ?: t("la barre, à charger plus tard", "the barbell, to load later") },
             if ("abwheel" in need) t("ta roue abdominale", "your ab wheel") else null)
         P += Phase("prep", blk = "Préparation", n = "Prépare ton matériel",
-            tip = (if (first != null) (if (adj) t("Règle les 2 haltères à ${fk(kgOf(first, w, st))} kg : ${platesFor(kgOf(first, w, st), st)}", "Set both dumbbells to ${fk(kgOf(first, w, st))} kg: ${platesFor(kgOf(first, w, st), st)}") else t("Prends les haltères de ${fk(kgOf(first, w, st))} kg", "Take the ${fk(kgOf(first, w, st))} kg dumbbells")) else "Un tapis au sol") +
+            tip = (if (first != null) (if (adj && !sim.preDb) t("Laisse les haltères démontés pour l'instant, leurs disques servent à la barre", "Leave the dumbbells unloaded for now, their plates go on the barbell") else if (adj) t("Règle les 2 haltères à ${fk(kgOf(first, w, st))} kg : ${platesFor(kgOf(first, w, st), st)}", "Set both dumbbells to ${fk(kgOf(first, w, st))} kg: ${platesFor(kgOf(first, w, st), st)}") else t("Prends les haltères de ${fk(kgOf(first, w, st))} kg", "Take the ${fk(kgOf(first, w, st))} kg dumbbells")) else "Un tapis au sol") +
                 (if (tools.isNotEmpty()) t(" · Prévois aussi ", " · Also have ") + tools.joinToString(", ") else ""),
             dur = if (first != null) 20.0 else 10.0, pose = "circle")
         // séance adaptée (récupération ou coach) : échauffement et étirements choisis d'après les exercices proposés (Echauf)
@@ -824,9 +878,11 @@ object Prog {
                 val pr = P.last()
                 if (pr.k == "rest" || pr.k == "switch") {
                     val kg = sim.kgs[ei]
-                    pr.chg = t("Change les disques : ", "Change the plates: ") + (if (sc[0] == 1 && sc[1] == 2) t("le 2ᵉ haltère", "the 2nd dumbbell") else if (sc[0] == 1) t("un haltère", "one dumbbell") else t("les 2 haltères", "both dumbbells")) +
+                    pr.chg = if (sc.bb) (if (sc.demonte) t("Démonte les haltères, puis charge la barre à ", "Unload the dumbbells, then load the barbell to ") else t("Charge la barre à ", "Load the barbell to ")) + t("${fk(kg)} kg : ${sc.disques}", "${fk(kg)} kg: ${sc.disques}")
+                        else (if (sc.demonte) t("Démonte la barre, puis change les disques : ", "Unload the barbell, then change the plates: ") else t("Change les disques : ", "Change the plates: ")) +
+                        (if (sc.c == 1 && sc.n == 2) t("le 2ᵉ haltère", "the 2nd dumbbell") else if (sc.c == 1) t("un haltère", "one dumbbell") else t("les 2 haltères", "both dumbbells")) +
                         t(" à ${fk(kg)} kg : ${platesFor(kg, st)}", " to ${fk(kg)} kg: ${platesFor(kg, st)}")
-                    pr.dur = max(pr.dur, 60.0)
+                    pr.dur = max(pr.dur, if (sc.demonte) 90.0 else 60.0)
                 }
             }
             val invOn = e.inv && e.m != "time" && e.m != "alt"
