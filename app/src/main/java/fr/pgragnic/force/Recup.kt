@@ -11,11 +11,16 @@ import android.content.Context
  *   - tous au-dessus de 80 % : comme prévu ;
  *   - un muscle principal à 80 % ou moins (ou surchargé) : remplacé par un exercice du cycle dont tous les muscles principaux sont
  *     au-dessus de 80 % ; s'il n'y en a plus, retiré (s'il ne restait plus rien, le dernier est gardé avec une série de moins).
+ * Muscle visé et muscle en appui (Philippe, 24 décembre 2026 11 h 57 : « Les fessiers blpque les autres exercices de jambe alors que j'ai
+ * l'impression qu'ils sont prêts » ; 11 h 58 : « Ok pour A et B ») : A. seul le muscle visé (le poids le plus fort de l'exercice) doit être
+ * au-dessus de 80 % ; un muscle principal en appui (les fessiers au goblet squat) suffit à 60 % ; B. « Je me sens prêt » (Ressenti).
  * « Séance d'origine » (pour la journée) remet la séance prévue.
  */
 object Recup {
     /** au-dessus : muscle prêt */
     const val READY = 80
+    /** à partir de là : un muscle principal en appui (pas le muscle visé) ne bloque plus l'exercice */
+    const val APPUI = 60
     /** nombre maximum d'exercices sur le même muscle principal dans une séance adaptée */
     const val MAX_PAR_MUSCLE = 2
     /** nombre minimum d'exercices d'une séance adaptée (Philippe, 10 décembre 2026 10 h 12 : « Oui » à « veux-tu un minimum d'exercices
@@ -49,7 +54,7 @@ object Recup {
     fun <T> without(block: () -> T): T { val d = disabled; disabled = true; try { return block() } finally { disabled = d } }
 
     private var app: Context? = null
-    fun load(ctx: Context) { app = ctx.applicationContext }
+    fun load(ctx: Context) { app = ctx.applicationContext; Ressenti.load(ctx) }
     private fun today() = java.time.LocalDate.now().toString()
     /** « Séance d'origine » choisie aujourd'hui */
     val off get() = app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.getString("recup_off", null) == today()
@@ -65,7 +70,7 @@ object Recup {
     @Synchronized fun etat(now: Long = System.currentTimeMillis()): Recovery.State {
         val log = Store.log.value; val days = Store.days.value
         state?.let { if (log === kLog && days === kDays && now - kAt in 0 until MAX_AGE) return it }
-        return Recovery.muscles(log, days).also { state = it; kLog = log; kDays = days; kAt = now }
+        return Ressenti.sur(Recovery.muscles(log, days), log, now).also { state = it; kLog = log; kDays = days; kAt = now }
     }
     private fun mu() = etat()
     /** refait le calcul maintenant et met à jour l'écran Séance */
@@ -75,6 +80,13 @@ object Recup {
     /** muscle principal le moins récupéré et son pourcentage (surchargé compté 0) */
     private fun worst(id: String, m: Recovery.State): Pair<String, Int>? =
         prim(id).map { it to if (m.over(it)) 0 else (m.R[it] ?: 100) }.minByOrNull { it.second }
+
+    /** Muscle qui empêche l'exercice et son pourcentage : muscle visé à 80 % ou moins, ou muscle en appui sous 60 % ; null si l'exercice convient. */
+    fun bloque(id: String, m: Recovery.State): Pair<String, Int>? {
+        val mp = (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }; val vise = mp.values.maxOrNull() ?: return null
+        return mp.map { (mus, v) -> Triple(mus, if (m.over(mus)) 0 else (m.R[mus] ?: 100), v >= vise) }
+            .filter { (_, pct, principal) -> if (principal) pct <= READY else pct < APPUI }.minByOrNull { it.second }?.let { it.first to it.second }
+    }
 
     /** Famille d'un exercice d'après son muscle le plus travaillé : gainage (abdos, lombaires), poussée, tirage ou jambes. */
     fun famille(id: String): String = when (Prog.MAP[id]?.maxByOrNull { it.value }?.key) {
@@ -104,11 +116,10 @@ object Recup {
         // exercices choisis aujourd'hui par le coach : sa décision passe avant les règles
         val coach = Adapt.targets()
         // exercices de la séance qui seront ajustés (muscle principal pas prêt) : ils ne comptent pas dans les muscles déjà pris
-        val changed = ex.filter { it !in coach && (worst(it, m)?.second ?: 100) <= READY }.toSet()
+        val changed = ex.filter { it !in coach && bloque(it, m) != null }.toSet()
         for (id in ex) {
             if (id in coach) continue
-            val (mus, pct) = worst(id, m) ?: continue
-            if (pct > READY) continue
+            val (mus, pct) = bloque(id, m) ?: continue
             // jamais plus de MAX_PAR_MUSCLE exercices sur le même muscle principal dans la séance (Philippe, 25 novembre 13 h 45 :
             // « pourquoi proposer 2 fois les mollets debouts dans une même séance » ; 13 h 46 : « Option 1 »)
             val reste = ex.filter { it != id && it !in changed } + out.filter { it.kind == "swap" }.map { it.to!! }
@@ -181,8 +192,8 @@ object Recup {
         return jour + " " + if (d.hour < 12) t("matin", "morning") else if (d.hour < 18) t("après-midi", "afternoon") else t("soir", "evening")
     }
 
-    /** exercice faisable dont tous les muscles principaux sont prêts (le coach peut le proposer en remplacement) */
-    fun ready(id: String): Boolean = Prog.ok(id) && (worst(id, mu())?.second ?: 0) > READY
+    /** exercice faisable que la récupération n'empêche pas (le coach peut le proposer en remplacement) */
+    fun ready(id: String): Boolean = Prog.ok(id) && worst(id, mu()) != null && bloque(id, mu()) == null
     /** exercices prêts, pour le contexte du coach (les plus récupérés d'abord) */
     fun readyList(c: Int, n: Int): List<String> {
         val m = mu(); val cyc = Prog.sess(c).keys.flatMap { Prog.sessEx(c, it) }.distinct()
@@ -216,5 +227,31 @@ object Recup {
             "drop" -> t("${n(ch.id)} retiré ($why)", "${n(ch.id)} removed ($why)")
             else -> t("${n(ch.id)} −1 série ($why)", "${n(ch.id)} −1 set ($why)")
         }
+    }
+}
+
+/**
+ * « Je me sens prêt » (Philippe, 24 décembre 2026 11 h 58 : « Ok pour A et B ») : muscle compté comme prêt malgré l'estimation, pour la
+ * journée et jusqu'à la prochaine séance qui le travaille. L'écran Corps garde le pourcentage estimé.
+ */
+object Ressenti {
+    private var app: Context? = null
+    /** muscle → instant où il a été déclaré prêt */
+    @Volatile private var prets: Map<String, Long> = emptyMap()
+    fun load(ctx: Context) { app = ctx.applicationContext
+        prets = app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.getString("prets", null).orEmpty().split(",")
+            .mapNotNull { x -> val i = x.lastIndexOf(':'); if (i < 1) null else x.substring(i + 1).toLongOrNull()?.let { x.substring(0, i) to it } }.toMap() }
+    private fun jour(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    fun muscles(log: List<Entry>, now: Long = System.currentTimeMillis()): Set<String> = prets.filter { (m, t) ->
+        jour(t) == jour(now) && log.none { e -> e.d > t && e.ex.any { (Prog.MAP[it.id]?.get(m) ?: 0.0) >= .3 } } }.keys
+    fun set(m: String, pret: Boolean, now: Long = System.currentTimeMillis()) {
+        prets = prets.filter { jour(it.value) == jour(now) } - m + (if (pret) mapOf(m to now) else emptyMap())
+        app?.getSharedPreferences("force", Context.MODE_PRIVATE)?.edit()?.putString("prets", prets.entries.joinToString(",") { "${it.key}:${it.value}" })?.apply()
+        Recup.refresh()
+    }
+    /** état des muscles, ceux déclarés prêts juste au-dessus du seuil (sans passer devant les muscles vraiment reposés) */
+    fun sur(s: Recovery.State, log: List<Entry>, now: Long = System.currentTimeMillis()): Recovery.State {
+        val p = muscles(log, now); if (p.isEmpty()) return s
+        return Recovery.State(s.R.mapValues { (m, r) -> if (m in p) maxOf(r, Recup.READY + 1) else r }, s.V, s.tot, s.ready.mapValues { (m, h) -> if (m in p) 0 else h }, s.ex.filterKeys { it !in p })
     }
 }

@@ -48,11 +48,14 @@ fun CorpsScreen() {
     val log by Store.log.collectAsState(); val days by Store.days.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(10 * 60_000L); tick++ } }
+    val rv by Store.ver.collectAsState()
     val MU = remember(log, days, tick) { Recovery.muscles(log, days) }
+    // muscles déclarés prêts aujourd'hui (« Je me sens prêt ») : rangés avec les muscles prêts, pourcentage estimé gardé
+    val prets = remember(log, tick, rv) { Ressenti.muscles(log) }
     // muscle choisi dans la liste : détail, et seul ce muscle en couleur sur les deux vues (demande de Philippe :
     // « Détails pour chaque muscle, en cliquant dessus »)
     var sel by remember { mutableStateOf(Demo.muscle) }
-    val colors = remember(MU, C.dark, sel) { Recovery.MUS.filter { sel == null || it == sel }.associateWith { pCol(MU.R[it]!!, MU.over(it)) } }   // muscle choisi seul en couleur, les autres gris clair
+    val colors = remember(MU, C.dark, sel, prets) { Recovery.MUS.filter { sel == null || it == sel }.associateWith { if (it in prets) pCol(100, false) else pCol(MU.R[it]!!, MU.over(it)) } }   // muscle choisi seul en couleur, les autres gris clair
     val st by Store.st.collectAsState(); val gear by GearStore.g.collectAsState()
     // muscle vers lequel faire défiler l'écran (toucher sur le personnage)
     var goTo by remember { mutableStateOf<Pair<String, Int>?>(null) }
@@ -64,7 +67,7 @@ fun CorpsScreen() {
     LaunchedEffect(goTo) { val g = goTo ?: return@LaunchedEffect; kotlinx.coroutines.delay(600)
         rowY[g.first]?.let { y -> scroll.animateScrollTo((y - with(dens) { 8.dp.toPx() }).toInt().coerceAtLeast(0)) } }
     // prochaine vraie séance possible : même calcul que la carte « Repos aujourd'hui » de l'écran Séance (Recup.reprise), seulement un jour de repos
-    val reprise = remember(st, log, days, MU) {
+    val reprise = remember(st, log, days, MU, prets) {
         if (!Recup.jourDeRepos(st, log, days)) null else {
             val ex = Recup.without { Prog.orderEx(st.c, st.s, st.w, st) }.filter { it !in Balance.extraIds || it in Prog.sessEx(st.c, st.s) }
             if (Recup.repos(Recup.plan(st.c, ex))) Recup.reprise(st.c, ex, log, days) else null } }
@@ -103,7 +106,7 @@ fun CorpsScreen() {
                     Column(Modifier.offset { androidx.compose.ui.unit.IntOffset(ox.toInt(), oy.toInt()) }.width(150.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp)) {
                         Text(fr.pgragnic.force.mus(m) + " · $r %", color = Color(0xFF111111), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         if (MU.over(m)) Text(t("surchargé, +${Prog.fk(Prog.r1(MU.ex[m]!!))} séries", "overloaded, +${Prog.fk(Prog.r1(MU.ex[m]!!))} sets"), color = Color(0xFFE3141E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text(if (r > 80) t("prêt à travailler", "ready to train") else t("prêt dans ~", "ready in ~") + dureeTxt(h), color = Color(0xFF555555), fontSize = 12.sp)
+                        Text(if (m in prets) t("prêt selon toi", "ready, you say") else if (r > 80) t("prêt à travailler", "ready to train") else t("prêt dans ~", "ready in ~") + dureeTxt(h), color = Color(0xFF555555), fontSize = 12.sp)
                     }
                 }
             }
@@ -122,7 +125,7 @@ fun CorpsScreen() {
         else Text(t("Touche un muscle pour ouvrir sa fiche", "Tap a muscle to open its details"), color = C.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         // liste complète (Philippe : « Montre tous les exercices y compris ceux à 100% ») : muscles à laisser reposer d'abord,
         // puis les muscles prêts avec la même ligne détaillée ; toucher un muscle ouvre son détail
-        val tired = Recovery.MUS.filter { MU.R[it]!! <= 80 }.sortedBy { MU.R[it]!! }; val ready = Recovery.MUS.filter { MU.R[it]!! > 80 }.sortedBy { MU.R[it]!! }
+        val tired = Recovery.MUS.filter { MU.R[it]!! <= 80 && it !in prets }.sortedBy { MU.R[it]!! }; val ready = Recovery.MUS.filter { MU.R[it]!! > 80 || it in prets }.sortedBy { MU.R[it]!! }
         @Composable fun row(m: String) {
             val r = MU.R[m]!!; val ov = MU.over(m); val c = (if (ov) Recovery.overCol(C.rgb(C.danger)) else Recovery.recCol(r, C.rgb(C.danger), C.rgb(C.warm), C.rgb(C.effort))).col(); val h = MU.ready[m] ?: 0
             Column(Modifier.fillMaxWidth().onGloballyPositioned { rowY[m] = it.positionInParent().y }.glam().clickable { sel = if (sel == m) null else m }.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -131,10 +134,15 @@ fun CorpsScreen() {
                     Box(contentAlignment = Alignment.Center) { Ring(if (ov) 1f else r / 100f, c, 40.dp, 5.dp); Text("$r", color = C.ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(fr.pgragnic.force.mus(m), color = C.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text((if (ov) t("Surchargé (+${Prog.fk(Prog.r1(MU.ex[m]!!))} séries) · ", "Overloaded (+${Prog.fk(Prog.r1(MU.ex[m]!!))} sets) · ") else "") +
+                        Text(if (m in prets) t("Prêt selon toi · estimation $r %", "Ready, you say · estimate $r%") else (if (ov) t("Surchargé (+${Prog.fk(Prog.r1(MU.ex[m]!!))} séries) · ", "Overloaded (+${Prog.fk(Prog.r1(MU.ex[m]!!))} sets) · ") else "") +
                             (if (r > 80) t("Prêt à travailler", "Ready to train") else t("Prêt dans ~", "Ready in ~") + dureeTxt(h)), color = C.muted, fontSize = 12.sp)
                     }
                     Icon(if (sel == m) androidx.compose.material.icons.Icons.Default.ExpandLess else androidx.compose.material.icons.Icons.Default.ExpandMore, null, tint = C.muted, modifier = Modifier.padding(start = 6.dp))
+                }
+                // « Je me sens prêt » : le dernier mot à l'utilisateur (Philippe, 24 décembre 2026 11 h 58)
+                if (sel == m && r <= 80) Column(Modifier.padding(top = 8.dp)) {
+                    PChip(t("Je me sens prêt", "I feel ready"), m in prets) { Ressenti.set(m, m !in prets) }
+                    Text(t("Compté comme prêt pour aujourd'hui, jusqu'à la prochaine séance qui le travaille.", "Counted as ready for today, until the next workout that uses it."), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 if (sel == m) MuscleDetail(m, log, st, gear, MU.V[m]!!, MU.tot)
             }

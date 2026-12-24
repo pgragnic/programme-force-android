@@ -1,3 +1,7 @@
+1.2.64 · 24 décembre 2026
+• Récupération : un muscle en appui (les fessiers au squat) ne bloque plus un exercice à partir de 60 % ; le muscle visé reste à 80 %
+• Corps : « Je me sens prêt » sur la fiche d'un muscle, pour la journée
+
 1.2.63 · 24 décembre 2026
 • Mon matériel : « Ajouter un poids… » pour tes disques, haltères et barre (10 kg par exemple)
 • Barre et haltères : « Mêmes disques que les haltères », un seul stock ; exercices regroupés pour moins démonter

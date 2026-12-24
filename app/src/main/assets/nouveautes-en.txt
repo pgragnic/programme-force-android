@@ -1,3 +1,7 @@
+1.2.64 · December 24, 2026
+• Recovery: a supporting muscle (glutes in the squat) no longer blocks an exercise from 60%; the target muscle stays at 80%
+• Body: "I feel ready" in a muscle's details, for the day
+
 1.2.63 · December 24, 2026
 • My equipment: “Add a weight…” for your plates, dumbbells and barbell (10 kg for example)
 • Barbell and dumbbells: “Same plates as the dumbbells”, one shared stock; exercises grouped so you swap plates less

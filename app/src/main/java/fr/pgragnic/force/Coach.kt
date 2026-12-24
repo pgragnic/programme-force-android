@@ -202,7 +202,7 @@ object CoachApi {
      *  d'un message à l'autre et que la mise en cache serve (revue du 12 décembre 2026, point C5). */
     fun context(upTo: Long = Long.MAX_VALUE): JsonObject {
         val st = Store.st.value; val g = GearStore.g.value; val log = Store.log.value; val days = Store.days.value
-        val MU = Recovery.muscles(log, days)
+        val MU = Ressenti.sur(Recovery.muscles(log, days), log)
         Prog.computeLoads(log, st) // charges à jour (dernière séance et décisions du coach comprises)
         // séance d'origine (sans ajustement de récupération) : le coach part d'elle, et reçoit à part ce que l'appli ajuste (Philippe,
         // 21 novembre 20 h 35 : « Est-ce qu'on n'aurait pas intérêt à déléguer ça à l'IA ? » ; « On part là-dessus » : règles de l'appli
@@ -244,11 +244,13 @@ object CoachApi {
                 putJsonArray("muscles") { (Prog.MAP[id] ?: emptyMap()).filter { it.value >= .7 }.keys.forEach { add(tr(it)) } }
                 putJsonArray("alternatives") { (Prog.alternatives(id, order).take(6) + readyEx.filter { it !in order }).distinct().forEach { a -> addJsonObject { put("id", a); put("nom", tr(Prog.EX[a]?.n ?: a)) } } }
             } } }
-            // ce que l'appli fait d'office selon la récupération (seuil 80 %) ; un remplacement décidé par le coach passe avant
+            // ce que l'appli fait d'office selon la récupération (muscle visé : 80 %, muscle en appui : 60 %) ; un remplacement décidé par le coach passe avant
             putJsonArray("ajustements_recuperation_par_l_appli") { rec.forEach { ch -> addJsonObject {
                 put("exercice", ch.id); put("action", when (ch.kind) { "swap" -> "remplace"; "drop" -> "retire"; else -> "une_serie_de_moins" })
                 ch.to?.let { put("par", it) }; put("muscle", tr(ch.muscle)); put("recuperation_pct", ch.pct) } } }
             putJsonObject("recuperation") { Recovery.MUS.forEach { put(tr(it), MU.R[it]) } }
+            put("regle_recuperation", "Un exercice est adapté par l'appli si son muscle visé est à 80 % ou moins, ou si un muscle en appui (les fessiers au squat) est sous 60 %. Un muscle en appui entre 60 et 80 % ne pose pas de problème.")
+            putJsonArray("muscles_que_l_utilisateur_sent_prets") { Ressenti.muscles(log).forEach { add(tr(it)) } }
             putJsonArray("surcharges") { Recovery.MUS.filter { MU.over(it) }.forEach { add(tr(it)) } }
             putJsonArray("dernieres_seances") { log.sortedByDescending { it.d }.take(5).forEach { e -> addJsonObject {
                 put("date", java.time.Instant.ofEpochMilli(e.d).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); put("seance", e.s); put("cycle", e.c); put("semaine", Prog.weekNo(e.w)); put("ressenti", e.f)

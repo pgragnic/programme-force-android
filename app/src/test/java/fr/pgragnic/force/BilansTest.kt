@@ -342,6 +342,34 @@ class BilansTest {
         Store.log.value = emptyList()
     }
 
+    /** Fessiers à 73 %, quadriceps et ischios prêts (captures de Philippe, 24 décembre 2026 11 h 57) : muscle en appui à 60 %, muscle visé à 80 %. */
+    @Test fun muscleEnAppuiNeBloquePlus() {
+        fun etat(fessiers: Int, quadri: Int = 85) = Recovery.State(Recovery.MUS.associateWith { when (it) { "Fessiers" -> fessiers; "Quadriceps" -> quadri; else -> 90 } }, emptyMap(), 0.0, emptyMap())
+        val jambes = listOf("sldlbw", "squat", "fwdlunge")
+        jambes.forEach { assertNull(it, Recup.bloque(it, etat(73))); assertNull(it, Recup.bloque(it, etat(60))); assertEquals(it, "Fessiers" to 59, Recup.bloque(it, etat(59))) }
+        for (id in listOf("bridge", "hipthrust")) assertEquals("fessiers visés", "Fessiers" to 73, Recup.bloque(id, etat(73)))
+        assertEquals("muscle visé", "Quadriceps" to 80, Recup.bloque("squat", etat(90, 80)))
+        assertTrue(Recup.plan(1, jambes + "calf1", etat(73)).isEmpty())
+        assertEquals("bridge", Recup.plan(1, jambes + "bridge", etat(73)).single().id)
+    }
+
+    /** « Je me sens prêt » : pour la journée, jusqu'à la prochaine séance qui travaille le muscle. */
+    @Test fun jeMeSensPret() {
+        val z = java.time.ZoneId.systemDefault(); val midi = java.time.LocalDate.now(z).atTime(12, 0).atZone(z).toInstant().toEpochMilli()
+        fun e(d: Long, id: String) = Entry(d = d, w = 0, s = "A", ex = listOf(ExRec(id, id, 0.0, 12, done = 12, sets = List(4) { SetRec(12, 0) })))
+        val avant = listOf(e(midi - 3_600_000, "bridge"))
+        try {
+            Ressenti.set("Fessiers", true, midi)
+            assertEquals(setOf("Fessiers"), Ressenti.muscles(avant, midi + 60_000))
+            val s = Ressenti.sur(Recovery.State(mapOf("Fessiers" to 0, "Dos" to 50), emptyMap(), 0.0, mapOf("Fessiers" to 20), mapOf("Fessiers" to 2.0)), avant, midi + 60_000)
+            assertEquals(81, s.R["Fessiers"]); assertEquals(50, s.R["Dos"]); assertFalse(s.over("Fessiers")); assertNull(Recup.bloque("bridge", s))
+            assertTrue("séance de fessiers ensuite", Ressenti.muscles(avant + e(midi + 3_600_000, "squat"), midi + 7_200_000).isEmpty())
+            assertEquals("séance sans fessiers", setOf("Fessiers"), Ressenti.muscles(avant + e(midi + 3_600_000, "curl"), midi + 7_200_000))
+            assertTrue("le lendemain", Ressenti.muscles(avant, midi + 24 * 3_600_000).isEmpty())
+        } finally { Ressenti.set("Fessiers", false, midi) }
+        assertTrue(Ressenti.muscles(avant, midi + 60_000).isEmpty())
+    }
+
     @Test fun seanceAdapteeAuMoinsQuatreExercices() {
         // seuls biceps, abdos, mollets et ischios sont prêts : la séance de jambes garde 4 exercices, quitte à reprendre un muscle prêt
         val now = System.currentTimeMillis()

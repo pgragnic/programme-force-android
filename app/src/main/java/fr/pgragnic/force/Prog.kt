@@ -100,7 +100,7 @@ object Prog {
     /** Prochaine séance : celle qui ménage le mieux les muscles en récupération ; à égalité, celle faite il y a le plus longtemps. */
     fun nextSess(st: Settings, log: List<Entry>, days: List<DayRec>): String = Recup.without { nextSess0(st, log, days) }
     private fun nextSess0(st: Settings, log: List<Entry>, days: List<DayRec>): String {
-        val R = Recovery.muscles(log, days).R
+        val R = Ressenti.sur(Recovery.muscles(log, days), log).R
         val last = sess(st.c).keys.associateWith { s -> log.filter { it.s == s }.maxOfOrNull { it.d } ?: 0L }
         // d'abord une séance pas encore faite cette semaine du programme (avec E et F, chacune a son tour), puis celle qui ménage le mieux les muscles
         val doneW = log.filter { it.c == st.c && it.w == st.w }.map { it.s }.toSet()
