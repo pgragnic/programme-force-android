@@ -744,18 +744,22 @@ object Prog {
         }
         fun texte(b: Map<Double, Int>) = if (b.isEmpty()) t("barre seule", "bar only") else montage(b.entries.sumOf { it.key * it.value } / 2, b.map { it.key to it.value })
     }
-    fun simDb(order: List<String>, w: Int, st: Settings): Sim = simDb(order, w, st, Montages(gear))
-    private fun simDb(order: List<String>, w: Int, st: Settings, M: Montages): Sim {
+    /** [prep] : exercices d'après lesquels le matériel a été réglé à la préparation (l'exercice remplacé en cours de séance, Remplace) */
+    fun simDb(order: List<String>, w: Int, st: Settings, prep: List<String> = order): Sim = simDb(order, w, st, Montages(gear), prep)
+    private fun simDb(order: List<String>, w: Int, st: Settings, M: Montages, prep: List<String> = order): Sim {
         val g = M.g; val steps = ArrayList<Pas?>(); val kgs = order.map { kgOf(it, w, st) }; var ch = 0; var stops = 0
-        fun estDb(i: Int) = kgs[i] > 0 && toolOf(order[i]) == "db" && g.dbMode != "fixed"
-        fun estBb(i: Int) = kgs[i] > 0 && toolOf(order[i]) == "bb"
+        val kgp = if (prep === order) kgs else prep.map { kgOf(it, w, st) }
+        fun db(id: String, kg: Double) = kg > 0 && toolOf(id) == "db" && g.dbMode != "fixed"
+        fun bb(id: String, kg: Double) = kg > 0 && toolOf(id) == "bb"
+        fun estDb(i: Int) = db(order[i], kgs[i])
+        fun estBb(i: Int) = bb(order[i], kgs[i])
         // préparation : haltères et barre réglés pour leur premier exercice ; stock commun insuffisant : seulement le premier des deux à servir
-        val d0 = order.indices.firstOrNull { estDb(it) }; val b0 = order.indices.firstOrNull { estBb(it) }
-        var cur: DoubleArray? = d0?.let { doubleArrayOf(kgs[it], kgs[it]) }; var bar: Map<Double, Int>? = null; var barKg = 0.0
+        val d0 = prep.indices.firstOrNull { db(prep[it], kgp[it]) }; val b0 = prep.indices.firstOrNull { bb(prep[it], kgp[it]) }
+        var cur: DoubleArray? = d0?.let { doubleArrayOf(kgp[it], kgp[it]) }; var bar: Map<Double, Int>? = null; var barKg = 0.0
         if (b0 != null) {
-            bar = M.bb(kgs[b0], cur)
-            if (bar == null && (d0 == null || b0 < d0)) { cur = null; bar = M.bb(kgs[b0], null) ?: emptyMap() }
-            if (bar != null) barKg = kgs[b0]
+            bar = M.bb(kgp[b0], cur)
+            if (bar == null && (d0 == null || b0 < d0)) { cur = null; bar = M.bb(kgp[b0], null) ?: emptyMap() }
+            if (bar != null) barKg = kgp[b0]
         }
         val preDb = cur != null; val preBb = bar?.let { M.texte(it) }
         order.indices.forEach { i ->
@@ -840,11 +844,17 @@ object Prog {
         return P
     }
 
-    private fun build(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>, nsOver: Map<String, Int>): ArrayList<Phase> {
+    /** Séance avec exactement les exercices [ids] et leurs nombres de séries ; [prep] : exercices prévus quand le matériel a été préparé (Remplace). */
+    fun rebuild(c: Int, w: Int, s: String, st: Settings, log: List<Entry>, ids: List<String>, series: Map<String, Int>, prep: List<String>): List<Phase> {
+        val av = Suite.only; Suite.only = ids
+        try { return build(c, w, s, st.rest, st, log, series, prep) } finally { Suite.only = av }
+    }
+
+    private fun build(c: Int, w: Int, s: String, restS: Int, st: Settings, log: List<Entry>, nsOver: Map<String, Int>, prep: List<String>? = null): ArrayList<Phase> {
         val S = sess(c)[s] ?: sess(c).values.first(); val W = W(w); val P = ArrayList<Phase>()
         computeLoads(log, st)
         // suite d'une séance interrompue : exactement les exercices restants, dans leur ordre (Suite)
-        val exo = Suite.only ?: orderEx(c, s, w, st); val sim = simDb(exo, w, st)
+        val exo = Suite.only ?: orderEx(c, s, w, st); val sim = simDb(exo, w, st, prep ?: exo)
         val pre = Recup.without { // adaptée aussi quand la séance est déjà faite cette semaine (« Séance en plus ») (Philippe, 12 décembre 2026 21 h 52 : « Ok »)
              orderEx(c, s, w, st) }.filter { it !in Balance.extraIds || it in sessEx(c, s) }
         val first = exo.firstOrNull { kgOf(it, w, st) > 0 && toolOf(it) == "db" }

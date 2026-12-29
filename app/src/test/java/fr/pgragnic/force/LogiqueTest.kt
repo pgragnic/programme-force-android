@@ -286,6 +286,39 @@ class LogiqueTest {
         assertEquals("10 kg par côté", r.preBb); assertEquals("2,5 kg par côté", r.steps[1]!!.disques); assertFalse(r.steps[1]!!.demonte)
     }
 
+    /** Changer d'exercice pendant la séance (Philippe, 29 décembre 2026 18 h 21) : même muscle visé, reste de la séance inchangé. */
+    @Test fun changerDExercicePendantLaSeance() {
+        GearStore.g.value = base; Store.log.value = emptyList(); Recup.refresh()
+        val frais = Recovery.State(Recovery.MUS.associateWith { 100 }, emptyMap(), 0.0, emptyMap())
+        for (s in seances(1)) {
+            val P = Prog.phases(1, 1, s, 45, st, emptyList()); val ids = Remplace.ordre(P)
+            for ((ei, id) in ids.withIndex()) {
+                val l = Remplace.choix(id, ids, frais); assertTrue(l.size <= Remplace.MAX)
+                fun vise(x: String) = Prog.MAP[x]!!.let { mp -> mp.filter { it.value >= mp.values.max() }.keys }
+                l.forEach { x -> assertTrue("$x", Prog.ok(x) && x !in ids); assertTrue("$id → $x", vise(x).any { it in vise(id) }) }
+                val to = l.firstOrNull() ?: continue
+                val N = Remplace.phases(P, ei, to, 1, 1, s, st, emptyList())!!
+                assertEquals("$s $id → $to", ids.map { if (it == id) to else it }, Remplace.ordre(N))
+                assertEquals("mêmes étapes", P.map { it.k to it.ei }, N.map { it.k to it.ei })
+                val i = P.indexOfFirst { it.k == "switch" && it.ei == ei }
+                for (k in 0 until i) assertSame("étape $k gardée", P[k], N[k])
+                assertEquals(to, N[i].ex); assertEquals(Prog.EX[to]!!.n, N[i].n)
+                assertEquals(P.filter { it.k == "cool" || it.k == "end" }, N.filter { it.k == "cool" || it.k == "end" })
+            }
+            assertNull("déjà dans la séance", if (ids.size > 1) Remplace.phases(P, 0, ids[1], 1, 1, s, st, emptyList()) else null)
+        }
+        assertNull(Suite.only)
+        // muscle fatigué : la variante reste proposée, après celles aux muscles prêts
+        val fatigue = Recovery.State(Recovery.MUS.associateWith { if (it == "Épaules") 50 else 100 }, emptyMap(), 0.0, emptyMap())
+        val l = Remplace.choix("floor", listOf("floor"), fatigue); val b = l.map { Recup.bloque(it, fatigue) != null }
+        assertEquals(b.sorted(), b)
+        // matériel réglé pour l'exercice remplacé : le changement de disques est annoncé
+        Prog.computeLoads(emptyList(), st)
+        Prog.loads["floor"] = doubleArrayOf(8.8, 0.0, 0.0, 12.0); Prog.loads["curl"] = doubleArrayOf(4.8, 0.0, 0.0, 12.0)
+        assertNull(Prog.simDb(listOf("curl"), 1, st).steps[0])
+        assertEquals(2, Prog.simDb(listOf("curl"), 1, st, listOf("floor")).steps[0]!!.c)
+    }
+
     @Test fun fusionSynchroSansPerte() {
         val a = Entry(d = 1, w = 0, s = "A", _id = "a"); val b = Entry(d = 2, w = 0, s = "B", _id = "b")
         val c = Entry(d = 3, w = 0, s = "C", _id = "c"); val bModif = b.copy(f = "Facile")

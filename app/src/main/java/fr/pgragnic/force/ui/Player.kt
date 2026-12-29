@@ -42,7 +42,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Moteur de la séance guidée : horloge murale (continue même si l'écran s'éteint). */
-class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voice: Voice) {
+class Session(val c: Int, val w: Int, val s: String, P: List<Phase>, val voice: Voice) {
+    /** étapes de la séance (changent si un exercice est remplacé en cours de séance, Remplace) */
+    var P by mutableStateOf(P); private set
     var pi by mutableIntStateOf(0)
     var pt by mutableDoubleStateOf(0.0)
     var run by mutableStateOf(true)
@@ -78,6 +80,19 @@ class Session(val c: Int, val w: Int, val s: String, val P: List<Phase>, val voi
         val p = P[pi]; if (p.k != "rest" && p.k != "switch") return
         val n = maxOf(5.0, pt + 1.0, p.dur + d); totalDur += n - p.dur; p.dur = n
         onChange?.invoke(true)
+    }
+
+    /** exercices remplacés pendant cette séance : prévu → fait à la place */
+    val remplaces = HashMap<String, String>()
+    /** l'exercice annoncé peut encore être changé : avant sa première série (« Bloquer le changement ») */
+    fun peutChanger(): Boolean { val p = P[pi]; val id = p.ex ?: return false; return p.k == "switch" && ran.none { it.startsWith("$id#") } }
+    /** remplace l'exercice annoncé ; la pause repart pour laisser le temps de se préparer */
+    fun changer(to: String, nP: List<Phase>) {
+        if (!peutChanger()) return
+        val old = P[pi].ex!!; val prevu = remplaces.entries.firstOrNull { it.value == old }?.key ?: old
+        P = nP; totalDur = nP.sumOf { it.dur }; sets.remove(old)
+        if (prevu == to) remplaces.remove(prevu) else remplaces[prevu] = to
+        onChange?.invoke(true); enter(pi)
     }
 
     var started = false; private set
@@ -252,7 +267,7 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
                 // exercice en cours rempli au fil des répétitions et des repos (Philippe, 13 novembre : « La barre de progression en haut
                 // n'avance au fur et à mesure des répétitions d'exercice »)
                 // une part par série : la série en cours se remplit pendant l'effort, la pause garde les séries faites (« Série 2/3 terminée » = 2/3)
-                val ids = remember(ses, ex) { ses.P.indices.filter { ses.P[it].ei == ex && ses.P[it].k == "work" } }
+                val ids = remember(ses, ex, ses.P) { ses.P.indices.filter { ses.P[it].ei == ex && ses.P[it].k == "work" } }
                 val frac = run {
                     if (ids.isEmpty()) 0f else {
                         val done = ids.count { it < ses.pi } + (if (ses.pi in ids && ses.P[ses.pi].dur > 0) min(1.0, ses.pt / ses.P[ses.pi].dur) else 0.0)
@@ -295,7 +310,10 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
         }
         Text((if (p.k == "switch") (if (p.ei == 0) "PREMIER EXERCICE" else "NOUVEL EXERCICE") else PLAB[p.k] ?: "").let { fr.pgragnic.force.tr(it) },
             color = col, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
-        Text(p.n, color = C.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, letterSpacing = (-0.4).sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(p.n, color = C.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, letterSpacing = (-0.4).sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 2.dp))
+            Changer(ses, p)
+        }
         Text(p.det.ifBlank { p.blk }, color = C.muted, fontSize = 14.sp, maxLines = 2, modifier = Modifier.padding(horizontal = 8.dp))
         Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 10.dp).clip(RoundedCornerShape(22.dp))) {
             val ghost = p.k in listOf("prep", "rest", "switch")
@@ -361,6 +379,42 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
                 dismissButton = { TextButton(onClick = { askNext = false; if (wasRun && !ses.run) ses.toggle() }) { Text(t("Continuer", "Keep going")) } })
         }
     }
+}
+
+/** « Changer » : autre exercice pour cette séance seulement, avant la première série (Philippe, 29 décembre 2026 18 h 21, voir Remplace).
+ *  Chrono en pause pendant le choix. */
+@Composable
+private fun Changer(ses: Session, p: Phase) {
+    var ouvert by remember { mutableStateOf(false) }; var wasRun by remember { mutableStateOf(false) }
+    val id = p.ex; val ctx = LocalContext.current
+    if (id == null || !ses.peutChanger()) return
+    TextButton(onClick = { wasRun = ses.run; if (ses.run) ses.toggle(); ouvert = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Icon(Icons.Default.SwapHoriz, null, tint = C.brand, modifier = Modifier.size(20.dp))
+        Text(t("Changer", "Change"), color = C.brand, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+    }
+    if (!ouvert) return
+    fun fermer() { ouvert = false; if (wasRun && !ses.run) ses.toggle() }
+    val st = Store.st.value; val etat = remember { Recup.etat() }
+    val choix = remember(id) { Remplace.choix(id, Remplace.ordre(ses.P), etat) }
+    AlertDialog(onDismissRequest = { fermer() }, containerColor = C.surface,
+        title = { Text(t("Changer d'exercice", "Change exercise"), color = C.ink, fontWeight = FontWeight.Bold) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(if (choix.isEmpty()) t("Aucune variante pour ce muscle avec ton matériel.", "No variation for this muscle with your equipment.")
+                else t("À la place de « ${p.n} », pour cette séance seulement :", "Instead of \"${fr.pgragnic.force.tr(p.n)}\", for this workout only:"), color = C.muted, modifier = Modifier.padding(bottom = 6.dp))
+            choix.forEach { x ->
+                HorizontalDivider(color = C.line)
+                Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) {
+                    val nP = Remplace.phases(ses.P, p.ei, x, ses.c, ses.w, ses.s, st, Store.log.value)
+                    fermer()
+                    if (nP != null) { ses.changer(x, nP); fr.pgragnic.force.SessionService.refresh(ctx) }
+                }.padding(vertical = 10.dp), verticalArrangement = Arrangement.Center) {
+                    Text(fr.pgragnic.force.tr(Prog.EX[x]!!.n), color = C.ink, fontWeight = FontWeight.SemiBold)
+                    Text(fr.pgragnic.force.tr(Prog.load(x, ses.w, st)), color = C.muted, fontSize = 13.sp)
+                    Recup.bloque(x, etat)?.let { (m, pct) -> Text(t("${mus(m)} encore en récupération ($pct %)", "${mus(m)} still recovering ($pct%)"), color = C.warm, fontSize = 13.sp) }
+                }
+            }
+        } },
+        confirmButton = { TextButton(onClick = { fermer() }) { Text(t("Garder cet exercice", "Keep this exercise"), color = C.brand) } })
 }
 
 /** Grand chiffre du lecteur (chiffres à chasse fixe : le compte à rebours ne bouge pas d'une seconde à l'autre). */

@@ -142,7 +142,7 @@ fun EndScreen(ses: Session, onDone: () -> Unit) {
             // séance en 3 fois : blocs restants gardés jusqu'à minuit, rappel 4 heures après ce bloc (Blocs)
             fun suite(c: android.content.Context, en: Entry) {
                 if (bplan == null) { Suite.save(c, en, reste); return }
-                val nx = Blocs.suivants(bplan, ex.map { x -> x.id })
+                val nx = Blocs.suivants(bplan, ex.map { x -> x.id }.let { l -> l + ses.remplaces.filter { r -> r.value in l }.keys })
                 Suite.saveBlocs(c, en, nx, bplan.faits + 1, e.d); Blocs.clear(c)
                 if (nx.isNotEmpty()) Blocs.rappel(c, e.d, bplan.faits + 1)
             }

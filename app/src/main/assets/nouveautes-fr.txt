@@ -1,3 +1,6 @@
+1.2.66 · 29 décembre 2026
+• Lecteur : « Changer » pendant l'annonce d'un exercice, pour le remplacer par une variante du même muscle, cette séance seulement
+
 1.2.65 · 24 décembre 2026
 • Réglages : bon sous-titre pour « Exercices »
 • Mon matériel : seuls tes disques sont affichés ; les autres poids sont dans « Ajouter un poids… »
