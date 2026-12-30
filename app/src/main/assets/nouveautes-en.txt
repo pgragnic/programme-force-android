@@ -1,3 +1,6 @@
+1.2.67 · December 30, 2026
+• Player: rate the exercise Easy / Just right / Hard right after its last set
+
 1.2.66 · December 29, 2026
 • Player: “Change” while an exercise is announced, to swap it for a variation of the same muscle, this workout only
 

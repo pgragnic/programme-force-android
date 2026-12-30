@@ -63,7 +63,7 @@ fun rowsFor(ses: Session, st: Settings): List<EdRow> {
         val got = ses.sets[id] ?: mutableListOf()
         val faits = setsFaits(ses.nsetsOf(id), got, { "$id#$it" in ses.ran }, tgt).ifEmpty { return@mapNotNull null }
         val sets = mutableStateListOf<SetRec>().apply { addAll(faits) }
-        EdRow(id, Prog.EX[id]!!.n, tgt, if (time) "s" else "reps", if (Prog.hasDb(id)) Prog.kgOf(id, ses.w, st) else 0.0, sets, mutableStateOf(Prog.feelOf(sets, tgt)))
+        EdRow(id, Prog.EX[id]!!.n, tgt, if (time) "s" else "reps", if (Prog.hasDb(id)) Prog.kgOf(id, ses.w, st) else 0.0, sets, mutableStateOf(ses.feels[id] ?: Prog.feelOf(sets, tgt)))
     }
 }
 

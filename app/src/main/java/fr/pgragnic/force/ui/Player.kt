@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import android.view.HapticFeedbackConstants
 import android.os.Build
@@ -82,6 +83,11 @@ class Session(val c: Int, val w: Int, val s: String, P: List<Phase>, val voice: 
         onChange?.invoke(true)
     }
 
+    /** ressenti choisi pendant la séance, après la dernière série de l'exercice (Philippe, 30 décembre 2026 12 h 06 : « Il faudrait pouvoir
+     *  évaluer l'exercice pendant la séance ») ; sinon déduit des répétitions et de la réserve */
+    val feels = HashMap<String, String>()
+    fun noterRessenti(id: String, v: String) { feels[id] = v; onChange?.invoke(false) }
+    fun ressentiAuto(id: String, tgt: Int) = Prog.feelOf(setsFaits(nsetsOf(id), sets[id] ?: emptyList(), { "$id#$it" in ran }, tgt), tgt)
     /** exercices remplacés pendant cette séance : prévu → fait à la place */
     val remplaces = HashMap<String, String>()
     /** l'exercice annoncé peut encore être changé : avant sa première série (« Bloquer le changement ») */
@@ -330,12 +336,14 @@ fun PlayerScreen(ses: Session, onClose: () -> Unit, onEnd: () -> Unit) {
         // une série passée avec « Suivant » n'est pas à noter (B2)
         if (prevW?.k == "work" && pause && prevW.ex != null && ses.didRun(prevW)) {
             SetPanel(ses, prevW)
+            // dernière série : la carte porte aussi le ressenti, le compte à rebours est réduit pour garder le personnage visible
+            val chrono = if (prevW.set == ses.nsetsOf(prevW.ex!!)) with(dens) { 56.dp.toSp() } else mid
             // changement de disques : lesquels, pas seulement la voix (B4)
             p.chg?.let { Text(it, color = C.warm, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { contentDescription = t("Reprise dans $left secondes", "Back in $left seconds") },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
                 Text(t("Reprise dans ", "Back in "), color = col, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
-                BigNum("$left", col, mid)
+                BigNum("$left", col, chrono)
                 Text(" s", color = col, fontSize = unit, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 10.dp))
             }
         } else {
@@ -461,6 +469,20 @@ private fun SetPanel(ses: Session, pw: Phase) {
                     contentAlignment = Alignment.Center) {
                     TextButton(onClick = { upd(cur.copy(res = if (on) null else v)) }, contentPadding = PaddingValues(0.dp)) {
                         Text(if (v == 3) "3+" else "$v", color = if (on) C.onBrand else C.ink, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        // ressenti de l'exercice après sa dernière série, prérempli d'après la réserve et modifiable (Philippe, 30 décembre 2026 : « Après la
+        // dernière série (Recommandé) », « Garder les deux (Recommandé) ») ; un choix fait à la main n'est plus changé par la réserve
+        if (pw.set == ses.nsetsOf(id)) {
+            var choisi by remember(id) { mutableStateOf(ses.feels[id]) }
+            val v = choisi ?: remember(cur) { ses.ressentiAuto(id, tgt) }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Facile", "Juste bien", "Difficile").forEach { f ->
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (f == v) C.brand else C.chip)
+                        .semantics { selected = f == v }.clickable(role = Role.RadioButton) { choisi = f; ses.noterRessenti(id, f) }, contentAlignment = Alignment.Center) {
+                        Text(tr(f), color = if (f == v) C.onBrand else C.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }

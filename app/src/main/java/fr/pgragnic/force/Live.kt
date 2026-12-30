@@ -48,13 +48,14 @@ object Reprise {
     private const val KP = "seance_p"; private const val KE = "seance_e"
     @Serializable class Etat(val jour: String, val c: Int, val w: Int, val s: String, val pi: Int, val pt: Double, val runSec: Double,
                              val sets: Map<String, List<SetRec>> = emptyMap(), val ran: Set<String> = emptySet(), val secs: Map<String, Double> = emptyMap(),
-                             val suiteOf: Long? = null, val debut: Long = 0L, val rempl: Map<String, String> = emptyMap())
+                             val suiteOf: Long? = null, val debut: Long = 0L, val rempl: Map<String, String> = emptyMap(),
+                             val feels: Map<String, String> = emptyMap())
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("force", Context.MODE_PRIVATE)
     private fun today() = java.time.LocalDate.now().toString()
     private val debuts = java.util.WeakHashMap<Session, Long>()
 
     fun etat(s: Session, jour: String = today(), debut: Long = System.currentTimeMillis()) =
-        Etat(jour, s.c, s.w, s.s, s.pi, s.pt, s.runSec, s.sets.mapValues { it.value.toList() }, s.ran.toSet(), s.secs.toMap(), s.suiteOf, debut, s.remplaces.toMap())
+        Etat(jour, s.c, s.w, s.s, s.pi, s.pt, s.runSec, s.sets.mapValues { it.value.toList() }, s.ran.toSet(), s.secs.toMap(), s.suiteOf, debut, s.remplaces.toMap(), s.feels.toMap())
 
     fun save(ctx: Context, s: Session, full: Boolean) {
         val d = debuts.getOrPut(s) { System.currentTimeMillis() }
@@ -77,7 +78,7 @@ object Reprise {
     /** recrée la séance sauvegardée, en pause à l'étape où elle s'était arrêtée */
     fun session(e: Etat, P: List<Phase>, voice: Voice): Session = Session(e.c, e.w, e.s, P, voice).apply {
         e.sets.forEach { (k, v) -> sets[k] = v.toMutableList() }
-        ran += e.ran; secs += e.secs; remplaces += e.rempl; runSec = e.runSec; suiteOf = e.suiteOf
+        ran += e.ran; secs += e.secs; remplaces += e.rempl; feels += e.feels; runSec = e.runSec; suiteOf = e.suiteOf
         resume(e.pi, e.pt)
     }.also { debuts[it] = e.debut }
 

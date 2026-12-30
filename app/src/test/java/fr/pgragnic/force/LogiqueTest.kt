@@ -319,6 +319,15 @@ class LogiqueTest {
         assertEquals(2, Prog.simDb(listOf("curl"), 1, st, listOf("floor")).steps[0]!!.c)
     }
 
+    /** Ressenti donné pendant la séance (Philippe, 30 décembre 2026) : gardé si l'appli est fermée ; séance sauvegardée par une ancienne version lisible. */
+    @Test fun ressentiGardeAvecLaSeanceEnCours() {
+        val e = Reprise.Etat("2026-12-30", 1, 1, "A", 4, 2.0, 60.0, feels = mapOf("squat" to "Difficile"), rempl = mapOf("floor" to "pushup"))
+        val r = Json.decodeFromString(Reprise.Etat.serializer(), Json.encodeToString(Reprise.Etat.serializer(), e))
+        assertEquals("Difficile", r.feels["squat"]); assertEquals("pushup", r.rempl["floor"])
+        val vieux = Json.decodeFromString(Reprise.Etat.serializer(), """{"jour":"2026-12-30","c":1,"w":1,"s":"A","pi":4,"pt":2.0,"runSec":60.0}""")
+        assertTrue(vieux.feels.isEmpty() && vieux.rempl.isEmpty())
+    }
+
     @Test fun fusionSynchroSansPerte() {
         val a = Entry(d = 1, w = 0, s = "A", _id = "a"); val b = Entry(d = 2, w = 0, s = "B", _id = "b")
         val c = Entry(d = 3, w = 0, s = "C", _id = "c"); val bModif = b.copy(f = "Facile")
