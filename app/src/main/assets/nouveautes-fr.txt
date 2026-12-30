@@ -1,6 +1,6 @@
 1.2.67 · 30 décembre 2026
 • Lecteur : Facile / Juste bien / Difficile à donner juste après la dernière série de l'exercice
-• Compte : œil pour afficher le nouveau mot de passe
+• Compte : nouveau mot de passe à confirmer, avec un œil pour l'afficher
 
 1.2.66 · 29 décembre 2026
 • Lecteur : « Changer » pendant l'annonce d'un exercice, pour le remplacer par une variante du même muscle, cette séance seulement

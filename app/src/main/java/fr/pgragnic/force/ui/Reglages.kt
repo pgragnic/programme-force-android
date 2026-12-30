@@ -256,6 +256,7 @@ fun AccountPanel(welcome: Boolean = false) {
     var email by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var pw2 by remember { mutableStateOf("") }
     var show by remember { mutableStateOf(false) }; var create by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }; val scope = rememberCoroutineScope()
+    val change = t("Mot de passe changé", "Password changed")
         Panel {
             if (!welcome) Text("Compte et sauvegarde en ligne", color = C.ink, fontWeight = FontWeight.Bold)
             // écran d'accueil : Google d'abord (le plus simple), puis l'e-mail
@@ -269,12 +270,20 @@ fun AccountPanel(welcome: Boolean = false) {
                 // arrivée par le lien « mot de passe oublié »
                 var np by remember { mutableStateOf("") }
                 // œil pour afficher ou masquer, comme à la connexion (Philippe, 30 décembre 2026 12 h 32 : « Il faudrait pouvoir afficher le mot de passe »)
-                var voir by remember { mutableStateOf(false) }
+                // et champ de confirmation, comme à la création de compte (12 h 32 : « Et le confirmer »)
+                var voir by remember { mutableStateOf(false) }; var np2 by remember { mutableStateOf("") }
                 OutlinedTextField(np, { np = it }, label = { Text(t("Nouveau mot de passe", "New password")) }, singleLine = true,
                     visualTransformation = if (voir) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = { IconButton(onClick = { voir = !voir }) { Icon(if (voir) Icons.Default.VisibilityOff else Icons.Default.Visibility, fr.pgragnic.force.tr(if (voir) "Masquer le mot de passe" else "Afficher le mot de passe")) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
-                Button(onClick = { scope.launch { msg = if (np.length < 6) t("6 caractères minimum.", "At least 6 characters.") else Store.newPassword(np) ?: t("Mot de passe changé", "Password changed") } },
+                OutlinedTextField(np2, { np2 = it }, label = { Text("Confirmer le mot de passe") }, singleLine = true,
+                    visualTransformation = if (voir) VisualTransformation.None else PasswordVisualTransformation(),
+                    isError = np2.isNotEmpty() && np2 != np, supportingText = { if (np2.isNotEmpty() && np2 != np) Text("Les deux mots de passe sont différents") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+                Button(onClick = { scope.launch { msg = when {
+                        np.length < 6 -> t("6 caractères minimum.", "At least 6 characters.")
+                        np != np2 -> "Les deux mots de passe sont différents."
+                        else -> Store.newPassword(np) ?: change } } },
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(t("Enregistrer le mot de passe", "Save password")) }
             }
             if (user != null) {
@@ -292,7 +301,8 @@ fun AccountPanel(welcome: Boolean = false) {
                     }
                 }
                 Text("La suppression efface définitivement ton compte et toutes tes données, en ligne et sur ce téléphone.", color = C.muted, style = Ty.legende)
-                msg?.let { Text(it, color = C.danger, style = Ty.legende) }
+                // succès en gris, erreurs en rouge
+                msg?.let { Text(it, color = if (it == change) C.muted else C.danger, style = Ty.legende) }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                     PChip("J'ai un compte", !create) { create = false; msg = null }
