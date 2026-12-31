@@ -1,4 +1,4 @@
-1.2.67 · December 30, 2026
+1.2.67 · December 31, 2026
 • Player: rate the exercise Easy / Just right / Hard right after its last set
 • Account: confirm your new password, with an eye icon to show it
 

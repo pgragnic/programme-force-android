@@ -1,4 +1,4 @@
-1.2.67 · 30 décembre 2026
+1.2.67 · 31 décembre 2026
 • Lecteur : Facile / Juste bien / Difficile à donner juste après la dernière série de l'exercice
 • Compte : nouveau mot de passe à confirmer, avec un œil pour l'afficher
 
