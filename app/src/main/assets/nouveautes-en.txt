@@ -1,3 +1,6 @@
+1.2.68 · January 1, 2027
+• Barbell floor press: fixed animation (elbows at 45°, bar over the chest, then over the shoulders at the top)
+
 1.2.67 · December 31, 2026
 • Player: rate the exercise Easy / Just right / Hard right after its last set
 • Account: confirm your new password, with an eye icon to show it

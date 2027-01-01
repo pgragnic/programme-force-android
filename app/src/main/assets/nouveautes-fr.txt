@@ -1,3 +1,6 @@
+1.2.68 · 1er janvier 2027
+• Développé au sol barre : animation corrigée (coudes à 45°, barre au-dessus de la poitrine, puis des épaules en haut)
+
 1.2.67 · 31 décembre 2026
 • Lecteur : Facile / Juste bien / Difficile à donner juste après la dernière série de l'exercice
 • Compte : nouveau mot de passe à confirmer, avec un œil pour l'afficher
