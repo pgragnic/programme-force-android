@@ -74,11 +74,19 @@ class LogiqueTest {
         }
     }
 
-    @Test fun peuDarretsPourChangerLesDisques() {
-        for (c in cycles()) for (s in seances(c)) for (w in 0..7) {
-            val stops = Prog.phases(c, w, s, 45, st, emptyList()).count { it.chg != null }
-            assertTrue("$c$s S${w + 1} : $stops arrêts", stops <= 2)
+    /** Gros exercices avant l'isolation, poids du corps compris, sans tenir compte des changements de disques (Philippe, 2 janvier 2027). */
+    @Test fun grosExercicesAvantLIsolation() {
+        GearStore.g.value = base
+        for (c in cycles()) for (s in seances(c)) {
+            Prog.computeLoads(emptyList(), st)
+            val o = Prog.orderEx(c, s, 0, st); val reste = Prog.sessEx(c, s).let { ex -> o.filter { it in ex && it !in Prog.CORE } }
+            val iso = reste.indexOfFirst { !Prog.gros(it) }
+            if (iso >= 0) assertTrue("$c$s : $reste", reste.drop(iso).none { Prog.gros(it) })
+            // d'autres charges : même ordre
+            reste.forEachIndexed { i, id -> Prog.loads[id]?.let { it[0] = it[0] + 2.0 * (i % 3) } }
+            assertEquals("$c$s", o, Prog.orderEx(c, s, 0, st))
         }
+        assertTrue(listOf("pushup", "pullup", "dips", "bulgarian").all { Prog.gros(it) })
     }
 
     @Test fun pauseSelonLExercice() {

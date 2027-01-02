@@ -724,7 +724,7 @@ object Prog {
     class Pas(val c: Int, val n: Int, val bb: Boolean = false, val demonte: Boolean = false, val disques: String = "")
     /** [preDb], [preBb] : haltères et barre réglés dès la préparation (montage de la barre, null si elle attend). */
     class Sim(val ch: Int, val stops: Int, val steps: List<Pas?>, val kgs: List<Double>, val preDb: Boolean, val preBb: String?)
-    /** Montages déjà calculés pour une même séance (l'ordre des exercices en essaie des milliers). */
+    /** Montages déjà calculés pour une même séance (deux exercices à la même charge). */
     private class Montages(val g: Gear) {
         private val haltere = HashMap<Double, Map<Double, Int>>(); private val barre = HashMap<List<Double>, Map<Double, Int>?>()
         /** disques d'un haltère : poids → nombre */
@@ -793,16 +793,17 @@ object Prog {
     fun orderEx(c: Int, s: String, w: Int, st: Settings): List<String> {
         val ex = sessEx(c, s)
         val core = ex.filter { it in CORE }; val rest = ex.filter { it !in CORE }
-        var best: List<String>? = null; var bc = 1e9; val M = Montages(gear)
+        var best: List<String>? = null; var bc = 1e9
         fun perm(a: List<String>, pre: List<String>) {
             if (a.isEmpty()) {
                 val o = pre + core
-                val sd = simDb(o, w, st, M)
-                // regroupement par poids prioritaire (demande de Philippe) : d'abord le moins d'arrêts pour changer les disques, puis le moins d'haltères à recharger
-                var cost = sd.stops * 200.0 + sd.ch * 100.0
+                // Changements de disques plus pris en compte (Philippe, 2 janvier 2027 11 h 49 : « Oublions le critère changement de disque, je les change
+                // assez vite avec l'habitude »). Ordre : zone à travailler, gros exercices (avec ou sans charge) avant l'isolation,
+                // pas deux fois de suite le même muscle, puis l'ordre du programme ; gainage toujours à la fin.
+                var cost = 0.0
                 for (i in 1 until o.size) { val p = prim(o[i - 1]); if (prim(o[i]).any { it in p }) cost += 8 }
-                for (i in pre.indices) for (j in i + 1 until pre.size) if (pre[i] !in BIG && pre[j] in BIG) cost += 3
-                pre.forEachIndexed { i, x -> cost += abs(ex.indexOf(x) - i) * .01; if (gear.focus(x)) cost += i * 4 }
+                for (i in pre.indices) for (j in i + 1 until pre.size) if (!gros(pre[i]) && gros(pre[j])) cost += 12
+                pre.forEachIndexed { i, x -> cost += abs(ex.indexOf(x) - i) * .01; if (gear.focus(x)) cost += i * 15 }
                 if (cost < bc) { bc = cost; best = o }
                 return
             }

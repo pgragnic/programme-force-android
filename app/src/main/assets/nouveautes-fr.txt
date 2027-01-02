@@ -1,5 +1,6 @@
 1.2.68 · 1er janvier 2027
 • Développé au sol barre : animation corrigée (coudes à 45°, barre au-dessus de la poitrine, puis des épaules en haut)
+• Ordre des exercices : les gros mouvements d'abord, pompes et tractions comprises ; les changements de disques ne comptent plus
 
 1.2.67 · 31 décembre 2026
 • Lecteur : Facile / Juste bien / Difficile à donner juste après la dernière série de l'exercice
