@@ -1,5 +1,6 @@
-1.2.68 · 1er janvier 2027
+1.2.68 · 2 janvier 2027
 • Développé au sol barre : animation corrigée (coudes à 45°, barre au-dessus de la poitrine, puis des épaules en haut)
+• Développé au sol kettlebell : animation corrigée (coude à 45° posé au sol, kettlebell au-dessus de l'épaule en haut)
 • Ordre des exercices : les gros mouvements d'abord, pompes et tractions comprises ; les changements de disques ne comptent plus
 
 1.2.67 · 31 décembre 2026
