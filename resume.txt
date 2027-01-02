@@ -1,0 +1,2 @@
+64 poses sans remarque sur 84 ; poses modifiées : pull pullbench
+Aucune régression.
