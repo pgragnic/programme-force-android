@@ -273,7 +273,8 @@ object CoachApi {
                 putJsonObject("series_par_semaine") { b.sets.forEach { (m, v) -> put(mus(m), Math.round(v * 10) / 10.0) } }
                 putJsonArray("desequilibres") { b.pairs.filter { it.state != 0 }.forEach { add(it.advice) } }
                 putJsonArray("peu_travailles") { b.low.forEach { add(tr(it)) } }
-                putJsonArray("rattrapage_cette_semaine") { Balance.weekRes().pairs.filter { it.state != 0 }.forEach { add(if (it.state == -1) it.a else it.b) } }
+                putJsonArray("rattrapage_cette_semaine") { val l = Balance.weekRes().pairs.filter { it.state != 0 }; l.forEach { add(if (it.state == -1) it.a else it.b) }
+                    if (Balance.tirage4 && l.none { it.id == "pp" && it.state == 1 }) add(t("Tirage", "Pull")) }
             } }
             // mémoire du coach sur 30 jours (Philippe, 15 novembre 11 h 15 : « Je voudrais que le coach se souvienne des 30 derniers jours ») :
             // échanges résumés (texte coupé à 240 caractères, 80 messages au plus) et décisions prises, en plus de la conversation en cours

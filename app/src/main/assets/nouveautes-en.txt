@@ -1,3 +1,6 @@
+1.2.69 · January 2, 2027
+• Muscle balance: rear-delt raises now count as pulling; pulling that lags over 4 weeks is caught up by the program
+
 1.2.68 · January 2, 2027
 • Barbell floor press: fixed animation (elbows at 45°, bar over the chest, then over the shoulders at the top)
 • Kettlebell floor press: fixed animation (elbow at 45° on the floor, kettlebell over the shoulder at the top)

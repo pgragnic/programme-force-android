@@ -506,4 +506,20 @@ class BilansTest {
         assertTrue(Balance.grandsEnRetard(vieux, m, "force", r2).isEmpty())
         assertTrue(Balance.grandsEnRetard(log.filter { it.d >= m - 14 * Prog.DAY }, m, "muscle", r2).isEmpty())
     }
+
+    /** L'oiseau est du tirage ; tirage en retard sur 4 semaines rattrapé même si les 2 semaines avant lundi ne le montrent pas (Philippe, 2 janvier 2027). */
+    @Test fun arriereDEpauleEtTirageSurQuatreSemaines() {
+        fun e(d: Long, vararg id: String) = Entry(d = d, w = 8, s = "A", ex = id.map { ExRec(it, it, 10.0, 10, sets = List(3) { SetRec(10) }, done = 10) })
+        fun pp(l: List<Entry>) = Balance.compute(l, 28, now).pairs.first { it.id == "pp" }
+        val sans = pp((1..4).map { e(now - it * 2 * Prog.DAY, "floor", "row1") }); val avec = pp((1..4).map { e(now - it * 2 * Prog.DAY, "floor", "row1", "revfly") })
+        assertEquals("poussée inchangée avec l'oiseau", sans.va, avec.va, 1e-6); assertTrue(avec.vb > sans.vb)
+        // déséquilibre ancien, hors des 2 semaines avant lundi
+        val m = Prog.mondayOf(now); GearStore.g.value = base.copy(obj = "force")
+        Store.log.value = (15L..19L).map { e(m - it * Prog.DAY, "floor", "press") }
+        assertEquals(0, Balance.weekRes().pairs.first { it.id == "pp" }.state); assertTrue(Balance.tirage4)
+        assertTrue(Balance.boost("row1") && Balance.boost("curl")); assertFalse(Balance.boost("floor"))
+        // prise de muscle : une série en plus au plus
+        GearStore.g.value = base.copy(obj = "muscle"); assertEquals(1, Prog.extraSets("row1", 1)); assertEquals(1, Prog.extraSets("curl", 1))
+        GearStore.g.value = base; Store.log.value = emptyList()
+    }
 }

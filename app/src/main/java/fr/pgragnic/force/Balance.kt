@@ -17,20 +17,24 @@ object Balance {
     }
     class Res(val sets: Map<String, Double>, val pairs: List<Pair>, val weeks: Int, val low: List<String>) { val ok get() = pairs.none { it.state != 0 } && low.isEmpty() }
 
+    /** Arrière de l'épaule : mouvements de tirage, leurs séries d'épaules comptent comme du tirage dans la paire poussée / tirage
+     *  (Philippe, 2 janvier 2027 13 h 14 : « Oui » à la correction, capture d'Équilibre des muscles). */
+    val ARRIERE = setOf("revfly", "pronet", "bandpull")
+
     /** end : fin de la fenêtre (par défaut maintenant) */
     fun compute(log: List<Entry>, days: Int = 28, end: Long = System.currentTimeMillis()): Res {
         val t0 = end - days * 864e5.toLong()
-        val S = Recovery.MUS.associateWith { 0.0 }.toMutableMap()
+        val S = Recovery.MUS.associateWith { 0.0 }.toMutableMap(); var arr = 0.0
         log.filter { it.d >= t0 && it.d < end }.forEach { e -> e.ex.forEach { x ->
             val n = (if (x.sets.isNotEmpty()) x.sets.size else 3).toDouble()
-            Prog.MAP[x.id]?.forEach { (m, r) -> if (m in S) S[m] = S[m]!! + n * r }
+            Prog.MAP[x.id]?.forEach { (m, r) -> if (m in S) S[m] = S[m]!! + n * r; if (m == "Épaules" && x.id in ARRIERE) arr += n * r }
         } }
         val wk = (days / 7).coerceAtLeast(1)
         fun v(m: List<String>) = m.sumOf { S[it] ?: 0.0 }
         val PU = listOf("Pectoraux", "Épaules", "Triceps"); val PL = listOf("Dos", "Biceps")
         val UP = PU + PL; val LO = listOf("Fessiers", "Quadriceps", "Ischios", "Mollets")
         val pairs = listOf(
-            Pair("pp", t("Poussée", "Push"), t("Tirage", "Pull"), PU, PL, v(PU), v(PL) * 1.2, .75, 1.35,
+            Pair("pp", t("Poussée", "Push"), t("Tirage", "Pull"), PU, PL, v(PU) - arr, (v(PL) + arr) * 1.2, .75, 1.35,
                 t("La poussée est en retard : ajoute des pompes ou du développé.", "Push is lagging: add push-ups or presses."),
                 t("Le tirage est en retard : ajoute du rowing ou du tirage, bon pour le dos et la posture.", "Pull is lagging: add rows, good for the back and posture.")),
             Pair("hb", t("Haut du corps", "Upper body"), t("Bas du corps", "Lower body"), UP, LO, v(UP), v(LO) * 1.4, .6, 1.7,
@@ -56,12 +60,18 @@ object Balance {
     fun weekRes(): Res {
         val log = Store.log.value; val m = Prog.mondayOf(System.currentTimeMillis()); val obj = GearStore.g.value.obj
         val k = "$m|${log.size}|${log.maxOfOrNull { it.d }}|$obj"
-        if (k != key) { key = k; val r = compute(log, 14, m); week = r; grands = grandsEnRetard(log, m, obj, r); lagM = r.pairs.flatMap { it.lag }.toSet() + r.low + grands
+        if (k != key) { key = k; val r = compute(log, 14, m); week = r; grands = grandsEnRetard(log, m, obj, r); tirage4 = compute(log).pairs.any { it.id == "pp" && it.state == 1 }
+            lagM = r.pairs.flatMap { it.lag }.toSet() + r.low + grands + (if (tirage4) listOf("Dos", "Biceps") else emptyList())
+            // poussée en retard : l'arrière de l'épaule (tirage) n'est pas rattrapé
+            epaulesSeules = r.pairs.any { it.id == "pp" && it.state == -1 } && "Épaules" !in r.low && "Épaules" !in grands
             // travail déjà fait depuis lundi, par muscle (séries pondérées)
             doneM = Recovery.MUS.associateWith { mu -> log.filter { it.d >= m }.sumOf { e -> e.ex.sumOf { x -> (if (x.sets.isNotEmpty()) x.sets.size else 3) * (Prog.MAP[x.id]?.get(mu) ?: 0.0) } } } }
         return week!!
     }
-    private var doneM: Map<String, Double> = emptyMap()
+    private var doneM: Map<String, Double> = emptyMap(); private var epaulesSeules = false
+    /** Tirage en retard sur les 4 dernières semaines : rattrapé aussi, pour que le conseil affiché et le programme disent la même chose
+     *  (Philippe, 2 janvier 2027 13 h 14 : « Oui »). */
+    var tirage4 = false; private set
     /** Grands muscles rattrapés d'une série cette semaine en prise de muscle (affichés dans Équilibre des muscles, revue du 12 décembre 2026, D8). */
     var grands: List<String> = emptyList(); private set
     /** Prise de muscle : environ 10 séries par semaine pour chaque grand muscle ; en dessous, une série de plus (Philippe, 4 décembre 2026, point 3),
@@ -84,5 +94,5 @@ object Balance {
                 .sortedWith(compareBy({ -(it.value[m] ?: 0.0) }, { it.value.size }, { it.key })).firstOrNull()?.key
         }.distinct().also { extraIds += it }
     }
-    fun boost(id: String): Boolean { weekRes(); return lagM.isNotEmpty() && (Prog.MAP[id] ?: emptyMap()).any { it.value >= .7 && it.key in lagM } }
+    fun boost(id: String): Boolean { weekRes(); return lagM.isNotEmpty() && (Prog.MAP[id] ?: emptyMap()).any { it.value >= .7 && it.key in lagM && !(epaulesSeules && it.key == "Épaules" && id in ARRIERE) } }
 }

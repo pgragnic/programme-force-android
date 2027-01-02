@@ -1,3 +1,6 @@
+1.2.69 · 2 janvier 2027
+• Équilibre des muscles : l'oiseau et les écartés comptent comme du tirage ; un tirage en retard sur 4 semaines est rattrapé par le programme
+
 1.2.68 · 2 janvier 2027
 • Développé au sol barre : animation corrigée (coudes à 45°, barre au-dessus de la poitrine, puis des épaules en haut)
 • Développé au sol kettlebell : animation corrigée (coude à 45° posé au sol, kettlebell au-dessus de l'épaule en haut)
