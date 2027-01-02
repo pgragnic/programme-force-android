@@ -1,3 +1,7 @@
+1.2.70 · 2 janvier 2027
+• Pull-over, au sol et au banc : animation corrigée (haltère au-dessus de la poitrine en haut, coudes au même léger pli)
+• Fiche d'un exercice et aide : heure et barre du bas lisibles en thème sombre
+
 1.2.69 · 2 janvier 2027
 • Équilibre des muscles : l'oiseau et les écartés comptent comme du tirage ; un tirage en retard sur 4 semaines est rattrapé par le programme
 

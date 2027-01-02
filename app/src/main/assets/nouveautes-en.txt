@@ -1,3 +1,7 @@
+1.2.70 · January 2, 2027
+• Pull-over, floor and bench: fixed animation (dumbbell over the chest at the top, same slight elbow bend throughout)
+• Exercise details and help: clock and bottom bar readable in dark theme
+
 1.2.69 · January 2, 2027
 • Muscle balance: rear-delt raises now count as pulling; pulling that lags over 4 weeks is caught up by the program
 

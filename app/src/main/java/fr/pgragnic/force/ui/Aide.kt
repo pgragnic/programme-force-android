@@ -98,6 +98,7 @@ fun HelpButton(screen: String, modifier: Modifier = Modifier) {
     if (open) {
         val (title, items) = helpOf(screen)
         ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.surface) {
+            BarresFiche()
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(title, color = C.ink, fontSize = 24.sp, fontWeight = FontWeight.Normal)
                 items.forEach {
@@ -126,6 +127,22 @@ fun HelpButton(screen: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Barres du téléphone d'une fiche (fenêtre à part) : suivent le thème d'UpRep, pas celui du téléphone. Avant, thème sombre de l'appli et thème clair du
+ *  téléphone : heure en noir sur noir et barre du bas blanche (Philippe, 2 janvier 2027 15 h 36, captures de la fiche du pull-over). */
+@Composable
+private fun BarresFiche() {
+    val v = androidx.compose.ui.platform.LocalView.current; val dk = C.dark; val fond = C.surface
+    LaunchedEffect(v, dk, fond) {
+        var p: android.view.ViewParent? = v.parent
+        while (p != null && p !is androidx.compose.ui.window.DialogWindowProvider) p = p.parent
+        val w = (p as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@LaunchedEffect
+        if (android.os.Build.VERSION.SDK_INT >= 29) w.isNavigationBarContrastEnforced = false
+        @Suppress("DEPRECATION") run { w.navigationBarColor = android.graphics.Color.argb((fond.alpha * 255).toInt(), (fond.red * 255).toInt(), (fond.green * 255).toInt(), (fond.blue * 255).toInt()) }
+        // heure et batterie : au-dessus de la fiche, sur le voile sombre, donc toujours en clair ; barre du bas : sur la fiche
+        androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = !dk }
+    }
+}
+
 // ---------------- ⑥ fiche de l'exercice ----------------
 /** Fiche d'un exercice : animation 3D en boucle, muscles travaillés, consignes, erreurs à éviter, remplacement. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -135,6 +152,7 @@ fun ExSheet(id: String, sub: String?, inSess: List<String>, swap: Boolean, aveni
     val ctx = LocalContext.current
     val gear by GearStore.g.collectAsState()
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.surface) {
+        BarresFiche()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
